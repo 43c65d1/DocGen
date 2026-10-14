@@ -6,6 +6,25 @@
 
 ## [Unreleased]
 
+### 测试版发布准备（0.1.0b1）
+
+- **工作区整理**：清掉缓存/构建产物（193MB → 19MB）；`.github/workflows/ci.yml` 此前
+  **从未提交**，现已纳入仓库；临时草稿 `.tmp/` 删除，其中唯一一份《开发手册》
+  转正为 [docs/development-manual.md](docs/development-manual.md)
+  （源码与 README 里大量「手册 §N」引用它，不能再放临时目录）
+- **CI 首次本地复刻**：修掉两处会让 CI 必红的问题——`ruff format --check .` 会重排
+  `docs/development-manual.md` 里的**契约代码**（现已排除该文件）
+- **版本单一真源**：新增 `docgen.version_string()`，优先读已安装包元数据
+  （`pyproject.toml` 是唯一真源），模块常量仅作未安装时的兜底，一致性由测试守住
+- **新增发布物**：[scripts/package.sh](scripts/package.sh) 打源码测试版（tar.gz / zip）
+- **新增三份文档**：[QUICKSTART.md](QUICKSTART.md) 上手、
+  [LIMITATIONS.md](LIMITATIONS.md) 已知限制清单（含「看着像 bug 其实不是」）、
+  [FEEDBACK.md](FEEDBACK.md) 反馈模板
+- **踩坑记录（对维护者）**：本机直连 PyPI 不通，只能用镜像同步依赖；
+  但**绝不能用镜像跑 `uv lock`** —— 它会把 `uv.lock` 里 500+ 处 URL 全换成镜像地址
+  （已回滚）。改版本时手工改锁文件里 docgen 那一行即可，`uv sync` 认它。
+  已加两条测试守住：锁文件版本与 `pyproject.toml` 一致、锁文件不含镜像域名
+
 ### 新增（标题缩进可配）
 
 - 自动编号自带缩进（`w:ind left=720 hanging=360`，写在编号定义与 `HeadingN` 样式上），

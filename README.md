@@ -9,9 +9,14 @@
 - 每个块级节点都带源行号，`docgen check --json` 用结构化错误报告问题
 - 渲染层只认 IR：HTML 是参照实现，Word 是第二个消费方
 
-> 当前进度：剪枝版第 1~5 周完成（tag `v0.1`）；完整版 **W0 完成**
-> （`--format=docx` 端到端跑通、OOXML 探针 + 不变量测试、`docs/word.md`），
-> 后续按 W1~W6 推进（数学、编号/题注、表格/图片/脚注、分节/页眉页脚/目录、预设库）。
+> **当前状态：测试版 `0.1.0b1`**（熟人小范围试用）。完整版 W0~W6 已完成——
+> 数学（LaTeX→MathML→OMML）、编号/题注交叉引用、表格/图片/脚注、
+> 分节/页眉页脚/页面设置，外加 Output 系统、`[inline]` 映射、标题缩进等。
+> 492 项测试、覆盖率 89%，产出用官方 ECMA-376 XSD 校验。
+>
+> 👉 **新手上手**：[QUICKSTART.md](QUICKSTART.md)
+> **先看这个**：[LIMITATIONS.md](LIMITATIONS.md)（已知限制，含「看着像 bug 其实不是」）
+> **提反馈**：[FEEDBACK.md](FEEDBACK.md)
 
 ## 安装
 
@@ -171,22 +176,27 @@ src/docgen/
     template.py     # 母版加载、样式槽位、outlineLvl、updateFields
 tests/
   fixtures/         # minimal.md full.md minimal.toml pics/photo.png
+  schemas/          # 官方 ECMA-376 XSD（校验产出合法性）
   test_ir_snapshot.py test_ir_dataclass.py test_parser_errors.py
   test_normalize.py test_errors.py test_config.py test_validate.py
   test_diagnostics.py test_crosscheck.py test_html_probe.py test_cli.py
+  test_feature_matrix.py test_ooxml_schema.py test_output.py …
+scripts/
+  package.sh        # 打「源码测试版」压缩包（tar.gz / zip）
 docs/
-  dfm.md config.md ir.md crosscheck.md
+  dfm.md config.md ir.md crosscheck.md word.md development-manual.md
 examples/
-  minimal/ inherit/
+  minimal/ inherit/ features/
+QUICKSTART.md LIMITATIONS.md FEEDBACK.md
 CHANGELOG.md
 ```
 
 ## 开发
 
 ```bash
-pytest                              # 204 项测试 + 覆盖率门槛 70%（当前 86%）
-ruff check .                        # lint
-ruff format .                       # 格式化（line-length=100）
+pytest                              # 492 项测试 + 覆盖率门槛 70%（当前 89%）
+ruff check .                        # lint（CI 用 . 扫全仓）
+ruff format --check .               # 格式检查（docs/development-manual.md 已排除，理由见 pyproject）
 mypy src tests                      # 严格模式
 ```
 

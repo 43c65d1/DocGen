@@ -290,3 +290,53 @@ def test_feedback_template_has_sections() -> None:
     text = (ROOT / "FEEDBACK.md").read_text(encoding="utf-8")
     for section in ("我做了什么", "期望", "环境", "bug-report"):
         assert section in text, section
+
+
+def test_pyproject_has_no_local_junk_paths() -> None:
+    """`pyproject.toml` 里不该出现**只在本机存在**的目录。
+
+    这类垃圾（虚拟环境、工具缓存、临时探针目录）是本地状态的产物，
+    别人机器上根本没有；它们该由 `.gitignore` 管，而不是写进工程配置。
+    实测：这些排除本是死配置——ruff 默认遵守 gitignore，mypy 只跑 src/tests，
+    去掉后 CI 依然全绿。
+    """
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    for junk in (".venv", "venv-dev", ".uv-cache", "pytest-tmp", ".tmp", "cache/"):
+        assert junk not in text, f"pyproject.toml 里出现了本机路径 {junk!r}"
+    config = _pyproject()
+    assert "exclude" not in config["tool"]["mypy"], "mypy 只跑 src tests，不需要 exclude"
+
+
+def test_pyproject_has_no_internal_doc_references() -> None:
+    """`pyproject.toml` 不该引用仓库内部的文档编号/内部代号。
+
+    读者可能只拿到这一个文件（或只看 PyPI 元数据页），"手册 §12" 这类索引
+    对他们没有意义。要让说明自足。
+    """
+    text = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    for marker in ("手册", "§", "Hard Version", "剪枝版"):
+        assert marker not in text, f"pyproject.toml 引用了内部概念 {marker!r}"
+
+
+def test_gitignore_covers_local_junk() -> None:
+    """`.gitignore` 要覆盖本地会产生的垃圾（虚拟环境、缓存、构建产物、临时目录）。
+
+    这是把「本机产物」与「工程配置」分开的那一半：配置里不写垃圾路径，
+    但要保证垃圾真的不会被提交。
+    """
+    text = (ROOT / ".gitignore").read_text(encoding="utf-8")
+    for pattern in (
+        ".venv/",
+        "__pycache__/",
+        ".pytest_cache/",
+        ".mypy_cache/",
+        ".ruff-cache/",
+        ".uv-cache/",
+        ".coverage",
+        "dist/",
+        "build/",
+        "release/",
+        "*.egg-info/",
+        ".tmp-pytest/",
+    ):
+        assert pattern in text, f".gitignore 漏了 {pattern}"

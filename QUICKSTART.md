@@ -27,17 +27,27 @@ docgen build content.md -c config.toml -o out.docx
 
 **要求**：Python ≥ 3.11（推荐 3.12）。
 
-### 方式 A：用 uv（推荐，最快）
+### 方式 A：一键装（推荐，会自动挑可用软件源）
 
 ```bash
-# 1) 安装 uv（已装可跳过）
-#    Windows:  powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
-#    macOS/Linux: curl -LsSf https://astral.sh/uv/install.sh | sh
-
-# 2) 在源码目录里同步依赖（会建 .venv）
 cd docgen-0.1.0b1-src
-uv sync --extra dev
+bash scripts/setup.sh --dev        # 只跑不开发的话去掉 --dev
 ```
+
+脚本会**依次尝试几个来源**（镜像直连 → PyPI 直连 → 本地代理 + PyPI → 代理 + 镜像），
+用真实同步验证，哪个通用哪个，成功后会告诉你是从哪个源装的。
+
+> **为什么要这么麻烦**：内外网状态会随时间变化——同一个索引，有时直连就通、
+> 有时必须走代理、有时只能换镜像。所以脚本不预设结论，运行期自己试。
+> 你也可以跳过自动逻辑，直接指定：
+>
+> ```bash
+> bash scripts/setup.sh --dev --index https://pypi.tuna.tsinghua.edu.cn/simple
+> bash scripts/setup.sh --dev --proxy http://127.0.0.1:7897
+> ```
+>
+> 脚本用的是 `uv sync --frozen`，**不会改动 `uv.lock`**——否则换个源同步就会把
+> 锁文件里所有 URL 换成那个源（已踩过）。手动跑 `uv sync` 时也建议加 `--frozen`。
 
 ### 方式 B：用标准 venv + pip
 
@@ -47,18 +57,13 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1          # Windows
 # source .venv/bin/activate          # macOS/Linux
 pip install -e ".[dev]"
+# 装不动就换源： pip install -e ".[dev]" -i https://pypi.tuna.tsinghua.edu.cn/simple
 ```
 
-> 只跑不开发的话，`--extra dev` / `[dev]` 可以去掉；它只是 pytest / ruff / mypy。
->
-> **国内网络**：PyPI 偶尔超时（本机实测直连会失败），换镜像即可：
-> ```bash
-> UV_DEFAULT_INDEX=https://pypi.tuna.tsinghua.edu.cn/simple uv sync --extra dev
-> ```
-> 或者 pip：`pip install -e ".[dev]" -i https://pypi.tuna.tsinghua.edu.cn/simple`
->
-> ⚠️ 开发本项目的人注意：**别用镜像跑 `uv lock`** —— 它会把 `uv.lock` 里所有 URL
-> 改写成镜像地址（已踩过）。装依赖用镜像没问题，改锁文件请手工改版本行。
+> 方式 A 需要先有 `uv`：
+> `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"`（Windows）或
+> `curl -LsSf https://astral.sh/uv/install.sh | sh`（macOS/Linux）。
+> 不想装 uv 就直接用方式 B。
 
 ### 验证装好了
 
@@ -188,11 +193,15 @@ uv run docgen -v --logfile run.log build content.md -c config.toml
 ## 6. 跑测试（想改代码的话）
 
 ```bash
-uv run pytest                       # 492 项，含 70% 覆盖率门槛
+uv run pytest                       # 全部测试，含 70% 覆盖率门槛
 uv run ruff check .
 uv run ruff format --check .
 uv run mypy src tests
 ```
+
+> 维护者注意：**别用镜像跑 `uv lock`** —— 它会把 `uv.lock` 里 500+ 处 URL 全改写成
+> 镜像地址（已踩过并回滚）。装依赖用镜像没问题；改版本只需手工改锁文件里
+> docgen 那一行，`uv sync` 认它。
 
 ---
 

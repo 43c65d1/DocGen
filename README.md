@@ -22,6 +22,7 @@
 > 👉 **新手上手**：[QUICKSTART.md](QUICKSTART.md)
 > **先看这个**：[LIMITATIONS.md](LIMITATIONS.md)（已知限制，含「看着像 bug 其实不是」）
 > **提反馈**：[FEEDBACK.md](FEEDBACK.md)
+> **要改代码**：[HANDOFF.md](HANDOFF.md)（架构、模块地图、测试策略、OOXML 硬约束）
 
 ## 安装
 
@@ -227,7 +228,7 @@ docs/
   dfm.md config.md ir.md crosscheck.md word.md development-manual.md
 examples/
   minimal/ inherit/ features/
-QUICKSTART.md LIMITATIONS.md FEEDBACK.md CHANGELOG.md
+QUICKSTART.md LIMITATIONS.md FEEDBACK.md HANDOFF.md GIT.md CHANGELOG.md
 ```
 ```
 
@@ -276,3 +277,5 @@ CI（[.github/workflows/ci.yml](.github/workflows/ci.yml)）在 Python 3.11 / 3.
 | [QUICKSTART.md](QUICKSTART.md) | 15 分钟上手 |
 | [LIMITATIONS.md](LIMITATIONS.md) | **已知限制**（含「看着像 bug 其实不是」） |
 | [FEEDBACK.md](FEEDBACK.md) | 反馈模板 |
+| [HANDOFF.md](HANDOFF.md) | **开发交接**：架构、模块地图、测试策略、OOXML 硬约束与踩坑 |
+| [GIT.md](GIT.md) | **git 与发布管理**：分支模型、同步、发布流程、git 踩坑 |

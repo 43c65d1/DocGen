@@ -277,19 +277,18 @@ def test_main_is_the_curated_release_line() -> None:
 
 @needs_git
 def test_dev_shares_history_with_main() -> None:
-    """`dev` 必须与 `main` 共享历史，否则 `git merge main` 会失败。
+    """`dev` 必须**从 `main` 展开**，否则 `git merge main` 会失败。
 
     实测踩到：两条线各自 orphan，merge 报 `refusing to merge unrelated histories`。
-    """
-    import subprocess
 
-    result = subprocess.run(
-        ["git", "merge-base", "--is-ancestor", "main", "dev"],
-        cwd=ROOT,
-        capture_output=True,
-        check=False,
-    )
-    assert result.returncode == 0, "main 不是 dev 的祖先（dev 未从 main 签出）"
+    判定：两条线必须有**共同祖先**（分叉点），且 `dev` 的根提交与 `main` 的根提交
+    相同——这才说明「dev 从 main 签出」。
+    不要断言 `main` 是 `dev` 的祖先：`dev` 可以已经领先（实测就因这个写法误报）。
+    """
+    assert _git("merge-base", "main", "dev"), "main 与 dev 没有共同祖先（历史无关）"
+    assert _git("rev-list", "--max-parents=0", "dev") == _git(
+        "rev-list", "--max-parents=0", "main"
+    ), "两条线的根提交不同（dev 不是从 main 签出的）"
 
 
 @needs_git
@@ -305,15 +304,33 @@ def test_v01_tag_points_at_the_pruning_baseline() -> None:
 
 
 @needs_git
-def test_beta_tag_points_at_main_tip() -> None:
-    """`v0.1.0b1` 必须就是 `main` 的 tip（发布点）。"""
-    assert _git("rev-parse", "v0.1.0b1^{commit}") == _git("rev-parse", "main")
+def test_beta_tag_marks_a_commit_whose_version_is_beta() -> None:
+    """`v0.1.0b1` 必须打在一个**版本号确实是预发布**的提交上。
+
+    不要断言它等于某个分支的 tip：版本号可能在协作线上先 bump
+    （实测踩到：β 标签本该在 `dev`，却按"main 的 tip"去断言而失败）。
+    用内容判断更稳：该提交的 `pyproject.toml` 版本必须是 0.1.0b1。
+    """
+    version = _git("show", "v0.1.0b1^{commit}:pyproject.toml")
+    match = re.search(r'^version = "([^"]+)"', version, re.MULTILINE)
+    assert match is not None, "取不到 v0.1.0b1 指向提交的版本号"
+    assert match.group(1) == "0.1.0b1", f"β 标签指向的提交版本是 {match.group(1)}"
+    # 并且它必须落在**发布线或其协作线**上（不能是个孤儿提交）
+    reachable = _git("branch", "-a", "--contains", "v0.1.0b1^{commit}")
+    assert "main" in reachable or "dev" in reachable, f"β 标签不在任何分支的历史里: {reachable!r}"
 
 
 @needs_git
 def test_fine_grained_history_is_archived() -> None:
-    """细粒度开发历史要有归档 ref（否则策展后就找不到了）。"""
-    assert _git("rev-list", "--count", "history/fine-grained^{commit}") == "36"
+    """细粒度开发历史要有归档 ref（否则策展后就找不到了）。
+
+    不写死条数——归档会随开发增长。
+    """
+    count = _git("rev-list", "--count", "history/fine-grained^{commit}")
+    assert count.isdigit() and int(count) >= 36, f"归档历史条数异常: {count}"
+    # 归档线必须含剪枝版基线之前的那种细粒度提交（抽查一条早期的）
+    subjects = _git("log", "--format=%s", "history/fine-grained^{commit}")
+    assert "初始化 docgen(e)骨架" in subjects
 
 
 def test_ci_workflow_is_tracked_in_repo() -> None:

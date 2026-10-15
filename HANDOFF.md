@@ -2,7 +2,6 @@
 
 > 面向**接手继续开发的人**。目标是让你在一两个小时内能独立改动、跑测、定位问题。
 > 安装与使用见 [README.md](README.md) 与 [QUICKSTART.md](QUICKSTART.md)；
-> **git / 分支 / 发布流程**见 [GIT.md](GIT.md)（刻意分开，各管一摊）。
 
 ---
 
@@ -208,4 +207,3 @@ ruff check . && ruff format --check . && mypy src tests && pytest
 - [ ] 知道改特性要走 `examples/features` 特性矩阵 + `test_feature_matrix.py`
 - [ ] 知道验证 Word 产出要用 Word（不是 LibreOffice）
 - [ ] 知道版本号要改三处
-- [ ] 看过 [GIT.md](GIT.md)（分支与发布流程）

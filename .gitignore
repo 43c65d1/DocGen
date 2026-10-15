@@ -40,4 +40,5 @@ examples/*/output.docx
 .tmp/
 .tmp-pytest/
 .pytest-tmp/
+.self-use/
 pytest-tmp/

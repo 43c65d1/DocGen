@@ -73,7 +73,8 @@ try {
     }
 
     # --- 清掉可能混进来的垃圾 -------------------------------------------
-    Get-ChildItem -Path $dest -Recurse -Directory -Filter '__pycache__' -ErrorAction SilentlyContinue |
+    Get-ChildItem -Path $dest -Recurse -Directory -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -in @('__pycache__') -or $_.Name -like '*.egg-info' } |
         Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     Get-ChildItem -Path $dest -Recurse -File -Include '*.pyc', '.coverage' -ErrorAction SilentlyContinue |
         Remove-Item -Force -ErrorAction SilentlyContinue
@@ -84,6 +85,7 @@ try {
     $leaked = Get-ChildItem -Path $dest -Recurse -Force -ErrorAction SilentlyContinue |
         Where-Object {
             $_.Name -in @('__pycache__', '.coverage', 'output.html', 'output.docx') -or
+            $_.Name -like '*.egg-info' -or
             $_.Extension -eq '.pyc'
         }
     if ($leaked) {

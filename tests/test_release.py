@@ -70,33 +70,26 @@ def test_release_documents_exist(name: str) -> None:
     assert path.stat().st_size > 500, f"{name} 内容过少，像是空壳"
 
 
-@pytest.mark.parametrize("name", ["HANDOFF.md", "GIT.md"])
-def test_handoff_documents_exist(name: str) -> None:
-    """开发交接与 git 管理各有一份文档，且**分开**。"""
-    path = ROOT / name
-    assert path.is_file(), f"缺少 {name}"
-    assert path.stat().st_size > 800, f"{name} 内容过少"
+def test_handoff_document_exists() -> None:
+    """开发交接文档要随仓库提供（接手改动的人靠它）。"""
+    path = ROOT / "HANDOFF.md"
+    assert path.is_file(), "缺少 HANDOFF.md"
+    assert path.stat().st_size > 800, "HANDOFF.md 内容过少"
 
 
-def test_handoff_and_git_docs_are_separated() -> None:
-    """交接文档讲开发，git 文档讲仓库——别互相串。
+def test_handoff_document_is_about_development() -> None:
+    """`HANDOFF.md` 讲开发，**不讲仓库维护**。
 
-    判断依据是**章节标题**，不是正文里出现的关键词：
-    两边都要指向对方，所以正文里出现"发布流程""测试策略"这类词是正常的。
+    git/分支/发布流程不属于运行或贡献所需的信息，不随仓库提供：
+    曾经存在的 `GIT.md` 已删除，也不该以章节形式回流进 HANDOFF.md。
     """
     handoff = (ROOT / "HANDOFF.md").read_text(encoding="utf-8")
-    gitdoc = (ROOT / "GIT.md").read_text(encoding="utf-8")
-    handoff_topics = set(re.findall(r"^## (.+)$", handoff, re.MULTILINE))
-    git_topics = set(re.findall(r"^## (.+)$", gitdoc, re.MULTILINE))
-    # HANDOFF 不该有 git 管理的章节
+    topics = set(re.findall(r"^## (.+)$", handoff, re.MULTILINE))
     for topic in ("分支模型", "发布流程（清单）", "怎么同步", "git 踩坑记录"):
-        assert topic not in handoff_topics, f"HANDOFF.md 有 git 管理章节: {topic}"
-    # GIT 不该有开发交接的章节
-    for topic in ("模块地图", "测试策略（这是这个项目最值钱的部分）", "硬约束与踩坑（动手前必读）"):
-        assert topic not in git_topics, f"GIT.md 有开发交接章节: {topic}"
-    # 两边都要**指向对方**，读者才知道该看哪份
-    assert "GIT.md" in handoff, "HANDOFF.md 应指向 GIT.md"
-    assert "HANDOFF.md" in gitdoc, "GIT.md 应指向 HANDOFF.md"
+        assert topic not in topics, f"HANDOFF.md 混入了 git 维护章节: {topic}"
+    # git 维护类文档不该存在
+    for name in ("GIT.md", "MAINTAINING.md", "BRANCHING.md"):
+        assert not (ROOT / name).exists(), f"{name} 不该随仓库提供"
 
 
 def test_development_manual_is_shipped() -> None:
@@ -120,7 +113,6 @@ def test_package_script_exists_and_mentions_archive() -> None:
         "CHANGELOG.md",
         "README.md",
         "HANDOFF.md",
-        "GIT.md",
     ],
 )
 def test_package_script_ships_every_release_document(name: str) -> None:

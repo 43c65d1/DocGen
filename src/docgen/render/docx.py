@@ -968,11 +968,30 @@ def _render_styled(
     if properties:
         for run in paragraph.runs[start:]:
             _apply_run_style(state, run, properties)
+        # 段落级键也能通过行内样式表达：「署名行要居中且不缩进」这类需求，
+        # 逐段开关会让 DFM 语法变复杂，而 `[署名]{.signature}` 已经能指到样式名。
+        # 只认 alignment / first_line_chars —— 其余段落属性（间距等）仍归正文段落管。
+        _apply_inline_paragraph_style(paragraph, properties)
     if node.style_name in ("sup", "sub"):
         # 上下标与 config 样式**都要生效**：以前这里提前 return，config 里的
         # [styles.sup] / [styles.sub]（如字号）会被整段丢掉（实测踩到）
         for run in paragraph.runs[start:]:
             _set_vertical_align(run, "superscript" if node.style_name == "sup" else "subscript")
+
+
+def _apply_inline_paragraph_style(paragraph: Any, properties: dict[str, Any]) -> None:
+    """把行内样式里的**段落级**键写到所在段落（``alignment`` / ``first_line_chars``）。
+
+    为什么允许：正文段落统一套 ``first_line_chars``（中文首行缩进 2 字符），
+    但封面署名、图表标题这类段落需要 0 缩进或居中，而 DFM 没有块级样式语法。
+    ``[文字]{.样式名}`` 是唯一能「就近指到某个样式」的写法，所以让它承载这两个键。
+    """
+    alignment = properties.get("alignment")
+    if alignment:
+        set_paragraph_alignment(paragraph, _normalise_alignment(str(alignment)))
+    indent = properties.get("first_line_chars")
+    if indent is not None:
+        set_paragraph_indent(paragraph, first_line_chars=int(indent))
 
 
 def _set_vertical_align(run: Any, value: str) -> None:

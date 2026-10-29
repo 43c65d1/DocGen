@@ -68,7 +68,8 @@ color = "#222"
 
 ### `alignment`：段落对齐
 
-`[document] alignment` 是**默认值**，`[styles.body] alignment` 覆盖它；两者都作用于正文段落。
+`[document] alignment` 是**默认值**，`[styles.body] alignment` / `[styles.headingN] alignment`
+覆盖它。注意它是默认值：只设 `[document]` 时**标题也会跟着对齐**。
 
 | 写法 | 产出 |
 |---|---|
@@ -78,8 +79,23 @@ color = "#222"
 | `justify` / `both` | `w:jc w:val="both"` |
 | 其它任何值 | 退回左对齐（不报错——对齐是纯外观，写错不该让整篇构建失败） |
 
-> 只影响**正文段落**（含列表外的普通段落）。图片对齐用 `[image] align`，
-> 表格列对齐用 GFM 分隔行（`| :---: |`）。
+**逐段对齐 / 缩进**：DFM 没有块级样式语法，但 `[文字]{.样式名}` 的样式里若写了
+`alignment` 或 `first_line_chars`，会作用到**它所在的段落**。封面署名行这类需求：
+
+```toml
+[styles.body]
+first_line_chars = 200      # 正文首行缩进 2 字符
+
+[styles.signature]
+first_line_chars = 0        # 署名行不缩进
+alignment = "center"
+```
+
+```markdown
+[学号：5120242907　姓名：官畅宇　班级：软件2406]{.signature}
+```
+
+只认这两个段落级键；间距等其它段落属性仍由正文段落统一管理。
 
 ### 题注：`[styles.caption]`
 

@@ -215,6 +215,21 @@ def test_alignment_already_there_when_docx_built_through_cli(tmp_path: Path) -> 
     assert '<w:jc w:val="center"/>' in document
 
 
+def test_inline_style_can_override_paragraph_indent(tmp_path: Path) -> None:
+    """署名行要 0 缩进、正文要 2 字符缩进——没有块级样式语法时靠 `[文字]{.样式}`。
+
+    实测需求：实验报告封面署名「学号/姓名/班级」一行居中、且不套正文首行缩进。
+    """
+    config = BASE + (
+        "\n[styles.body]\nfirst_line_chars = 200\n"
+        '\n[styles.signature]\nfirst_line_chars = 0\nalignment = "center"\n'
+    )
+    document = _render(tmp_path, "正文。\n\n[署名行]{.signature}\n", config)
+    indents = re.findall(r'w:firstLineChars="(\d+)"/>', document)
+    assert indents == ["200", "0"], indents
+    assert '<w:jc w:val="center"/>' in document
+
+
 # --------------------------------------------------------------------------
 # 5. 有序列表：每个列表各自从 1 开始
 # --------------------------------------------------------------------------

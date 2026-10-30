@@ -273,11 +273,19 @@ class _RenderState:
 # 块级
 # --------------------------------------------------------------------------
 def _render_blocks(state: _RenderState, blocks: list[BlockNode]) -> None:
-    for block in blocks:
-        _render_block(state, block)
+    for index, block in enumerate(blocks):
+        following = blocks[index + 1] if index + 1 < len(blocks) else None
+        _render_block(state, block, following=following)
 
 
-def _render_block(state: _RenderState, block: BlockNode) -> None:
+def _render_block(
+    state: _RenderState, block: BlockNode, *, following: BlockNode | None = None
+) -> None:
+    """渲染一个块级节点。
+
+    ``following``：紧邻的下一个块。图片需要它来判断「后面是不是图题」，
+    好把图片与图题绑成不可跨页的整体（见 :func:`_renders_as_caption`）。
+    """
     if isinstance(block, Heading):
         _render_heading(state, block)
     elif isinstance(block, Paragraph):
@@ -291,7 +299,7 @@ def _render_block(state: _RenderState, block: BlockNode) -> None:
     elif isinstance(block, Formula):
         _render_formula(state, block)
     elif isinstance(block, ImageBlock):
-        _render_image_block(state, block)
+        _render_image_block(state, block, following=following)
     elif isinstance(block, ThematicBreak):
         _render_thematic_break(state)
     elif isinstance(block, PageBreak):
@@ -306,6 +314,20 @@ def _render_block(state: _RenderState, block: BlockNode) -> None:
         _render_named_block(state, block)
     elif isinstance(block, Toc):
         _render_toc(state)
+
+
+def _renders_as_caption(block: BlockNode | None) -> bool:
+    """这个块会不会渲染成**题注段落**（与 :func:`_render_named_block` 的分支一致）。
+
+    用来判断图片后面是否紧跟图题：是的话图片段落要 ``keepNext``。
+    """
+    if not isinstance(block, NamedBlock) or not block.label:
+        return False
+    from ..numbering import CAPTION_KINDS, caption_kind
+
+    kind = caption_kind(block)
+    # equation 走公式/编号分支，不会渲染成 Caption 段落
+    return kind != "equation" and kind in CAPTION_KINDS
 
 
 def _render_heading(state: _RenderState, block: Heading) -> None:
@@ -329,6 +351,15 @@ def _apply_body_paragraph(state: _RenderState, paragraph: Any) -> None:
     :func:`template.apply_document_defaults`），否则每个 run 都要重复一遍。
     """
     properties = {**state.doc_settings, **state.styles.get("body", {})}
+    _apply_paragraph_properties(paragraph, properties)
+
+
+def _apply_paragraph_properties(paragraph: Any, properties: dict[str, Any]) -> None:
+    """写段落级键：``line_spacing`` / ``first_line_chars`` / ``alignment``。
+
+    正文段落、题注段落共用——两处如果各写一套，很容易只在一处生效
+    （「config 写了但不生效」的老毛病）。
+    """
     spacing = properties.get("line_spacing")
     if spacing is not None:
         set_paragraph_spacing(paragraph, line_spacing=float(spacing))
@@ -448,13 +479,23 @@ def _render_formula(state: _RenderState, block: Formula) -> None:
     paragraph.add_run(block.latex.strip()).font.italic = True
 
 
-def _render_image_block(state: _RenderState, block: ImageBlock) -> None:
+def _render_image_block(
+    state: _RenderState, block: ImageBlock, *, following: BlockNode | None = None
+) -> None:
+    """块级图片。紧跟图题时把两者绑成**不可跨页**的整体。
+
+    学术排版的基本要求：图片与它的图题必须同页、图题紧贴图片下方。
+    Word 里靠 ``w:keepNext``（段落与下一段同页）实现——原先只有标题设了它，
+    图片没有，于是分页时会出现「图片在上一页、图题在下一页」。
+    """
     paragraph = state.document.add_paragraph()
     width = block.width or _image_setting(state, "width")
     align = block.align or _image_setting(state, "align")
     if align:
         set_paragraph_alignment(paragraph, align)
     _add_picture(state, paragraph, block.src, width=width)
+    if _renders_as_caption(following):
+        paragraph.paragraph_format.keep_with_next = True
 
 
 def _image_setting(state: _RenderState, key: str) -> str:
@@ -599,6 +640,10 @@ def _render_caption(state: _RenderState, block: NamedBlock) -> None:
 
     label = CAPTION_KINDS[caption_kind(block)]
     paragraph = state.document.add_paragraph(style="Caption")
+    # 题注本身不能被分页拆开（两行的图题跨页读起来就是断的）
+    paragraph.paragraph_format.keep_together = True
+    # 段落级样式键（对齐/缩进）也要吃 config，与正文段落同一套语义
+    _apply_paragraph_properties(paragraph, state.styles.get("caption", {}))
     append_text(paragraph, f"{label} ")
     append_field(
         paragraph,

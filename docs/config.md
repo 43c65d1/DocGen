@@ -103,6 +103,13 @@ alignment = "center"
 属性（`font.name` / `font.size` / `font.color` / `font.bold` …）会写进该样式，
 题注文字与编号一起生效。同理 `[styles.body]` 的字体类属性写进 `Normal`。
 
+段落级键同样生效（与正文共用一套读取）：`alignment`、`first_line_chars`。
+
+- **默认居中**：学术排版规范要求图题在图片正下方居中，模板里的 `Caption` 样式
+  预置了 `w:jc=center`；想左对齐就写 `[styles.caption] alignment = "left"`。
+- **与图片同页**：图片段落自动带 `keepNext`（仅当后面紧跟图题时），图题带
+  `keepLines`，所以两者不会被分页拆开（详见 [docs/word.md](word.md)）。
+
 ### 有序列表编号
 
 每个有序列表是**独立列表**，各自从 1 开始（Markdown 里两个列表就是两个列表，

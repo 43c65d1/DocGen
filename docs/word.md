@@ -73,7 +73,8 @@ first_line_chars = 200     # 首行缩进 2 字符
 |---|---|
 | 中英混排字体回退 | `apply_font` 一次写全四个 `w:rFonts`（ascii/hAnsi/eastAsia/cs） |
 | 首行缩进单位 | 用 `w:firstLineChars`（字符单位），不用 `w:firstLine` |
-| 段前段后单位 | 用 `w:beforeLines` / `w:afterLines` |
+| 段前段后单位 | 行单位用 `w:beforeLines` / `w:afterLines`（属性，百分之一行）；磅用 `w:before` / `w:after` |
+| 表格没有段距属性 | 表格的间距写到**相邻段落**：`[table] space_before` → 前一段的段后距、`space_after` → 后一段的段前距 |
 | 标题不进导航窗格 | 每个 `HeadingN` 样式写 `w:outlineLvl` |
 | 域不自动更新 | `settings.xml` 写 `<w:updateFields w:val="true"/>` |
 | 样式 id 查找 | 用样式**名**（`styles["Heading1"]`）而不是 style_id |
@@ -205,6 +206,10 @@ $$
 **W5 已实现**：分节（`[[sections]]` → 纸张/页边距/分节符）、页码体系
 （`w:pgNumType` 格式 + 重启 + 页脚 `PAGE` 域）、页眉页脚（每节独立、`is_linked_to_previous=False`）、
 页面垂直对齐（每节**显式** `w:vAlign`：封面 `center`、正文 `top`）。
+
+**段落间距**：`space_before` / `space_after` 可配（`[document]` / `[styles.*]` /
+`[table]` / `[image]`），支持磅与行两种单位；表格的间距映射到相邻段落
+（Word 表格没有段距属性）。写错单位报 `E5001`，不再静默丢弃。
 
 **W6 部分的实现**：`[output]` 输出与日志系统、`docgen bug-report`、
 `scripts/setup.sh`（自动选可用软件源）与 `scripts/package.sh`（打源码测试版）、

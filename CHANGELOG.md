@@ -23,6 +23,8 @@
   `styles.xml` 的 `docDefaults`；模板构建路径同样生效。
 - 新增 `tests/test_typography.py`（9 项）：默认全开、语言可换、
   各开关可关、`settings` 子元素顺序符合 schema、非法值报错。
+- 文档：`word.md` 新增「避头尾」一节（含实测表）、`config.md` / `cheatsheet.md` /
+  `manual.md` 补字段与默认效果。
 
 ### 新增（表格线可配 + 斜线表头）
 

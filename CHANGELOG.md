@@ -24,6 +24,10 @@
 - 相对路径也安全：传给 Word 前统一 `resolve()` 成绝对路径——
   Word 的 COM 按自己的进程工作目录（常是 `C:\WINDOWS\system32`）解析相对路径，
   `docgen build -o t.docx --pdf` 原本会报「找不到文件」（包内端到端测试踩到）。
+- 文档：`cheatsheet.md`（`--pdf`、`[pdf]` 字段表、错误码/退出码）、
+  `config.md`（`[pdf]` 段）、`manual.md`（PDF 输出一节）、
+  `README.md`（用法示例）、`HANDOFF.md`（模块地图）、
+  `LIMITATIONS.md`（B11 改为「依赖外部引擎」）。
 
 ### 新增（避头尾：标点不再出现在行首）
 

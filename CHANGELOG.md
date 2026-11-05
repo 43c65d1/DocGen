@@ -19,6 +19,9 @@
   只有一行的表格不做 keepNext（避免把纯表头表和表后正文绑在一起）。
 - 新增 `tests/test_table_header.py`（7 项）：表头行 `cantSplit`/`tblHeader` 顺序、
   表头段落 keepNext、可关闭、单行表不绑定、非法布尔报 `E5001`、合并单元格路径同样生效。
+- 文档：[word.md](docs/word.md) 新增「表头不能孤行」一节（含实测对照表）、
+  [config.md](docs/config.md) / [cheatsheet.md](docs/cheatsheet.md) /
+  [manual.md](docs/manual.md) 补字段与默认行为。
 
 ### 新增（生成后自动转 PDF）
 

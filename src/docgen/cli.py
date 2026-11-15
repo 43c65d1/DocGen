@@ -340,6 +340,12 @@ def _build_parser() -> argparse.ArgumentParser:
             "输出级别与 logfile 由 [output] 控制，也可用 -q/-v/--logfile 覆盖。"
         ),
     )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"docgen {version_string()}",
+        help="显示版本号并退出",
+    )
     # 全局输出开关：放在子命令前，如 `docgen -v build ...`
     parser.add_argument(
         "-q", "--quiet", action="store_true", help="终端只显示 err 级（诊断走 stderr）"

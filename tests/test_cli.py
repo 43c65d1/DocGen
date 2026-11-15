@@ -12,11 +12,20 @@ from pathlib import Path
 import pytest
 
 from docgen import errors
-from docgen.cli import main
+from docgen.cli import main, version_string
 from docgen.ir import BlockNode
 
 FIXTURES = Path(__file__).parent / "fixtures"
 CONFIG = str(FIXTURES / "minimal.toml")
+
+
+def test_version_flag(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as caught:
+        main(["--version"])
+    assert caught.value.code == 0
+    output = capsys.readouterr().out
+    assert output.startswith("docgen ")
+    assert version_string() in output
 
 
 def test_no_arguments_shows_usage_and_exits_2(capsys: pytest.CaptureFixture[str]) -> None:

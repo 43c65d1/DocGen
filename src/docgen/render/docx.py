@@ -1499,6 +1499,9 @@ def _render_cell_table(state: _RenderState, block: Table) -> None:
             if valign:
                 set_cell_vertical_alignment(cell, valign)
             _apply_table_text(state, cell, properties, header=row_index == 0)
+            alignment = _column_alignment(block, column_index)
+            if alignment:
+                set_cell_alignment(cell, alignment)
 
     _apply_row_heights(table, properties)
     _apply_row_height_markers(table, block, properties)
@@ -1508,19 +1511,94 @@ def _render_cell_table(state: _RenderState, block: Table) -> None:
     _apply_table_borders(table, properties, header_rows=1)
 
 
+class _CellWriter:
+    """把块级内容写进**单元格**：第一个块复用单元格自带的空段落。"""
+
+    __slots__ = ("cell", "first", "state")
+
+    def __init__(self, state: _RenderState, cell: Any) -> None:
+        self.state = state
+        self.cell = cell
+        self.first = True
+
+    def paragraph(self, style: str = "") -> Any:
+        if self.first:
+            self.first = False
+            target = self.cell.paragraphs[0]
+            drop_empty_runs(target)
+        else:
+            target = self.cell.add_paragraph()
+        if style:
+            target.style = style
+        return target
+
+
 def _write_cell_content(state: _RenderState, cell: Any, spec: TableCell) -> None:
-    """单元格内容：优先渲染块序列；没有块时留空段落。"""
+    """单元格内容：段落 / 列表 / 公式 / 代码块 / 图片都写进**这个单元格**。
+
+    GFM 表格只能有行内内容；``\\begin{tablegrid}`` 的结构化单元格才有块，
+    这时不能走 ``_render_block``——那是往 ``document`` 里加段落，内容会跑出表格。
+    """
     if not spec.blocks:
         return
-    cell.text = ""
-    drop_empty_runs(cell.paragraphs[0])
-    first = cell.paragraphs[0]
-    for index, child in enumerate(spec.blocks):
-        if isinstance(child, Paragraph):
-            target = first if index == 0 else cell.add_paragraph()
-            _render_inlines(state, target, child.content, None)
-        else:
-            _render_block(state, child)
+    writer = _CellWriter(state, cell)
+    for child in spec.blocks:
+        _write_cell_block(state, writer, child)
+
+
+def _write_cell_block(state: _RenderState, writer: _CellWriter, child: BlockNode) -> None:
+    if isinstance(child, (Paragraph, Heading)):
+        _render_inlines(state, writer.paragraph(), child.content, None)
+    elif isinstance(child, ListBlock):
+        _write_cell_list(state, writer, child, 0)
+    elif isinstance(child, Formula):
+        _write_cell_formula(state, writer.paragraph(), child)
+    elif isinstance(child, CodeBlock):
+        _write_cell_code(state, writer.paragraph(), child)
+    elif isinstance(child, ImageBlock):
+        paragraph = writer.paragraph()
+        width = child.width or _image_setting(state, "width")
+        _add_picture(state, paragraph, child.src, width=width)
+    # 其余块（表格 / 分页 / 题注等）在单元格里没有意义：忽略
+
+
+def _write_cell_list(
+    state: _RenderState, writer: _CellWriter, block: ListBlock, level: int
+) -> None:
+    """单元格里的列表：项目符号/编号段落在单元格内部生成。"""
+    num_id = state.new_list_num_id() if block.ordered else None
+    base = "List Number" if block.ordered else "List Bullet"
+    style = base if level == 0 else f"{base} {min(level + 1, 3)}"
+    for item in block.items:
+        paragraph = writer.paragraph(style)
+        if num_id is not None and level == 0:
+            set_list_numbering(paragraph, num_id=num_id, level=level)
+        first = item.content[0] if item.content else None
+        if isinstance(first, Paragraph):
+            _render_inlines(state, paragraph, first.content, None)
+        for nested in item.content[1:]:
+            if isinstance(nested, ListBlock):
+                _write_cell_list(state, writer, nested, level + 1)
+
+
+def _write_cell_formula(state: _RenderState, paragraph: Any, block: Formula) -> None:
+    """单元格里的块级公式：不编号（编号公式是三列表格，单元格里不能再嵌套表）。"""
+    result = latex_to_omml(
+        block.latex.strip(),
+        engine=state.math_engine,
+        on_fail=state.math_on_fail,
+        xsl_path=state.math_xsl,
+    )
+    if result.ok and make_math_paragraph(paragraph, result.omml or ""):
+        return
+    paragraph.add_run(block.latex.strip()).font.italic = True
+
+
+def _write_cell_code(state: _RenderState, paragraph: Any, block: CodeBlock) -> None:
+    """单元格里的代码块：等宽字体 + 单倍行距（不额外加底纹，避免格子过重）。"""
+    set_paragraph_spacing(paragraph, line_spacing=1.0)
+    run = paragraph.add_run(block.content.rstrip("\n"))
+    apply_font(run, DEFAULT_MONO_FONT, east_asia=state.default_east_asia)
 
 
 def _table_properties(state: _RenderState) -> dict[str, Any]:

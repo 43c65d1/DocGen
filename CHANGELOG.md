@@ -4,6 +4,20 @@
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循
 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### 新增（表格内块级内容）
+
+- 新环境 `\begin{tablegrid}`：结构化表格，单元格内容按 DFM 解析，可放**列表、`$$…$$` 公式块、
+  `[[img:...]]` 图片、代码块**（GFM 表格仍只支持行内内容，行为不变）；
+- `\begin{header}`（可选、必须最前）/ `\begin{row}` / `\begin{cell}`；
+  单元格属性 `colspan=2` / `rowspan=2` 合并、`align=center`（header 里读，整列对齐）；
+- 修复渲染缺陷：单元格里的非段落块以前会渲染到**正文**（`_render_block` 往 document 加段落），
+  现在全部落在该单元格内；
+- 错误：`tablegrid` 里出现 header/row 之外的块、header 不在最前、表格嵌套表格 → `E4001`；
+- 表格级特性（样式/列宽/内边距/逐表宽度/题注）与 GFM 表格共用同一套渲染路径；
+- 新增 `tests/test_table_block_cells.py`（8 项）。
+
 ### 修复（超链接默认样式）
 
 - 超链接默认从「Word 蓝 `0563C1` + 单下划线」改为**黑色（跟随正文）+ 无下划线**：

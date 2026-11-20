@@ -4,8 +4,17 @@
 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循
 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [Unreleased]
+### 修复（标题默认颜色）
 
+- 默认母版（python-docx）的标题带**主题蓝** `365F91` / `4F81BD`，此前会原样漏到产物里；
+  现在清掉标题样式里的颜色，默认**继承正文颜色（黑）**——中文学位论文与正式报告的
+  标题都是黑体/宋体加黑，彩色标题不合规；
+- 只清颜色：字号（14/13/11pt）、加粗、段距仍是可用默认值，
+  `[styles.headingN] font.color` 照样覆盖；自定义母版保留作者配色；
+- Word 实测：默认文档标题 `Font.Color` 为黑色，样例标题不再显示蓝色。
+- 新增 `tests/test_heading_defaults.py`（4 项）。
+
+## [Unreleased]
 ### 新增（浮动图片 / 文字环绕）
 
 - `[[img:path wrap=square]]`：图片从「独占一行的块级对象」变成**浮动图片**

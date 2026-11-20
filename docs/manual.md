@@ -352,6 +352,37 @@ row_lines = true          # 或 row_lines = "dashed"
 - 写了宽度标记的表按**固定宽度**渲染：`[table] autofit = true` 对这些表不生效；
 - 标记作用于整张表，普通 GFM 表与合并单元格表都支持。
 
+**单元格里的块级内容**（列表 / 公式块 / 图片 / 代码）：GFM 表格的单元格只能有行内内容，
+需要块级内容时用结构化表格环境 `\begin{tablegrid}`（单元格内容按 DFM 解析）：
+
+```markdown
+\begin{tablegrid}
+\begin{header}
+\begin{cell align=center}
+项目
+\end{cell}
+\begin{cell}
+说明
+\end{cell}
+\end{header}
+\begin{row}
+\begin{cell}
+- 列表项 1
+- 列表项 2
+\end{cell}
+\begin{cell}
+$$ x^2 $$
+\end{cell}
+\end{row}
+\end{tablegrid}
+```
+
+- `\begin{header}`（可选，必须最前）→ 表头行；`\begin{row}` → 数据行；
+- `\begin{cell}` 里可以写段落、列表、`$$…$$` 公式块、`[[img:...]]`、代码块；
+- 单元格属性：`colspan=2` / `rowspan=2` 合并、`align=center`（在 header 里读，决定整列对齐）；
+- 表题仍用 `\begin{table #tab:1}` 写在表格上方；
+- 表格不能嵌套表格；`tablegrid` 里只能放 `header` / `row`，否则报 `E4001`。
+
 **边界**：GFM 单元格只有行内内容（块级列表/公式块/图片不能进单元格）；
 行高、厘米列宽、逐单元格边框、合并语法均已支持。
 

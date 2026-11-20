@@ -351,6 +351,8 @@ class Table(Block):
     cells: list[list[TableCell]] = field(default_factory=list)
     alignments: list[str] = field(default_factory=list)
     cell_nodes: list[list[list["InlineNode"]]] = field(default_factory=list)
+    #: 首行是否为表头（GFM 表格恒为 ``True``；``tablegrid`` 可用 ``\\row noheader`` 关）
+    header: bool = True
 
 
 @dataclass(frozen=True, slots=True)

@@ -1268,17 +1268,18 @@ def _render_table(state: _RenderState, block: Table) -> None:
                 _column_alignment(block, column_index),
                 valign,
             )
-            _apply_table_text(state, cell, properties, header=row_index == 0)
+            _apply_table_text(state, cell, properties, header=block.header and row_index == 0)
         if aux_row:
             for cell in table.rows[row_index].cells:
                 set_cell_border(cell, "top", val=aux_style, space="0", **aux_spec)
 
     _apply_row_heights(table, properties)
     _apply_row_height_markers(table, block, properties)
-    _apply_table_header_behavior(table, properties)
+    if block.header:
+        _apply_table_header_behavior(table, properties)
     _apply_table_row_splitting(table, properties)
     _apply_cell_margins(table, properties)
-    _apply_table_borders(table, properties, header_rows=1)
+    _apply_table_borders(table, properties, header_rows=1 if block.header else 0)
 
 
 def _table_flag(properties: dict[str, Any], key: str, default: bool) -> bool:
@@ -1498,17 +1499,18 @@ def _render_cell_table(state: _RenderState, block: Table) -> None:
             _write_cell_content(state, cell, cell_spec)
             if valign:
                 set_cell_vertical_alignment(cell, valign)
-            _apply_table_text(state, cell, properties, header=row_index == 0)
+            _apply_table_text(state, cell, properties, header=block.header and row_index == 0)
             alignment = _column_alignment(block, column_index)
             if alignment:
                 set_cell_alignment(cell, alignment)
 
     _apply_row_heights(table, properties)
     _apply_row_height_markers(table, block, properties)
-    _apply_table_header_behavior(table, properties)
+    if block.header:
+        _apply_table_header_behavior(table, properties)
     _apply_table_row_splitting(table, properties)
     _apply_cell_margins(table, properties)
-    _apply_table_borders(table, properties, header_rows=1)
+    _apply_table_borders(table, properties, header_rows=1 if block.header else 0)
 
 
 class _CellWriter:

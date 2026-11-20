@@ -1,4 +1,4 @@
-"""表格内块级内容：``\\begin{tablegrid}`` 的结构化单元格。"""
+"""表格内块级内容：``\\begin{tablegrid}`` 的扁平 ``\\row`` / ``\\cell`` 语法。"""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from docgen.render.docx import render_docx_bytes
 
 FIXTURES = Path(__file__).parent / "fixtures"
 BASE = 'config_version = "0.1"\n\n[math]\nengine = "plain"\n'
-DOC = "\\begin{tablegrid}\n\\begin{header}\n\\begin{cell align=center}\n项目\n\\end{cell}\n\\begin{cell}\n说明\n\\end{cell}\n\\end{header}\n\\begin{row}\n\\begin{cell}\n- 列表项 1\n- 列表项 2\n\\end{cell}\n\\begin{cell}\n$$ x^2 $$\n\\end{cell}\n\\end{row}\n\\begin{row}\n\\begin{cell colspan=2}\n合并单元格\n\\end{cell}\n\\end{row}\n\\end{tablegrid}\n"
+DOC = "\\begin{tablegrid}\n\\row header\n\\cell align=center 项目\n\\cell 说明\n\\row\n\\cell\n- 列表项 1\n- 列表项 2\n\\cell\n$$ x^2 $$\n\\row\n\\cell colspan=2\n合并单元格\n\\end{tablegrid}\n"
 
 
 def _config(tmp_path: Path, extra: str = "") -> Config:
@@ -42,6 +42,7 @@ def test_parse_tablegrid() -> None:
     blocks = parse_dfm(DOC)
     table = blocks[0]
     assert isinstance(table, Table)
+    assert table.header is True
     assert len(table.cells) == 3
     assert table.rows[0] == ["项目", "说明"]
     assert isinstance(table.cells[1][0].blocks[0], ListBlock)
@@ -64,9 +65,8 @@ def test_cell_formula_renders_inside_cell(tmp_path: Path) -> None:
 
 def test_cell_image_renders_inside_cell(tmp_path: Path) -> None:
     markdown = (
-        "\\begin{tablegrid}\n\\begin{row}\n\\begin{cell}\n"
-        "[[img:pics/photo.png width=2cm]]\n\\end{cell}\n"
-        "\\end{row}\n\\end{tablegrid}\n"
+        "\\begin{tablegrid}\n\\row\n\\cell\n"
+        "[[img:pics/photo.png width=2cm]]\n\\row\n\\cell 文字\n\\end{tablegrid}\n"
     )
     table = _table(_document(tmp_path, markdown))
     assert "<w:drawing" in table
@@ -78,21 +78,38 @@ def test_header_alignment_and_colspan(tmp_path: Path) -> None:
     assert '<w:jc w:val="center"/>' in table
 
 
-def test_stray_content_reports_syntax_error(tmp_path: Path) -> None:
-    markdown = "\\begin{tablegrid}\n普通段落\n\\end{tablegrid}\n"
+def test_header_can_be_disabled(tmp_path: Path) -> None:
+    markdown = "\\begin{tablegrid}\n\\row noheader\n\\cell a\n\\cell b\n\\end{tablegrid}\n"
+    blocks = parse_dfm(markdown)
+    table = blocks[0]
+    assert isinstance(table, Table)
+    assert table.header is False
+    document = _document(tmp_path, markdown)
+    assert "<w:tblHeader/>" not in document
+
+
+def test_header_only_allowed_on_first_row(tmp_path: Path) -> None:
+    markdown = "\\begin{tablegrid}\n\\row\n\\cell a\n\\row header\n\\cell b\n\\end{tablegrid}\n"
     with pytest.raises(DocGenError) as error:
-        _document(tmp_path, markdown)
+        parse_dfm(markdown)
     assert error.value.code == "E4001"
 
 
-def test_nested_tablegrid_reports_syntax_error(tmp_path: Path) -> None:
+def test_stray_content_reports_syntax_error() -> None:
+    markdown = "\\begin{tablegrid}\n普通段落\n\\end{tablegrid}\n"
+    with pytest.raises(DocGenError) as error:
+        parse_dfm(markdown)
+    assert error.value.code == "E4001"
+
+
+def test_nested_tablegrid_reports_syntax_error() -> None:
     markdown = (
-        "\\begin{tablegrid}\n\\begin{row}\n\\begin{cell}\n"
-        "\\begin{tablegrid}\n\\end{tablegrid}\n"
-        "\\end{cell}\n\\end{row}\n\\end{tablegrid}\n"
+        "\\begin{tablegrid}\n\\row\n\\cell\n"
+        "\\begin{tablegrid}\n\\row\n\\cell x\n\\end{tablegrid}\n"
+        "\\end{tablegrid}\n"
     )
     with pytest.raises(DocGenError) as error:
-        _document(tmp_path, markdown)
+        parse_dfm(markdown)
     assert error.value.code == "E4001"
 
 

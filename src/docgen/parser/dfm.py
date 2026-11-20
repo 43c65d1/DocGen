@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
+import re
 from typing import TYPE_CHECKING, Any
 
 from markdown_it import MarkdownIt
@@ -37,7 +37,6 @@ from ..ir import (
     ListBlock,
     ListItem,
     Math,
-    NamedBlock,
     PageBreak,
     Paragraph,
     Ref,
@@ -68,123 +67,199 @@ _LIST_CLOSE = ("bullet_list_close", "ordered_list_close")
 __all__ = ["parse_dfm"]
 
 
-def _expand_table_grids(blocks: list[BlockNode]) -> list[BlockNode]:
-    """把 ``\\begin{tablegrid}`` 命名块展开成 :class:`Table`（单元格可含块级内容）。
+#: ``tablegrid`` 的行/格标记：``\row`` / ``\cell``（行首，允许前导空白）
+_GRID_MARKER_RE = re.compile(r"^\s*\\(row|cell)\b(.*)$")
 
-    GFM 表格的单元格只能是行内内容；复杂表头 / 说明（列表、公式块、图片）用这个环境：
+#: 单元格标记支持的属性名
+_GRID_CELL_ATTRS = ("colspan", "rowspan", "align")
+
+
+def _contains_table(block: BlockNode) -> bool:
+    """块里是否含表格（用于禁止单元格嵌套表格）。"""
+    if isinstance(block, Table):
+        return True
+    children = getattr(block, "content", None)
+    if isinstance(children, list) and any(_contains_table(child) for child in children):
+        return True
+    items = getattr(block, "items", None)
+    if isinstance(items, list):
+        for item in items:
+            if any(_contains_table(child) for child in item.content):
+                return True
+    return False
+
+
+def _grid_cell_head(raw: str) -> tuple[dict[str, str], str]:
+    """``colspan=2 align=center 文字`` -> (属性表, 首行文字)。"""
+    attrs: dict[str, str] = {}
+    tokens = raw.split()
+    index = 0
+    while index < len(tokens):
+        key, separator, value = tokens[index].partition("=")
+        if separator and key in _GRID_CELL_ATTRS:
+            attrs[key] = value
+            index += 1
+            continue
+        break
+    return attrs, " ".join(tokens[index:])
+
+
+def parse_table_grid(body: str, source_line: int) -> Table:
+    """解析 ``\\begin{tablegrid}`` 的**扁平命令式**内容（单元格可含块级内容）。
 
     ```markdown
     \\begin{tablegrid}
-    \\begin{header}
-    \\begin{cell}
-    项目
-    \\end{cell}
-    \\begin{cell}
-    说明
-    \\end{cell}
-    \\end{header}
-    \\begin{row}
-    \\begin{cell}
+    \\row header
+    \\cell align=center 项目
+    \\cell 说明
+    \\row
+    \\cell
     - 列表项 1
     - 列表项 2
-    \\end{cell}
-    \\begin{cell}
+    \\cell
     $$ x^2 $$
-    \\end{cell}
-    \\end{row}
     \\end{tablegrid}
     ```
 
-    单元格属性：``colspan=2`` / ``rowspan=2`` 合并，``align=center``（只在 header 里读，
-    决定整列对齐）。表格不能嵌套（单元格里的 ``tablegrid`` 报 ``E4001``）。
+    - ``\\row`` 开始一行（**首行默认是表头**，``\\row noheader`` 关闭）；
+    - ``\\cell`` 开始一个单元格，内容**一直延续到下一个 ``\\cell`` / ``\\row``**，
+      所以列表、公式块、代码块直接写；首行内容也能跟在标记后面（``\\cell 项目``）；
+    - 单元格属性：``colspan=2`` / ``rowspan=2`` / ``align=center``；
+    - 行首以 ``\\\\cell`` / ``\\\\row`` 开头表示字面量（转义）；
+    - 单元格里再放 ``tablegrid`` 报 ``E4001``（表格不能嵌套表格）。
     """
-    result: list[BlockNode] = []
-    for block in blocks:
-        if isinstance(block, NamedBlock) and block.name == "tablegrid":
-            result.append(_table_grid_block(block))
-        elif isinstance(block, (NamedBlock, BlockQuote)):
-            result.append(replace(block, content=_expand_table_grids(block.content)))
-        elif isinstance(block, ListBlock):
-            items = [
-                replace(item, content=_expand_table_grids(item.content)) for item in block.items
-            ]
-            result.append(replace(block, items=items))
-        else:
-            result.append(block)
-    return result
+    rows: list[list[tuple[list[BlockNode], int, int, str]]] = []
+    row_headers: list[bool] = []
+    current_row: list[tuple[list[BlockNode], int, int, str]] | None = None
+    current_header = True
+    first_row_seen = False
+    pending_attrs: dict[str, str] = {}
+    pending_align = ""
+    pending_lines: list[str] = []
+    pending_started = False
 
-
-def _table_grid_block(named: NamedBlock) -> Table:
-    """``tablegrid`` 命名块 -> 结构化 :class:`Table`（``cells`` 路径）。"""
-    rows: list[list[tuple[list[BlockNode], int, int]]] = []
-    alignments: list[str] = []
-    header_seen = False
-    for child in named.content:
-        if isinstance(child, Paragraph) and not child.content:
-            continue
-        if not isinstance(child, NamedBlock) or child.name not in ("header", "row"):
-            raise DocGenError(
-                E_SYNTAX,
-                "tablegrid 里只能放 \\begin{header} / \\begin{row}",
-                line=named.source_line,
-            )
-        if child.name == "header":
-            if header_seen or rows:
+    def flush_cell() -> None:
+        nonlocal pending_attrs, pending_align, pending_lines, pending_started
+        if current_row is None or not pending_started:
+            return
+        text = "\n".join(pending_lines).strip("\n")
+        blocks = parse_dfm(text) if text.strip() else []
+        for block in blocks:
+            if _contains_table(block):
                 raise DocGenError(
                     E_SYNTAX,
-                    "tablegrid 的 header 只能有一个且必须排在最前",
-                    line=named.source_line,
+                    "表格不能嵌套表格（单元格里不能再放 tablegrid）",
+                    line=source_line,
                 )
-            header_seen = True
-            cells, alignments = _grid_cells(child, allow_align=True)
-            rows.append(cells)
+        current_row.append(
+            (
+                blocks,
+                _cell_span(pending_attrs.get("colspan", "1")),
+                _cell_span(pending_attrs.get("rowspan", "1")),
+                pending_align,
+            )
+        )
+        pending_attrs = {}
+        pending_align = ""
+        pending_lines = []
+        pending_started = False
+
+    def flush_row() -> None:
+        nonlocal current_row
+        if current_row is None:
+            return
+        flush_cell()
+        if current_row:
+            rows.append(current_row)
+            row_headers.append(current_header)
+        current_row = None
+
+    nested = 0
+    fenced = False
+    for line in body.split("\n"):
+        stripped = line.lstrip()
+        if stripped.startswith("```"):
+            fenced = not fenced
+            pending_lines.append(line)
             continue
-        cells, _ = _grid_cells(child, allow_align=False)
-        rows.append(cells)
+        if fenced:
+            pending_lines.append(line)
+            continue
+        if stripped.startswith("\\\\"):
+            content = line.replace("\\\\", "\\", 1)
+            if current_row is None:
+                raise DocGenError(
+                    E_SYNTAX,
+                    "tablegrid 里只能出现 \\row / \\cell 标记",
+                    line=source_line,
+                )
+            pending_lines.append(content)
+            continue
+        begins = stripped.startswith("\\begin{")
+        ends = stripped.startswith("\\end{")
+        if nested > 0 or begins or ends:
+            if current_row is None:
+                raise DocGenError(
+                    E_SYNTAX,
+                    "tablegrid 里只能出现 \\row / \\cell 标记",
+                    line=source_line,
+                )
+            if begins:
+                nested += 1
+            elif ends:
+                nested = max(0, nested - 1)
+            pending_lines.append(line)
+            continue
+        marker = _GRID_MARKER_RE.match(line)
+        if marker is None:
+            if current_row is None:
+                if not line.strip():
+                    continue
+                raise DocGenError(
+                    E_SYNTAX,
+                    "tablegrid 里只能出现 \\row / \\cell 标记",
+                    line=source_line,
+                )
+            pending_lines.append(line)
+            continue
+        name, rest = marker.group(1), marker.group(2).strip()
+        tokens = rest.split()
+        if name == "row":
+            flush_row()
+            if first_row_seen and "header" in tokens:
+                raise DocGenError(
+                    E_SYNTAX,
+                    "\\row header 只能用于第一行",
+                    line=source_line,
+                )
+            current_header = not first_row_seen
+            if "noheader" in tokens or "body" in tokens:
+                current_header = False
+            current_row = []
+            first_row_seen = True
+            continue
+        if current_row is None:
+            raise DocGenError(E_SYNTAX, "\\cell 前面必须先有 \\row", line=source_line)
+        flush_cell()
+        attrs, text = _grid_cell_head(rest)
+        pending_attrs = attrs
+        pending_align = str(attrs.get("align", "")).strip().lower()
+        pending_lines = [text] if text else []
+        pending_started = True
+    flush_row()
     if not rows:
-        raise DocGenError(E_SYNTAX, "tablegrid 里没有任何行", line=named.source_line)
+        raise DocGenError(E_SYNTAX, "tablegrid 里没有任何行", line=source_line)
     cells_grid = _place_cells(rows)
     plain = [[_cell_blocks_text(cell.blocks) for cell in row] for row in cells_grid]
+    header = row_headers[0] if row_headers else False
+    alignments = [entry[3] for entry in rows[0]] if header else []
     return Table(
         rows=plain,
         cells=cells_grid,
         alignments=alignments,
-        source_line=named.source_line,
+        header=header,
+        source_line=source_line,
     )
-
-
-def _grid_cells(
-    container: NamedBlock, *, allow_align: bool
-) -> tuple[list[tuple[list[BlockNode], int, int]], list[str]]:
-    """header / row 的单元格列表；``align`` 只在 header 里读（整列对齐）。"""
-    cells: list[tuple[list[BlockNode], int, int]] = []
-    aligns: list[str] = []
-    for child in container.content:
-        if isinstance(child, Paragraph) and not child.content:
-            continue
-        if not isinstance(child, NamedBlock) or child.name != "cell":
-            raise DocGenError(
-                E_SYNTAX,
-                f"{container.name} 里只能放 \\begin{{cell}}",
-                line=container.source_line,
-            )
-        for node in child.content:
-            if isinstance(node, NamedBlock) and node.name == "tablegrid":
-                raise DocGenError(
-                    E_SYNTAX,
-                    "表格不能嵌套表格（单元格里不能再放 tablegrid）",
-                    line=child.source_line,
-                )
-        cells.append(
-            (
-                list(child.content),
-                _cell_span(child.attributes.get("colspan", "1")),
-                _cell_span(child.attributes.get("rowspan", "1")),
-            )
-        )
-        align = str(child.attributes.get("align", "")).strip().lower()
-        aligns.append(align if allow_align and align in ("left", "center", "right") else "")
-    return cells, aligns
 
 
 def _cell_span(raw: str) -> int:
@@ -196,12 +271,12 @@ def _cell_span(raw: str) -> int:
 
 
 def _place_cells(
-    rows: list[list[tuple[list[BlockNode], int, int]]],
+    rows: list[list[tuple[list[BlockNode], int, int, str]]],
 ) -> list[list[TableCell]]:
     """把带 span 的单元格放进规整网格（其余位置写 ``is_merge_continuation``）。"""
     row_count = len(rows)
     column_count = max(
-        (sum(max(1, colspan) for _blocks, colspan, _rowspan in row) for row in rows),
+        (sum(max(1, colspan) for _blocks, colspan, _rowspan, _align in row) for row in rows),
         default=0,
     )
     if not row_count or not column_count:
@@ -210,7 +285,7 @@ def _place_cells(
     grid: list[list[TableCell | None]] = [[None] * column_count for _ in range(row_count)]
     for row_index, row in enumerate(rows):
         column = 0
-        for blocks, colspan, rowspan in row:
+        for blocks, colspan, rowspan, _align in row:
             while column < column_count and occupied[row_index][column]:
                 column += 1
             if column >= column_count:
@@ -260,8 +335,7 @@ def parse_dfm(text: str) -> list[BlockNode]:
     md = MarkdownIt("commonmark").enable("table").enable("strikethrough")
     register_rules(md)
     tokens = md.parse(prepared)
-    blocks = _blocks_in_range(tokens, 0, len(tokens), begin_blocks)
-    return _expand_table_grids(blocks)
+    return _blocks_in_range(tokens, 0, len(tokens), begin_blocks)
 
 
 # --------------------------------------------------------------------------

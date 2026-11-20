@@ -190,7 +190,10 @@ def parse_begin_block(block: BeginBlock) -> BlockNode:
             source_line=block.source_line,
         )
 
-    from .dfm import parse_dfm  # 延迟导入避免循环
+    from .dfm import parse_dfm, parse_table_grid  # 延迟导入避免循环
+
+    if block.name == "tablegrid":
+        return parse_table_grid(block.body, block.source_line)
 
     return NamedBlock(
         name=block.name,

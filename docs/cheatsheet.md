@@ -235,7 +235,7 @@ logfile = ""
 | `[[table-width:80%]]` | 该表总宽（`80%` 或 `12cm`；单元格内，标记不渲染） |
 | `[[col-widths:3,2,5]]` | 该表列宽（比例 / `3cm` / `auto`，语义同 `[table] col_widths`） |
 | `\\begin{subfigures}` … `\\begin{subfigure #fig:a}` | 子图并排 + 子题注；总图题仍用 figure caption |
-| `\\begin{tablegrid}` … `\\begin{row}` / `\\begin{cell}` | 结构化表格：单元格内可放列表/公式/图片；`colspan` / `rowspan` / `align` |
+| `\\begin{tablegrid}` 内 `\\row` / `\\cell` | 结构化表格：单元格内可放列表/公式/图片；`colspan` / `rowspan` / `align`；首行默认表头 |
 | `\begin{note}` … `\end{note}` | 图注 / 表注（紧跟图题 = 整图注；子图内 = 图元注；表后 = 表注） |
 | `` `code` `` | 行内代码（Consolas + 灰底） |
 | `$x^2$` / `$$…$$` | 行内 / 块级公式 |

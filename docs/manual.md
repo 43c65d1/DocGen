@@ -357,31 +357,25 @@ row_lines = true          # 或 row_lines = "dashed"
 
 ```markdown
 \begin{tablegrid}
-\begin{header}
-\begin{cell align=center}
-项目
-\end{cell}
-\begin{cell}
-说明
-\end{cell}
-\end{header}
-\begin{row}
-\begin{cell}
+\row header
+\cell align=center 项目
+\cell 说明
+\row
+\cell
 - 列表项 1
 - 列表项 2
-\end{cell}
-\begin{cell}
+\cell
 $$ x^2 $$
-\end{cell}
-\end{row}
 \end{tablegrid}
 ```
 
-- `\begin{header}`（可选，必须最前）→ 表头行；`\begin{row}` → 数据行；
-- `\begin{cell}` 里可以写段落、列表、`$$…$$` 公式块、`[[img:...]]`、代码块；
-- 单元格属性：`colspan=2` / `rowspan=2` 合并、`align=center`（在 header 里读，决定整列对齐）；
+- `\row` 开始一行（**首行默认是表头**，`\row noheader` 关闭）；
+- `\cell` 开始一个单元格，内容**一直延续到下一个 `\cell` / `\row`**——列表、公式块、
+  代码块直接写，不用包任何标记；首行内容也可以跟在标记后面（`\cell 项目`）；
+- 单元格属性：`colspan=2` / `rowspan=2` 合并、`align=center`（在表头行里读，决定整列对齐）；
+- 行首要写字面量 `\cell` / `\row` 时写成 `\\cell` / `\\row` 转义；
 - 表题仍用 `\begin{table #tab:1}` 写在表格上方；
-- 表格不能嵌套表格；`tablegrid` 里只能放 `header` / `row`，否则报 `E4001`。
+- 表格不能嵌套表格；`tablegrid` 里出现 `\row` / `\cell` 之外的块报 `E4001`。
 
 **边界**：GFM 单元格只有行内内容（块级列表/公式块/图片不能进单元格）；
 行高、厘米列宽、逐单元格边框、合并语法均已支持。

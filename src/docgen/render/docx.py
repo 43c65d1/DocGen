@@ -34,6 +34,7 @@ from ..ir import (
     Code,
     CodeBlock,
     DiagonalHeader,
+    Endnote,
     Footnote,
     Formula,
     Heading,
@@ -141,10 +142,10 @@ def render_docx_bytes(
     收尾顺序：存盘 → 删 ``stylesWithEffects`` 部件 → 清理多余的命名空间声明
     → 注入脚注部件。
     """
-    from .footnotes import inject_footnotes
+    from .footnotes import inject_endnotes, inject_footnotes
     from .template import _strip_effects_part
 
-    document, footnotes, state = _build_document(blocks, config, template, base_dir, refs)
+    document, _footnotes, state = _build_document(blocks, config, template, base_dir, refs)
     buffer = io.BytesIO()
     document.save(buffer)
     data = buffer.getvalue()
@@ -152,11 +153,13 @@ def render_docx_bytes(
     if drop_part:
         data = _strip_effects_part(data, drop_part)
     data = _rewrite_zips_part(data, "word/document.xml", clean_document_xml)
-    if not footnotes:
-        return data
     footnote_style = state.styles.get("footnote")
-    return inject_footnotes(
-        data, footnotes, style=footnote_style if isinstance(footnote_style, dict) else None
+    data = inject_footnotes(
+        data, state.footnotes, style=footnote_style if isinstance(footnote_style, dict) else None
+    )
+    endnote_style = state.styles.get("endnote")
+    return inject_endnotes(
+        data, state.endnotes, style=endnote_style if isinstance(endnote_style, dict) else None
     )
 
 
@@ -271,6 +274,8 @@ class _RenderState:
         "default_east_asia",
         "doc_settings",
         "document",
+        "endnote_reference_maker",
+        "endnotes",
         "equation_numbers",
         "float_height",
         "footnote_reference_maker",
@@ -302,6 +307,8 @@ class _RenderState:
         self.blocks: list[BlockNode] = []
         self.equation_numbers: dict[int, str] = {}
         self.float_height = 251658240
+        self.endnotes: list[str] = []
+        self.endnote_reference_maker: Any = None
         self.caption_fields: dict[str, str] = {}
         self.caption_numbers: dict[str, str] = {}
         self.caption_static = False
@@ -1180,6 +1187,18 @@ def _render_footnote(state: _RenderState, paragraph: Any, text: str) -> None:
         state.footnote_reference_maker = make_footnote_reference
     run = paragraph.add_run()
     run._element.append(state.footnote_reference_maker(len(state.footnotes)))
+    run.font.superscript = True
+
+
+def _render_endnote(state: _RenderState, paragraph: Any, text: str) -> None:
+    """``[[en:文字]]`` → 正文里的尾注引用 run（尾注条目在存盘时注入部件）。"""
+    state.endnotes.append(text)
+    if state.endnote_reference_maker is None:
+        from .ooxml import make_endnote_reference
+
+        state.endnote_reference_maker = make_endnote_reference
+    run = paragraph.add_run()
+    run._element.append(state.endnote_reference_maker(len(state.endnotes)))
     run.font.superscript = True
 
 
@@ -2207,6 +2226,8 @@ def _render_inline(
         _render_ref(state, paragraph, node.target)
     elif isinstance(node, Footnote):
         _render_footnote(state, paragraph, node.text)
+    elif isinstance(node, Endnote):
+        _render_endnote(state, paragraph, node.text)
     elif isinstance(node, Styled):
         _render_styled(state, paragraph, node, context_style)
     elif isinstance(node, Link):

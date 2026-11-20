@@ -41,6 +41,7 @@ __all__ = [
     "make_bookmark_end",
     "make_bookmark_start",
     "make_caption_field",
+    "make_endnote_reference",
     "make_field",
     "make_footnote_reference",
     "make_indent",
@@ -611,6 +612,11 @@ def wrap_external_hyperlink(part: Any, paragraph: Any, url: str, start: int) -> 
 def make_footnote_reference(footnote_id: int) -> Any:
     """正文里的脚注引用：``<w:footnoteReference w:id="N"/>``（要放在 ``w:r`` 里）。"""
     return _element("w:footnoteReference", **{"w:id": str(footnote_id)})
+
+
+def make_endnote_reference(endnote_id: int) -> Any:
+    """正文里的尾注引用：``<w:endnoteReference w:id="N"/>``（要放在 ``w:r`` 里）。"""
+    return _element("w:endnoteReference", **{"w:id": str(endnote_id)})
 
 
 def set_paragraph_alignment(paragraph: Any, alignment: str) -> None:

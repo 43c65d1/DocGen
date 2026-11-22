@@ -70,6 +70,7 @@ from .ooxml import (
     append_text,
     apply_font,
     apply_three_line_borders,
+    character_spacing_values,
     clean_document_xml,
     drop_empty_runs,
     length_from_text,
@@ -86,6 +87,7 @@ from .ooxml import (
     set_cell_border,
     set_cell_vertical_alignment,
     set_cell_width,
+    set_character_spacing,
     set_floating_picture,
     set_list_numbering,
     set_paragraph_alignment,
@@ -2554,6 +2556,9 @@ def _apply_run_style(
         underline=bool(underline) if underline is not None else None,
         east_asia=str(name) if name and east_asia else None,
     )
+    spacing, scale, kerning = character_spacing_values(properties)
+    if spacing is not None or scale is not None or kerning is not None:
+        set_character_spacing(run._element, spacing=spacing, scale=scale, kerning=kerning)
 
 
 def _render_math_inline(state: _RenderState, paragraph: Any, latex: str) -> None:

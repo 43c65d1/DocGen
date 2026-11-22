@@ -21,6 +21,7 @@ from docx.oxml.ns import qn
 from docx.shared import Length, Pt
 
 from ..errors import E_CONFIG, DocGenError
+from ..units import to_points
 
 __all__ = [
     "CHILD_ORDER",
@@ -34,6 +35,7 @@ __all__ = [
     "append_text",
     "apply_font",
     "apply_three_line_borders",
+    "character_spacing_values",
     "clean_document_xml",
     "drop_empty_runs",
     "heading_style_id",
@@ -61,6 +63,7 @@ __all__ = [
     "set_cell_border",
     "set_cell_vertical_alignment",
     "set_cell_width",
+    "set_character_spacing",
     "set_document_language",
     "set_even_and_odd_headers",
     "set_floating_picture",
@@ -1149,6 +1152,83 @@ def set_row_height(row: Any, height_twips: int, *, rule: str = "atLeast") -> Non
     element = insert_child(trpr, "w:trHeight")
     element.set(qn("w:val"), str(max(0, height_twips)))
     element.set(qn("w:hRule"), rule)
+
+
+def character_spacing_values(
+    properties: dict[str, Any],
+) -> tuple[int | None, int | None, int | None]:
+    """解析 ``letter_spacing`` / ``char_scale`` / ``kerning``（字符间距 / 缩放 / 字距调整）。
+
+    - ``letter_spacing``：字符间距（正数加宽、负数紧缩），带单位或裸数字（磅）→ ``w:spacing`` 缇；
+    - ``char_scale``：字符缩放百分比（1–600）→ ``w:w``；
+    - ``kerning``：为字体调整字间距的最小磅值（``false`` 关闭）→ ``w:kern`` 半点值。
+
+    非法值报 ``E5001``（写错不静默）。
+    """
+    spacing: int | None = None
+    raw_spacing = properties.get("letter_spacing")
+    if raw_spacing is not None:
+        try:
+            points = to_points(raw_spacing)
+        except DocGenError as error:
+            raise DocGenError(
+                E_CONFIG, f'letter_spacing 无法识别: {raw_spacing!r}（如 "0.5pt" / "-0.2pt"）'
+            ) from error
+        spacing = round(float(points.pt) * 20)
+
+    scale: int | None = None
+    raw_scale = properties.get("char_scale")
+    if raw_scale is not None:
+        if isinstance(raw_scale, bool):
+            raise DocGenError(E_CONFIG, f"char_scale 需要 1–600 的百分比: {raw_scale!r}")
+        try:
+            number = int(float(str(raw_scale).strip()))
+        except (TypeError, ValueError):
+            raise DocGenError(E_CONFIG, f"char_scale 需要 1–600 的百分比: {raw_scale!r}") from None
+        if not 1 <= number <= 600:
+            raise DocGenError(E_CONFIG, f"char_scale 需要 1–600 的百分比: {raw_scale!r}")
+        scale = number
+
+    kerning: int | None = None
+    raw_kerning = properties.get("kerning")
+    if raw_kerning is not None:
+        if raw_kerning is False or str(raw_kerning).strip().lower() in (
+            "false",
+            "off",
+            "none",
+            "0",
+        ):
+            kerning = 0
+        elif raw_kerning is True:
+            raise DocGenError(E_CONFIG, 'kerning 需要磅值（如 "12pt"）或 false')
+        else:
+            try:
+                points = to_points(raw_kerning)
+            except DocGenError as error:
+                raise DocGenError(E_CONFIG, f"kerning 无法识别: {raw_kerning!r}") from error
+            kerning = max(0, round(float(points.pt) * 2))
+    return spacing, scale, kerning
+
+
+def set_character_spacing(
+    owner: Any,
+    *,
+    spacing: int | None = None,
+    scale: int | None = None,
+    kerning: int | None = None,
+) -> None:
+    """在 run / 样式定义上写 ``w:spacing`` / ``w:w`` / ``w:kern``。
+
+    三者的 schema 顺序是 ``color → spacing → w → kern → position``，
+    由 :func:`insert_child` 按 ``CHILD_ORDER`` 保证。
+    """
+    rpr = owner.get_or_add_rPr()
+    if spacing is not None:
+        insert_child(rpr, "w:spacing", **{"w:val": str(spacing)})
+    if scale is not None:
+        insert_child(rpr, "w:w", **{"w:val": str(scale)})
+    if kerning is not None:
+        insert_child(rpr, "w:kern", **{"w:val": str(kerning)})
 
 
 def set_cell_vertical_alignment(cell: Any, value: str) -> None:

@@ -476,6 +476,7 @@ $$ x^2 $$
 | `[[ref:fig:1]]` | `REF` 域，显示目标编号 | 无 |
 | `[[toc]]` | `TOC` 域（Word 打开时填充）；级别由 `[toc] levels` 控制 | `[toc] levels` |
 | `[[fn:文字]]` | 脚注，编号由 Word 自动生成；`FootnoteText` 单倍行距 | `[styles.footnote] line_spacing`（倍数） |
+| `[[en:文字]]` | **尾注**（文末/节末），编号由 Word 自动生成；`EndnoteText` 单倍行距 | `[styles.endnote] line_spacing`（倍数） |
 
 - **目录级别**：`[toc] levels = 3`（或 `"2-4"`）控制 TOC 域只收录到第几级标题，
   默认 `1-9`；条目仍需 Word 更新域（`updateFields` 已开）。
@@ -483,6 +484,8 @@ $$ x^2 $$
   DocGen 不预置字体/段距；需要改样式请在 Word 里更新目录后手动调 `TOC 1..9`。
 - 域缓存值**已烘焙**：`SEQ` / `REF` 写的是真实编号，WPS/预览也能看到正确编号；
   `PAGE` / `TOC` 仍需查看器更新（分页相关）。
+- **尾注**：`[[en:文字]]` 与脚注同一套机制（引用 run + `word/endnotes.xml` 部件），
+  位置由 Word 的尾注设置决定（默认文末）；脚注与尾注各自独立编号。
 - 题注编号按类型独立计数（图 1、图 2、表 1…）。
 - **按章编号**：`[document] caption_numbering = "chapter"` 时，图/表编号变成
   「章号-序号」（图 2-1、表 2-1），以一级标题（Heading 1）分章；第一个一级标题之前

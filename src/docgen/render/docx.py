@@ -21,7 +21,7 @@ from typing import Any
 from docx.oxml import OxmlElement
 
 from ..config import INLINE_STYLE_NAMES, Config, build_style_table
-from ..errors import E_CONFIG, DocGenError
+from ..errors import E_CONFIG, E_UNKNOWN_STYLE, DocGenError
 from ..ir import (
     AuxLine,
     Bibliography,
@@ -52,6 +52,7 @@ from ..ir import (
     RowHeight,
     SectionBreak,
     Styled,
+    StyleRule,
     Table,
     TableCell,
     TableOption,
@@ -394,6 +395,8 @@ def _render_block(
         _render_block_quote(state, block)
     elif isinstance(block, Table):
         _render_table(state, block)
+    elif isinstance(block, StyleRule):
+        _render_style_rule(state, block)
     elif isinstance(block, NamedBlock):
         _render_named_block(state, block, previous=previous, following=following)
     elif isinstance(block, Toc):
@@ -508,6 +511,7 @@ def _apply_paragraph_properties(
         alignment = properties.get("alignment")
         if alignment:
             set_paragraph_alignment(paragraph, _normalise_alignment(str(alignment)))
+    _apply_style_paragraph_extras(paragraph, properties)
 
 
 #: 段前段后的行单位写法：``0.5 line`` / ``1行``（也接受 ``lines``）
@@ -795,6 +799,108 @@ def _add_picture(state: _RenderState, paragraph: Any, src: str, width: str = "")
             run.add_picture(str(candidate), width=length)
             return
     run.add_picture(str(candidate))
+
+
+_PARA_BORDER_STYLES = frozenset(
+    {"single", "double", "dashed", "dotted", "none", "thick", "triple", "wave"}
+)
+_PARA_BORDER_EDGES = ("top", "left", "bottom", "right")
+
+
+def _apply_style_border(paragraph: Any, properties: dict[str, Any]) -> None:
+    """``[styles.*] border``：字符串表示四边同色，表则逐边配置（style/size/color/space）。"""
+    spec = properties.get("border")
+    if spec is None:
+        return
+    if isinstance(spec, str):
+        text = spec.strip()
+        if not re.fullmatch(r"#?[0-9A-Fa-f]{6}|auto", text):
+            raise DocGenError(E_CONFIG, f"[styles.*] border 颜色不合法: {spec!r}")
+        for edge in _PARA_BORDER_EDGES:
+            set_paragraph_border(paragraph, edge, color=text)
+        return
+    if not isinstance(spec, dict):
+        raise DocGenError(E_CONFIG, f"[styles.*] border 需要颜色字符串或逐边表: {spec!r}")
+    for edge, raw in spec.items():
+        key = str(edge).strip().lower()
+        if key not in _PARA_BORDER_EDGES:
+            raise DocGenError(
+                E_CONFIG,
+                f"[styles.*] border 不支持的边: {key!r}（top / left / bottom / right）",
+            )
+        options = raw if isinstance(raw, dict) else {"color": raw}
+        style = str(options.get("style", "single")).strip().lower() or "single"
+        if style not in _PARA_BORDER_STYLES:
+            raise DocGenError(
+                E_CONFIG,
+                f"[styles.*] border 线型不支持: {style!r}"
+                f"（{' / '.join(sorted(_PARA_BORDER_STYLES))}）",
+            )
+        set_paragraph_border(
+            paragraph,
+            key,
+            style=style,
+            size=_border_size(options.get("size", "0.5pt")),
+            color=str(options.get("color", "000000")),
+            space=str(options.get("space", "4")),
+        )
+
+
+def _border_size(value: Any) -> str:
+    """``"0.5pt"`` / ``0.5`` -> ``w:sz`` 的八分之一磅字符串（1–96）。"""
+    length = length_from_text(str(value).strip())
+    if length is None:
+        raise DocGenError(E_CONFIG, f"[styles.*] border size 无法识别: {value!r}（如 0.5pt）")
+    eighths = round(float(length.pt) * 8)
+    if eighths < 1:
+        raise DocGenError(E_CONFIG, f"[styles.*] border size 不能小于 0.125pt: {value!r}")
+    return str(min(96, eighths))
+
+
+def _apply_style_shading(paragraph: Any, properties: dict[str, Any]) -> None:
+    """``[styles.*] shading.fill``：段落底纹（提示框 / 摘要框）。"""
+    spec = properties.get("shading")
+    if spec is None:
+        return
+    if isinstance(spec, dict):
+        fill = str(spec.get("fill", "") or "").strip()
+    else:
+        fill = str(spec).strip()
+    if not fill:
+        return
+    if not re.fullmatch(r"#?[0-9A-Fa-f]{6}", fill):
+        raise DocGenError(E_CONFIG, f"[styles.*] shading.fill 需要 6 位十六进制: {fill!r}")
+    set_paragraph_shading(paragraph, fill)
+
+
+def _apply_style_keep(paragraph: Any, properties: dict[str, Any]) -> None:
+    """``keep_next`` / ``keep_together``：段落分页约束。"""
+    if properties.get("keep_next"):
+        paragraph.paragraph_format.keep_with_next = True
+    if properties.get("keep_together"):
+        paragraph.paragraph_format.keep_together = True
+
+
+def _apply_style_paragraph_extras(paragraph: Any, properties: dict[str, Any]) -> None:
+    """样式里的「段落装饰」三件套：边框 / 底纹 / 分页约束。"""
+    _apply_style_border(paragraph, properties)
+    _apply_style_shading(paragraph, properties)
+    _apply_style_keep(paragraph, properties)
+
+
+def _render_style_rule(state: _RenderState, block: StyleRule) -> None:
+    """``[[style:名称]]``：空段落 + 该样式的段落级属性（边框 / 底纹 / 段距）。
+
+    用于封面填写下划线、签名线、提示框这类只有格式没有文字的段落。
+    """
+    properties = state.styles.get(block.style_name)
+    if properties is None:
+        raise DocGenError(
+            E_UNKNOWN_STYLE,
+            f"[[style:{block.style_name}]] 引用的样式未声明：需要 [styles.{block.style_name}]",
+        )
+    paragraph = state.document.add_paragraph()
+    _apply_paragraph_properties(paragraph, properties)
 
 
 def _render_thematic_break(state: _RenderState) -> None:
@@ -2521,6 +2627,7 @@ def _apply_inline_paragraph_style(paragraph: Any, properties: dict[str, Any]) ->
     indent = properties.get("first_line_chars")
     if indent is not None:
         set_paragraph_indent(paragraph, first_line_chars=int(indent))
+    _apply_style_paragraph_extras(paragraph, properties)
 
 
 def _set_vertical_align(run: Any, value: str) -> None:

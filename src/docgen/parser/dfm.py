@@ -44,6 +44,7 @@ from ..ir import (
     RowHeight,
     SectionBreak,
     Styled,
+    StyleRule,
     Table,
     TableCell,
     TableOption,
@@ -580,6 +581,9 @@ def _paragraph_block(open_token: Token, inline_token: Token | None) -> BlockNode
     if len(children) == 1 and children[0].type == "dfm_list":
         kind = children[0].content.strip().lower()
         return CaptionList(kind=kind or "figures", source_line=source_line)
+    if len(children) == 1 and children[0].type == "dfm_style":
+        name = children[0].content.strip()
+        return StyleRule(style_name=name, source_line=source_line)
 
     content = _inline_to_ir(children)
     if len(content) == 1 and isinstance(content[0], Image):

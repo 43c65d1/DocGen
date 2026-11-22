@@ -53,6 +53,7 @@ def rule_wiki(state: StateInline, silent: bool) -> bool:
             "row-height:",
             "table-width:",
             "col-widths:",
+            "style:",
         )
     ):
         return False
@@ -94,6 +95,10 @@ def rule_wiki(state: StateInline, silent: bool) -> bool:
         # 逐表覆盖表格配置：名字与值一起交给 IR，解析/校验在渲染层
         token = Token("dfm_tableopt", "", 0)
         token.content = inner
+    elif inner.startswith("style:"):
+        # 空段落 + 样式的段落级属性（边框 / 底纹 / 段距）
+        token = Token("dfm_style", "", 0)
+        token.content = inner[len("style:") :]
     elif inner.startswith("ref:"):
         token = Token("dfm_ref", "", 0)
         token.content = inner[len("ref:") :]

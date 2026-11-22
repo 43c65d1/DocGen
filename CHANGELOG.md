@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+### 修复（开发者体验：`pytest --collect-only`）
+
+- `pytest --collect-only` 不再因覆盖率门槛失败：只收集用例时覆盖率必然很低，
+  以前会打印「FAIL Required test coverage of 70% not reached」；
+- `tests/conftest.py` 在 `--collect-only` 时禁用 pytest-cov 插件（标记 `_disabled`），
+  报告与失败横幅都不再生成；正常 `pytest` 的覆盖率门槛保持不变；
+- 新增 `tests/test_pytest_ux.py`（1 项，子进程回归）。
+
 ### 新增（封面模板）
 
 - `\begin{cover}`：封面 / 声明页内容块——单独成页，默认**页面垂直居中**；

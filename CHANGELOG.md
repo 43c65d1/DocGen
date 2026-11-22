@@ -6,6 +6,17 @@
 
 ## [Unreleased]
 
+### 新增（尾注）
+
+- `[[en:文字]]`：行内**尾注**，机制与脚注一致——正文写 `w:endnoteReference` 引用 run，
+  存盘时注入 `word/endnotes.xml`（含 Word 要求的两条分隔符条目 `w:endnoteRef` 编号占位）；
+- 脚注与尾注各自独立编号，可同时使用；条目样式 `EndnoteText`（单倍行距）、
+  引用样式 `EndnoteReference`；行距可用 `[styles.endnote] line_spacing` 调；
+- 尾注位置由 Word 的尾注设置决定（默认文末）；
+- 实测：`word/endnotes.xml` 4 条 `w:endnote`（2 分隔符 + 2 尾注）、2 个 `w:endnoteRef`，
+  正文引用 id 1/2；文档通过 WML schema 校验；Word COM 见 `Endnotes.Count`；
+- 新增 `tests/test_endnotes.py`（8 项）。
+
 ### 新增（表格内块级内容）
 
 - 新环境 `\begin{tablegrid}`：结构化表格，单元格内容按 DFM 解析，可放**列表、`$$…$$` 公式块、

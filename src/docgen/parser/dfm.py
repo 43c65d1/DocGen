@@ -28,6 +28,7 @@ from ..ir import (
     Code,
     CodeBlock,
     DiagonalHeader,
+    Endnote,
     Footnote,
     Formula,
     Heading,
@@ -426,6 +427,8 @@ def _inline_to_ir(tokens: list[Token]) -> list[InlineNode]:
             stack[-1].append(Ref(target=tok.content))
         elif tok.type == "dfm_footnote":
             stack[-1].append(Footnote(text=tok.content))
+        elif tok.type == "dfm_endnote":
+            stack[-1].append(Endnote(text=tok.content))
         elif tok.type == "dfm_math":
             stack[-1].append(Math(latex=tok.content, display=_is_display(tok)))
         elif tok.type == "dfm_script":

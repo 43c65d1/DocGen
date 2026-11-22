@@ -22,6 +22,7 @@ __all__ = [
     "Code",
     "CodeBlock",
     "DiagonalHeader",
+    "Endnote",
     "Footnote",
     "Formula",
     "Heading",
@@ -104,6 +105,16 @@ class Ref(Inline):
     """``[[ref:目标]]``：交叉引用（渲染成 Word 的 REF 域）。"""
 
     target: str
+
+
+@dataclass(frozen=True, slots=True)
+class Endnote(Inline):
+    """``[[en:文字]]``：行内**尾注**（渲染成引用 run + ``word/endnotes.xml`` 条目）。
+
+    与脚注同一套机制：编号由 Word 自动生成，条目落在文末（或节末）。
+    """
+
+    text: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -199,6 +210,7 @@ InlineNode = (
     | Image
     | Break
     | Ref
+    | Endnote
     | Footnote
     | DiagonalHeader
     | AuxLine

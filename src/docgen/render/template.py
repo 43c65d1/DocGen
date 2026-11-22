@@ -193,7 +193,13 @@ def _ensure_caption_styles(document: Any) -> None:
     没声明 ``[styles.caption]`` 时，题注不该自带一套没人要的强调色。
     清掉颜色/加粗/字号后它继承 ``Normal``（= 正文外观），config 再覆盖。
     """
-    for name in ("Caption", "FootnoteText", "FootnoteReference"):
+    for name in (
+        "Caption",
+        "EndnoteReference",
+        "EndnoteText",
+        "FootnoteReference",
+        "FootnoteText",
+    ):
         if any(style.name == name for style in document.styles):
             continue
         style = document.styles.add_style(name, 1)  # 1 = paragraph style

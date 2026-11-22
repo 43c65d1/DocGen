@@ -44,6 +44,7 @@ def rule_wiki(state: StateInline, silent: bool) -> bool:
             "img:",
             "ref:",
             "fn:",
+            "en:",
             "diag:",
             "cite:",
             "merge:",
@@ -99,6 +100,9 @@ def rule_wiki(state: StateInline, silent: bool) -> bool:
     elif inner.startswith("fn:"):
         token = Token("dfm_footnote", "", 0)
         token.content = inner[len("fn:") :]
+    elif inner.startswith("en:"):
+        token = Token("dfm_endnote", "", 0)
+        token.content = inner[len("en:") :]
     else:
         token = Token("dfm_image", "", 0)
         token.content = inner[len("img:") :]

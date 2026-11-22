@@ -18,7 +18,13 @@ from typing import Any
 
 from lxml import etree
 
-__all__ = ["build_footnotes_xml", "inject_footnotes", "save_with_footnotes"]
+__all__ = [
+    "build_endnotes_xml",
+    "build_footnotes_xml",
+    "inject_endnotes",
+    "inject_footnotes",
+    "save_with_footnotes",
+]
 
 _W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 _W14 = "http://schemas.microsoft.com/office/word/2010/wordml"
@@ -32,6 +38,13 @@ _FOOTNOTES_CONTENT_TYPE = (
 )
 _RELATIONSHIP_TYPE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/footnotes"
 
+_ENDNOTES_CONTENT_TYPE = (
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.endnotes+xml"
+)
+_ENDNOTE_RELATIONSHIP_TYPE = (
+    "http://schemas.openxmlformats.org/officeDocument/2006/relationships/endnotes"
+)
+
 
 def build_footnotes_xml(footnotes: list[str], *, style: dict[str, Any] | None = None) -> bytes:
     """生成 ``word/footnotes.xml``：分隔符条目 + 每条脚注（id 从 1 开始）。
@@ -40,26 +53,26 @@ def build_footnotes_xml(footnotes: list[str], *, style: dict[str, Any] | None = 
     """
     root = etree.Element(f"{{{_W}}}footnotes", nsmap=NSMAP)
     for footnote_id, kind in ((-1, "separator"), (0, "continuationSeparator")):
-        root.append(_separator_entry(footnote_id, kind))
+        root.append(_separator_entry(footnote_id, kind, "footnote"))
     for index, text in enumerate(footnotes, start=1):
         root.append(_footnote_entry(index, text, style))
     return bytes(etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True))
 
 
-def _separator_entry(footnote_id: int, kind: str) -> etree._Element:
-    """分隔符条目：Word 要求脚注部件里有这两条（id -1 / 0）。
+def _separator_entry(note_id: int, kind: str, tag: str) -> etree._Element:
+    """分隔符条目：Word 要求脚注/尾注部件里有这两条（id -1 / 0）。
 
     元素名就是 ``w:separator`` / ``w:continuationSeparator``（**不是**
     ``w:br w:type="separator"``——那不在 ``ST_BrType`` 的取值集合里，
     会被 schema 判非法，实测抓到过）。
     """
-    footnote = etree.Element(f"{{{_W}}}footnote")
-    footnote.set(f"{{{_W}}}id", str(footnote_id))
-    footnote.set(f"{{{_W}}}type", kind)
-    paragraph = etree.SubElement(footnote, f"{{{_W}}}p")
+    note = etree.Element(f"{{{_W}}}{tag}")
+    note.set(f"{{{_W}}}id", str(note_id))
+    note.set(f"{{{_W}}}type", kind)
+    paragraph = etree.SubElement(note, f"{{{_W}}}p")
     run = etree.SubElement(paragraph, f"{{{_W}}}r")
     etree.SubElement(run, f"{{{_W}}}{kind}")
-    return footnote
+    return note
 
 
 def _footnote_entry(footnote_id: int, text: str, style: dict[str, Any] | None = None) -> Any:
@@ -103,6 +116,43 @@ def _footnote_entry(footnote_id: int, text: str, style: dict[str, Any] | None = 
     return footnote
 
 
+def build_endnotes_xml(endnotes: list[str], *, style: dict[str, Any] | None = None) -> bytes:
+    """生成 ``word/endnotes.xml``：分隔符条目 + 每条尾注（id 从 1 开始）。"""
+    root = etree.Element(f"{{{_W}}}endnotes", nsmap=NSMAP)
+    for note_id, kind in ((-1, "separator"), (0, "continuationSeparator")):
+        root.append(_separator_entry(note_id, kind, "endnote"))
+    for index, text in enumerate(endnotes, start=1):
+        root.append(_endnote_entry(index, text, style))
+    return bytes(etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True))
+
+
+def _endnote_entry(note_id: int, text: str, style: dict[str, Any] | None = None) -> Any:
+    """一条尾注：``w:endnoteRef``（编号占位）+ 正文文本，样式 ``EndnoteText``。"""
+    endnote = etree.Element(f"{{{_W}}}endnote")
+    endnote.set(f"{{{_W}}}id", str(note_id))
+    paragraph = etree.SubElement(endnote, f"{{{_W}}}p")
+    ppr = etree.SubElement(paragraph, f"{{{_W}}}pPr")
+    p_style = etree.SubElement(ppr, f"{{{_W}}}pStyle")
+    p_style.set(f"{{{_W}}}val", "EndnoteText")
+    spacing = _footnote_spacing(style)
+    if spacing is not None:
+        spacing_element = etree.SubElement(ppr, f"{{{_W}}}spacing")
+        spacing_element.set(f"{{{_W}}}line", str(spacing))
+        spacing_element.set(f"{{{_W}}}lineRule", "auto")
+    reference_run = etree.SubElement(paragraph, f"{{{_W}}}r")
+    reference_rpr = etree.SubElement(reference_run, f"{{{_W}}}rPr")
+    reference_style = etree.SubElement(reference_rpr, f"{{{_W}}}rStyle")
+    reference_style.set(f"{{{_W}}}val", "EndnoteReference")
+    reference_align = etree.SubElement(reference_rpr, f"{{{_W}}}vertAlign")
+    reference_align.set(f"{{{_W}}}val", "superscript")
+    etree.SubElement(reference_run, f"{{{_W}}}endnoteRef")
+    text_run = etree.SubElement(paragraph, f"{{{_W}}}r")
+    text_element = etree.SubElement(text_run, f"{{{_W}}}t")
+    text_element.set(f"{{{_XML}}}space", "preserve")
+    text_element.text = f" {text}"
+    return endnote
+
+
 def _footnote_spacing(style: dict[str, Any] | None) -> int | None:
     """FootnoteText 的行距（twentieths of a point）；默认单倍行距。
 
@@ -134,25 +184,61 @@ def inject_footnotes(
     """往 docx 字节里注入 ``word/footnotes.xml``、内容类型与关系项（幂等）。"""
     if not footnotes:
         return data
+    return _inject_part(
+        data,
+        part_name="word/footnotes.xml",
+        content_type=_FOOTNOTES_CONTENT_TYPE,
+        relationship_type=_RELATIONSHIP_TYPE,
+        target="footnotes.xml",
+        xml=build_footnotes_xml(footnotes, style=style),
+    )
+
+
+def inject_endnotes(
+    data: bytes, endnotes: list[str], *, style: dict[str, Any] | None = None
+) -> bytes:
+    """往 docx 字节里注入 ``word/endnotes.xml``、内容类型与关系项（幂等）。"""
+    if not endnotes:
+        return data
+    return _inject_part(
+        data,
+        part_name="word/endnotes.xml",
+        content_type=_ENDNOTES_CONTENT_TYPE,
+        relationship_type=_ENDNOTE_RELATIONSHIP_TYPE,
+        target="endnotes.xml",
+        xml=build_endnotes_xml(endnotes, style=style),
+    )
+
+
+def _inject_part(
+    data: bytes,
+    *,
+    part_name: str,
+    content_type: str,
+    relationship_type: str,
+    target: str,
+    xml: bytes,
+) -> bytes:
+    """把 ``part_name`` 部件写进 zip，并补齐内容类型与关系项（幂等）。"""
     source = zipfile.ZipFile(io.BytesIO(data))
     output = io.BytesIO()
-    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as target:
+    with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as target_zip:
         for item in source.infolist():
             payload = source.read(item.filename)
             if item.filename == "[Content_Types].xml":
-                payload = _with_content_type(payload)
+                payload = _with_content_type(payload, part_name, content_type)
             elif item.filename == "word/_rels/document.xml.rels":
-                payload = _with_relationship(payload)
-            target.writestr(item, payload)
-        target.writestr("word/footnotes.xml", build_footnotes_xml(footnotes, style=style))
+                payload = _with_relationship(payload, relationship_type, target)
+            target_zip.writestr(item, payload)
+        target_zip.writestr(part_name, xml)
     source.close()
     return output.getvalue()
 
 
-def _with_content_type(payload: bytes) -> bytes:
+def _with_content_type(payload: bytes, part_name: str, content_type: str) -> bytes:
     root = etree.fromstring(payload)
     if any(
-        override.get("PartName") == "/word/footnotes.xml"
+        override.get("PartName") == f"/{part_name}"
         for override in root.findall(
             "{http://schemas.openxmlformats.org/package/2006/content-types}Override"
         )
@@ -161,16 +247,16 @@ def _with_content_type(payload: bytes) -> bytes:
     override = etree.SubElement(
         root, "{http://schemas.openxmlformats.org/package/2006/content-types}Override"
     )
-    override.set("PartName", "/word/footnotes.xml")
-    override.set("ContentType", _FOOTNOTES_CONTENT_TYPE)
+    override.set("PartName", f"/{part_name}")
+    override.set("ContentType", content_type)
     return bytes(etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True))
 
 
-def _with_relationship(payload: bytes) -> bytes:
+def _with_relationship(payload: bytes, relationship_type: str, target: str) -> bytes:
     root = etree.fromstring(payload)
     ns = "http://schemas.openxmlformats.org/package/2006/relationships"
     if any(
-        relation.get("Type") == _RELATIONSHIP_TYPE
+        relation.get("Type") == relationship_type
         for relation in root.findall(f"{{{ns}}}Relationship")
     ):
         return payload
@@ -180,6 +266,6 @@ def _with_relationship(payload: bytes) -> bytes:
         next_id += 1
     relation = etree.SubElement(root, f"{{{ns}}}Relationship")
     relation.set("Id", f"rId{next_id}")
-    relation.set("Type", _RELATIONSHIP_TYPE)
-    relation.set("Target", "footnotes.xml")
+    relation.set("Type", relationship_type)
+    relation.set("Target", target)
     return bytes(etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True))

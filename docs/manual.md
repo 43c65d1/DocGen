@@ -622,6 +622,44 @@ $$ x^2 $$
 | `header.odd` / `header.even` / `header.first` | 无 | 奇数页 / 偶数页 / 首页专用页眉（可写 `text`、`font.*`、`line` 等；`footer` 同理） |
 | `cover` | `false` | `true` = 该节页面垂直居中（不是"生成封面内容"） |
 
+### 封面：`\begin{cover}`
+
+封面 / 声明页把内容写进 `\begin{cover}` 块——**单独成页**，默认**页面垂直居中**：
+
+```markdown
+\begin{cover}
+[XX大学硕士学位论文]{.cover_title}
+
+[题目：……]{.cover_line}
+
+[作者：张三　　导师：李四]{.cover_line}
+
+[2026 年 6 月]{.cover_line}
+\end{cover}
+
+# 第一章
+
+正文……
+```
+
+```toml
+[styles.cover_title]
+font.size = "二号"
+font.bold = true
+alignment = "center"
+space_after = "2cm"
+
+[styles.cover_line]
+font.size = "小三"
+alignment = "center"
+```
+
+- 封面内容按普通 DFM 渲染（标题 / 段落 / 列表 / 行内样式都可），默认从垂直居中开始排；
+- `[cover] valign = "top"` 改成普通分页（内容从页面顶部开始）；
+- 只克隆页面几何（纸张 / 页边距 / 分栏），**不复制正文页眉页脚**；
+- 与 `[[sections]]` 二选一：需要每节不同页码 / 页眉时用 `[[sections]]`
+  （`cover = true` 只是让该节垂直居中），两者同时用会多出一节。
+
 分节后每节可独立设栏数——前置单栏、正文双栏：
 
 ```toml
@@ -806,6 +844,9 @@ footer.text = "第 PAGE 页"
 
 # 一、正文
 ```
+
+> 只需要「封面单独一页 + 正文」时，用 `\begin{cover}` 更省配置（不必写 `[[sections]]`）；
+> 需要封面罗马页码、正文阿拉伯页码时再用上面的分节写法。
 
 **段前留一行、段后 6pt**
 

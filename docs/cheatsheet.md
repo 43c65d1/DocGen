@@ -160,6 +160,11 @@ logfile = ""
 | `header.distance` / `footer.distance` | 母版 | 距边界（cm） |
 | `cover` | `false` | `true`（该节垂直居中） |
 
+### `[cover]`
+| 字段 | 默认 | 说明 |
+|---|---|---|
+| `valign` | `center` | 封面页垂直对齐：`center` / `top`（改普通分页） |
+
 ### `[output]`
 | 字段 | 默认 | 说明 |
 |---|---|---|
@@ -226,6 +231,7 @@ logfile = ""
 | `[[img:path wrap=square align=right dist=0.3cm]]` | 浮动图片 + 文字环绕（`square`/`top-bottom`/`behind`/`front`） |
 | `[[pagebreak]]` | 分页 |
 | `[[sectionbreak]]` | 切到下一个 `[[sections]]` 配置的新节 |
+| `\begin{cover}` … `\end{cover}` | 封面/声明页单独成页（默认页面垂直居中；`[cover] valign = "top"` 改分页） |
 | `[[toc]]` | 目录（TOC 域；级别见 `[toc] levels`） |
 | `[[ref:fig:1]]` | 交叉引用（REF 域） |
 | `[[fn:文字]]` | 脚注 |

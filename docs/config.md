@@ -131,6 +131,23 @@ space_after = "0.5 line"
 | `[table] space_before` | 表格**前**一段的段后距 | 表格与上文隔开 |
 | `[table] space_after` | 表格**后**一段的段前距 | 表格与下文隔开（解决「表格底线贴正文」） |
 
+### 字符间距 / 缩放：`letter_spacing` / `char_scale` / `kerning`
+
+```toml
+[document]
+letter_spacing = "0.5pt"    # 字符间距：正数加宽、负数紧缩（裸数字按磅）
+char_scale = 95             # 字符缩放百分比（1–600）
+kerning = "12pt"            # 为字体调整字间距的最小磅值；false 关闭
+
+[styles.heading1]
+letter_spacing = "1pt"      # 标题常需要更松的字距
+```
+
+- 三个键对 `[document]`、`[styles.*]`（正文 / 标题 / 题注 / 图注 / 行内样式）都生效；
+  除了写进 run，也写进 Word 样式定义（Word 里新敲的字同样跟随）；
+- `letter_spacing` → `w:spacing`（缇），`char_scale` → `w:w`（百分比），
+  `kerning` → `w:kern`（半点值）；非法值报 `E5001`。
+
 ### 图片：`[image]`
 
 ```toml

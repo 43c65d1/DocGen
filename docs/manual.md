@@ -116,6 +116,9 @@
 | `first_line_chars` | 无（0） | 首行缩进，单位是**字符**：`200` = 2 字符 |
 | `alignment` | 无（继承） | `left` / `right` / `center` / `justify`(=both) |
 | `space_before` / `space_after` | 无 | 见下 |
+| `letter_spacing` | 无（0） | 字符间距：正数加宽、负数紧缩，如 `"0.5pt"` / `"-0.2pt"` |
+| `char_scale` | 无（100%） | 字符缩放百分比（1–600，`95` = 95%） |
+| `kerning` | 无 | 为字体调整字间距的最小磅值（`"12pt"`），`false` 关闭 |
 
 对齐与段距的**层级**：`[document]` 兜底 → `[styles.body]` / `[styles.headingN]` /
 `[styles.caption]` 覆盖。只设 `[document] alignment` 时标题也会跟着对齐。
@@ -128,6 +131,9 @@
 | `"0.5 line"` / `"1行"` | `w:beforeLines` / `w:afterLines` | 百分之一行（0.5 行 = 50） |
 
 写错单位会报 `E5001`（不再静默丢弃）。
+
+**字符间距 / 缩放**：`letter_spacing` / `char_scale` / `kerning` 对正文、标题、题注、
+图注与行内样式都生效（同时写进 run 与 Word 样式定义），见 [config.md](config.md)。
 
 **逐段覆盖**：`[文字]{.样式名}` 的样式里可写 `alignment` / `first_line_chars` /
 `space_before` / `space_after`，作用于**所在段落**——封面署名这类需求就靠它：

@@ -83,6 +83,9 @@ logfile = ""
 | `first_line_chars` | 首行缩进（**字符**单位，200 = 2 字符） |
 | `alignment` | `left` / `right` / `center` / `justify` |
 | `space_before` / `space_after` | 段前/段后 |
+| `letter_spacing` | 字符间距：`"0.5pt"` 加宽 / `"-0.2pt"` 紧缩 |
+| `char_scale` | 字符缩放百分比（1–600） |
+| `kerning` | 字距调整的最小磅值（`"12pt"`；`false` 关闭） |
 | `based_on` | 继承另一段样式 |
 | `[styles.hyperlink]` | 超链接：默认黑色（跟随正文）+ 无下划线；`font.color = "0563C1"` / `underline = "single"` 可恢复蓝链 |
 

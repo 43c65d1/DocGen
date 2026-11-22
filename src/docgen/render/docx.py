@@ -856,6 +856,9 @@ def _render_named_block(
     if block.name == "note":
         _render_note(state, block, previous=previous, following=following)
         return
+    if block.name == "cover":
+        _render_cover(state, block)
+        return
     kind = caption_kind(block)
     if kind == "equation":
         # 方程：手动 number 或自动/按章编号时走三列表格；否则是普通块级公式
@@ -946,6 +949,36 @@ def _subfigure_setting(state: _RenderState, key: str) -> str:
     settings = state.config.namespace("subfigure")
     value = settings.get(key)
     return str(value) if value else ""
+
+
+def _render_cover(state: _RenderState, block: NamedBlock) -> None:
+    """``\\begin{cover}``：封面 / 声明页——内容单独成页，默认页面垂直居中。
+
+    ``[cover] valign = "top"`` 时改成普通分页（内容照常从页面顶部排）。
+    封面不套正文首行缩进：段落属性仍由正文那一套管，需要缩进/居中的行用
+    ``[文字]{.样式名}`` 指到样式（与署名行同一套机制）。
+    """
+    for child in block.content:
+        _render_block(state, child)
+    valign = _cover_setting(state, "valign", "center")
+    if valign == "center":
+        from .sections import insert_cover_section_break
+
+        insert_cover_section_break(state.document, valign="center")
+    else:
+        _render_page_break(state)
+
+
+def _cover_setting(state: _RenderState, key: str, default: str) -> str:
+    """``[cover]`` 配置：目前只认 ``valign``（``center`` / ``top``）。"""
+    settings = state.config.extra.get("cover")
+    raw = settings.get(key) if isinstance(settings, dict) else None
+    if raw is None:
+        return default
+    value = str(raw).strip().lower()
+    if value not in ("center", "top"):
+        raise DocGenError(E_CONFIG, f"[cover] {key} 不支持: {raw!r}（center / top）")
+    return value
 
 
 def _render_note(

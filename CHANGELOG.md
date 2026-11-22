@@ -6,6 +6,17 @@
 
 ## [Unreleased]
 
+### 新增（封面模板）
+
+- `\begin{cover}`：封面 / 声明页内容块——单独成页，默认**页面垂直居中**；
+  节断点通过段落级 `w:sectPr` 实现（只克隆纸张/页边距/分栏/网格，不复制页眉页脚）；
+- `[cover] valign = "center" | "top"`：`top` 改为普通分页（内容从页面顶部排）；
+- 封面内容按普通 DFM 渲染，标题/段落/列表/行内样式都可用（配合 `[styles.cover_title]`
+  这类样式即可拼出各校封面）；
+- 与 `[[sections]]` 二选一：两者同时用会多出一节（文档已说明）；
+- 实测：Word COM 读回 `Sections.Count=2`、封面节 `VerticalAlignment=center`、正文节 `top`；
+- 新增 `tests/test_cover.py`（6 项）。
+
 ### 新增（字符间距 / 缩放）
 
 - `letter_spacing`：字符间距（正数加宽、负数紧缩），如 `"0.5pt"` / `"-0.2pt"` → `w:spacing`；

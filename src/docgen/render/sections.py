@@ -276,6 +276,40 @@ def _drop_rsids(section: Any) -> None:
         sect_pr.attrib.pop(qn(attribute), None)
 
 
+def insert_cover_section_break(document: Any, *, valign: str = "center") -> Any:
+    """在当前位置插入「封面节」的节断点：封面内容归这一节，可页面垂直居中。
+
+    Word 的分节属性写在**节末尾**（段落 ``w:pPr/w:sectPr``），所以要在封面内容
+    渲染完之后调用：封面成为独立一节，后面的正文仍归文档末节（``[[sections]]``
+    已给末节显式写 ``vAlign=top``）。
+
+    只克隆页面几何（纸张 / 页边距 / 分栏 / 网格），**不克隆页眉页脚**——
+    封面通常不重复正文页眉；这也是「复制末节 sectPr」时最容易连带带错的部分。
+    """
+    from copy import deepcopy
+
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+
+    paragraph = document.add_paragraph()
+    ppr = paragraph._p.get_or_add_pPr()
+    source = document.element.body.sectPr
+    section = OxmlElement("w:sectPr")
+    # CT_SectPr 是 sequence：pgSz → pgMar → cols → vAlign → docGrid
+    for tag in ("w:pgSz", "w:pgMar", "w:cols"):
+        node = source.find(qn(tag))
+        if node is not None:
+            section.append(deepcopy(node))
+    align = OxmlElement("w:vAlign")
+    align.set(qn("w:val"), valign)
+    section.append(align)
+    grid = source.find(qn("w:docGrid"))
+    if grid is not None:
+        section.append(deepcopy(grid))
+    ppr.append(section)
+    return paragraph
+
+
 def _has_even_page(spec: dict[str, Any]) -> bool:
     """该节是否配置了偶数页页眉/页脚（需要文档级 evenAndOddHeaders）。"""
     for key in ("header", "footer"):

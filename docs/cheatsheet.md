@@ -86,6 +86,9 @@ logfile = ""
 | `letter_spacing` | 字符间距：`"0.5pt"` 加宽 / `"-0.2pt"` 紧缩 |
 | `char_scale` | 字符缩放百分比（1–600） |
 | `kerning` | 字距调整的最小磅值（`"12pt"`；`false` 关闭） |
+| `border.*` | 段落边框：`border.bottom = { style = "single", size = "0.5pt", color = "000000" }`；字符串 = 四边 |
+| `shading.fill` | 段落底纹（6 位十六进制） |
+| `keep_next` / `keep_together` | 与下段同页 / 段内不跨页 |
 | `based_on` | 继承另一段样式 |
 | `[styles.hyperlink]` | 超链接：默认黑色（跟随正文）+ 无下划线；`font.color = "0563C1"` / `underline = "single"` 可恢复蓝链 |
 
@@ -232,6 +235,7 @@ logfile = ""
 | `[[pagebreak]]` | 分页 |
 | `[[sectionbreak]]` | 切到下一个 `[[sections]]` 配置的新节 |
 | `\begin{cover}` … `\end{cover}` | 封面/声明页单独成页（默认页面垂直居中；`[cover] valign = "top"` 改分页） |
+| `[[style:名称]]` | 空段落 + `[styles.名称]` 的段落装饰（边框/底纹/段距），标记不渲染文字 |
 | `[[toc]]` | 目录（TOC 域；级别见 `[toc] levels`） |
 | `[[ref:fig:1]]` | 交叉引用（REF 域） |
 | `[[fn:文字]]` | 脚注 |

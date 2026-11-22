@@ -25,7 +25,14 @@ from docx.oxml.ns import qn
 from ..config import Config, build_style_table
 from ..errors import E_CONFIG, DocGenError
 from ..units import to_points
-from .ooxml import insert_child, parse_line_spacing, set_document_language, set_style_outline_level
+from .ooxml import (
+    character_spacing_values,
+    insert_child,
+    parse_line_spacing,
+    set_character_spacing,
+    set_document_language,
+    set_style_outline_level,
+)
 
 __all__ = [
     "MONO_EAST_ASIA",
@@ -566,6 +573,11 @@ def _apply_font_properties(style: Any, properties: dict[str, Any]) -> None:
         style.font.underline = bool(underline)
     if strike is not None:
         style.font.strike = bool(strike)
+
+    # 字符间距 / 缩放 / 字距调整同样写进样式定义：Word 里「新敲的字」也跟随
+    spacing, scale, kerning = character_spacing_values(properties)
+    if spacing is not None or scale is not None or kerning is not None:
+        set_character_spacing(style.element, spacing=spacing, scale=scale, kerning=kerning)
 
 
 def _style_or_none(document: Any, style_id: str) -> Any:

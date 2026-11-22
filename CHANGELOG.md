@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+### 新增（字符间距 / 缩放）
+
+- `letter_spacing`：字符间距（正数加宽、负数紧缩），如 `"0.5pt"` / `"-0.2pt"` → `w:spacing`；
+- `char_scale`：字符缩放百分比（1–600）→ `w:w`；
+- `kerning`：为字体调整字间距的最小磅值（`"12pt"` → `w:kern` 24 半点），`false` 关闭；
+- 三个键支持 `[document]` 与 `[styles.*]`（正文 / 标题 / 题注 / 图注 / 行内样式），
+  同时写进 run 与 Word 样式定义；非法值报 `E5001`；
+- 实测：Word COM 读回 `Font.Spacing` / `Font.Scaling` / `Font.Kerning`；
+- 新增 `tests/test_character_spacing.py`（11 项）。
+
 ### 新增（尾注）
 
 - `[[en:文字]]`：行内**尾注**，机制与脚注一致——正文写 `w:endnoteReference` 引用 run，

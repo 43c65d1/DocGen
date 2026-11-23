@@ -99,6 +99,7 @@ from .ooxml import (
     set_paragraph_spacing,
     set_row_cant_split,
     set_row_height,
+    set_run_border,
     set_run_shading,
     set_table_autofit,
     set_table_borders,
@@ -824,20 +825,22 @@ _PARA_BORDER_STYLES = frozenset(
 _PARA_BORDER_EDGES = ("top", "left", "bottom", "right")
 
 
-def _apply_style_border(paragraph: Any, properties: dict[str, Any]) -> None:
-    """``[styles.*] border``：字符串表示四边同色，表则逐边配置（style/size/color/space）。"""
+def _border_specs(properties: dict[str, Any]) -> list[tuple[str, str, str, str, str]]:
+    """``[styles.*] border`` → ``(edge, style, size, color, space)`` 列表。
+
+    字符串形式表示四边同色（默认 single / 0.5pt / space=4）；表形式逐边配置。
+    """
     spec = properties.get("border")
     if spec is None:
-        return
+        return []
     if isinstance(spec, str):
         text = spec.strip()
         if not re.fullmatch(r"#?[0-9A-Fa-f]{6}|auto", text):
             raise DocGenError(E_CONFIG, f"[styles.*] border 颜色不合法: {spec!r}")
-        for edge in _PARA_BORDER_EDGES:
-            set_paragraph_border(paragraph, edge, color=text)
-        return
+        return [(edge, "single", "4", text, "4") for edge in _PARA_BORDER_EDGES]
     if not isinstance(spec, dict):
         raise DocGenError(E_CONFIG, f"[styles.*] border 需要颜色字符串或逐边表: {spec!r}")
+    specs: list[tuple[str, str, str, str, str]] = []
     for edge, raw in spec.items():
         key = str(edge).strip().lower()
         if key not in _PARA_BORDER_EDGES:
@@ -853,14 +856,22 @@ def _apply_style_border(paragraph: Any, properties: dict[str, Any]) -> None:
                 f"[styles.*] border 线型不支持: {style!r}"
                 f"（{' / '.join(sorted(_PARA_BORDER_STYLES))}）",
             )
-        set_paragraph_border(
-            paragraph,
-            key,
-            style=style,
-            size=_border_size(options.get("size", "0.5pt")),
-            color=str(options.get("color", "000000")),
-            space=str(options.get("space", "4")),
+        specs.append(
+            (
+                key,
+                style,
+                _border_size(options.get("size", "0.5pt")),
+                str(options.get("color", "000000")),
+                str(options.get("space", "4")),
+            )
         )
+    return specs
+
+
+def _apply_style_border(paragraph: Any, properties: dict[str, Any]) -> None:
+    """段落边框（``w:pBdr``）：正文 / 题注 / ``[[style:名称]]``。"""
+    for edge, style, size, color, space in _border_specs(properties):
+        set_paragraph_border(paragraph, edge, style=style, size=size, color=color, space=space)
 
 
 def _border_size(value: Any) -> str:
@@ -874,20 +885,42 @@ def _border_size(value: Any) -> str:
     return str(min(96, eighths))
 
 
-def _apply_style_shading(paragraph: Any, properties: dict[str, Any]) -> None:
-    """``[styles.*] shading.fill``：段落底纹（提示框 / 摘要框）。"""
+def _shading_fill(properties: dict[str, Any]) -> str | None:
+    """``[styles.*] shading.fill`` → 6 位十六进制（无配置返回 None）。"""
     spec = properties.get("shading")
     if spec is None:
-        return
+        return None
     if isinstance(spec, dict):
         fill = str(spec.get("fill", "") or "").strip()
     else:
         fill = str(spec).strip()
     if not fill:
-        return
+        return None
     if not re.fullmatch(r"#?[0-9A-Fa-f]{6}", fill):
         raise DocGenError(E_CONFIG, f"[styles.*] shading.fill 需要 6 位十六进制: {fill!r}")
-    set_paragraph_shading(paragraph, fill)
+    return fill
+
+
+def _apply_style_shading(paragraph: Any, properties: dict[str, Any]) -> None:
+    """段落底纹（``w:pPr/w:shd``）：提示框 / 摘要框。"""
+    fill = _shading_fill(properties)
+    if fill is not None:
+        set_paragraph_shading(paragraph, fill)
+
+
+def _apply_style_run_extras(run: Any, properties: dict[str, Any]) -> None:
+    """行内样式的边框 / 底纹写进 **run**（字符级），不污染整个段落。
+
+    字符边框是单条 ``CT_Border``（四周统一）：逐边配置只会取第一条；
+    需要逐边差异时请用 ``[[style:名称]]`` 的段落边框。
+    """
+    specs = _border_specs(properties)
+    if specs:
+        _, style, size, color, space = specs[0]
+        set_run_border(run, style=style, size=size, color=color, space=space)
+    fill = _shading_fill(properties)
+    if fill is not None:
+        set_run_shading(run, fill)
 
 
 def _apply_style_keep(paragraph: Any, properties: dict[str, Any]) -> None:
@@ -2687,6 +2720,8 @@ def _render_styled(
     if properties:
         for run in paragraph.runs[start:]:
             _apply_run_style(state, run, properties)
+            # 字符级边框/底纹：只框住这段文字，不整行、不与相邻段合并
+            _apply_style_run_extras(run, properties)
         # 段落级键也能通过行内样式表达：「署名行要居中且不缩进」这类需求，
         # 逐段开关会让 DFM 语法变复杂，而 `[署名]{.signature}` 已经能指到样式名。
         # 只认 alignment / first_line_chars —— 其余段落属性（间距等）仍归正文段落管。
@@ -2719,7 +2754,6 @@ def _apply_inline_paragraph_style(paragraph: Any, properties: dict[str, Any]) ->
     indent = properties.get("first_line_chars")
     if indent is not None:
         set_paragraph_indent(paragraph, first_line_chars=int(indent))
-    _apply_style_paragraph_extras(paragraph, properties)
 
 
 def _set_vertical_align(run: Any, value: str) -> None:

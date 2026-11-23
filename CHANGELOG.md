@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+### 修复（行内样式边框/底纹改为字符级）
+
+- `[文字]{.样式名}` 样式里的 `border` / `shading` 以前写到**段落**（`w:pBdr` / `w:pPr/w:shd`），
+  导致整行被框、相邻同边框段落被 Word 合并；现改为写 **run**（`w:rPr/w:bdr`、`w:rPr/w:shd`），
+  只框住这几个字，不整行、不合并；
+- 字符边框是单条 `CT_Border`（四周统一）：`border` 逐边配置只取第一条；逐边差异仍用
+  `[[style:名称]]` 的段落边框；
+- `[[style:名称]]`、正文/题注样式仍是段落级（`[[style:名称]]` 的空段落边框不变）；
+- `tests/test_paragraph_border.py` 增加字符级断言（共 13 项）。
+
 ### 新增（静态目录 / 点线引导）
 
 - 新增 `[toc] mode = "field"|"static"`：`static` 在构建期生成目录条目

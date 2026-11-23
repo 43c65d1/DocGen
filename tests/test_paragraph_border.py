@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import re
 import zipfile
 from pathlib import Path
 
@@ -95,5 +96,40 @@ def test_document_passes_schema(tmp_path: Path) -> None:
     document = _document(
         tmp_path,
         '\n[styles.rule]\nborder.bottom = { style = "single", size = "0.5pt" }\nshading.fill = "F2F2F2"\n',
+    )
+    assert validate_with_schema(document) == []
+
+
+def test_inline_border_is_character_level(tmp_path: Path) -> None:
+    document = _document(
+        tmp_path,
+        '\n[styles.note]\nborder.bottom = { style = "single", size = "0.5pt" }\n',
+        "前[文字]{.note}后。\n\n第二段[文字]{.note}。\n",
+    )
+    # 字符边框写在 run 上：不产生段落边框，两条相邻段落也不会被合并
+    assert "<w:pBdr>" not in document
+    assert "<w:bdr " in document
+    pattern = r"<w:r><w:rPr><w:bdr [^>]*/></w:rPr><w:t>文字</w:t></w:r>"
+    run = re.search(pattern, document, re.DOTALL)
+    assert run is not None
+    assert '<w:bdr w:val="single" w:sz="4" w:space="4" w:color="000000"/>' in run.group(0)
+
+
+def test_inline_shading_is_run_level(tmp_path: Path) -> None:
+    document = _document(
+        tmp_path,
+        '\n[styles.note]\nshading.fill = "F2F2F2"\n',
+        "提示[文字]{.note}。\n",
+    )
+    for ppr in re.findall(r"<w:pPr>.*?</w:pPr>", document, re.DOTALL):
+        assert "<w:shd" not in ppr
+    assert '<w:shd w:val="clear" w:color="auto" w:fill="F2F2F2"/>' in document
+
+
+def test_inline_border_passes_schema(tmp_path: Path) -> None:
+    document = _document(
+        tmp_path,
+        '\n[styles.note]\nborder.bottom = { style = "double", size = "1pt" }\nshading.fill = "F2F2F2"\n',
+        "前[文字]{.note}后。\n",
     )
     assert validate_with_schema(document) == []

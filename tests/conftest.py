@@ -32,3 +32,22 @@ def tmp_path() -> Iterator[Path]:
     os.chmod(path, 0o777)
     yield path
     shutil.rmtree(path, ignore_errors=True)
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_sessionstart(session: pytest.Session) -> None:
+    """``--collect-only`` 时不生成覆盖率报告。
+
+    只收集用例不执行，覆盖率必然远低于门槛；pytest-cov 会在结束时打印
+    「FAIL Required test coverage of 70% not reached」，看起来像测试失败。
+    ``--collect-only`` 时清掉报告目标与阈值，报告横幅与退出码都不再出现。
+    """
+    option = session.config.option
+    if not getattr(option, "collectonly", False):
+        return
+    option.cov_report = []
+    option.cov_fail_under = None
+    # 直接标记 pytest-cov 插件为禁用：它的收集期报告与结束横幅都看这个标志
+    plugin = session.config.pluginmanager.getplugin("_cov")
+    if plugin is not None:
+        plugin._disabled = True

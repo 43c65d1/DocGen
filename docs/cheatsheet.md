@@ -239,6 +239,8 @@ logfile = ""
 | `# 摘要 {-}` / `# 致谢 {.unnumbered}` | 不编号标题：不进编号、不推进章号，仍进目录 |
 | `[caption] label_separator` / `title_separator` | 图与编号 / 编号与题名之间（默认各一个空格） |
 | `[caption] subfigure_separator` | 子图标记「（a）」与说明之间（默认空） |
+| `[toc] mode = "static"` | 构建期生成目录条目（点线 + PAGEREF 页码），不依赖 Word 更新 TOC |
+| `[toc] tab_leader` | 静态目录引导线：`dot`（默认）/ `hyphen` / `underscore` / `none` |
 | `[[toc]]` | 目录（TOC 域；级别见 `[toc] levels`） |
 | `[[ref:fig:1]]` | 交叉引用（REF 域） |
 | `[[fn:文字]]` | 脚注 |

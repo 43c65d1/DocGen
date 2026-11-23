@@ -461,14 +461,24 @@ pages = "45-52"
 - 引用不存在的 key 报 `E5004`；有 `[[cite:]]` 但没配文献库报 `E5001`。
 - 不支持 BibTeX 完整语法与 CSL 多风格（APA/IEEE）引擎；不做 Word 原生引文域。
 
-## `[toc]`：目录级别
+## `[toc]`：目录级别与模式
 
 ```toml
 [toc]
-levels = 3      # 只收录 1–3 级标题（默认 1-9；也可写 "2-4"）
+levels = 3          # 只收录 1–3 级标题（默认 1-9；也可写 "2-4"）
+mode = "field"      # field（默认）= Word TOC 域；static = 构建期生成条目
+tab_leader = "dot"  # static 的点线引导：dot / hyphen / underscore / none
 ```
 
-条目样式（Word 内置 `TOC 1..9`）由 Word 管理：Word 更新目录时会重置这些样式，
+- `mode = "field"`：`[[toc]]` 写 TOC 域，Word 打开时生成条目；条目由 Word 生成，
+  自带右对齐点线页码，但 `TOC 1..9` 样式在更新目录时会被 Word 重置；
+- `mode = "static"`：构建期生成条目（标题文字 + 制表位引导线 + `PAGEREF` 页码域），
+  目录立刻可见、点线/缩进稳定；页码在 Word/WPS 更新域后正确；
+- 静态目录需要构建期能算出标题编号：`heading_numbering = "decimal"` 会自动改为
+  构建期烘焙编号（正文与目录一致），`chapter` / `chinese` / `false` 行为不变；
+- 非法 `mode` / `tab_leader` 报 `E5001`。
+
+目录条目样式（Word 内置 `TOC 1..9`）由 Word 管理：Word 更新目录时会重置这些样式，
 DocGen 不预置字体/段距；需要改样式请在 Word 更新目录后手动调整。
 
 ## `[subfigure]`：子图

@@ -6,6 +6,15 @@
 
 ## [Unreleased]
 
+### 新增（页眉章标题 / 共 Y 页）
+
+- `header.text` / `footer.text` 支持占位符：`{page}` / `PAGE`、`{pages}` / `NUMPAGES`、
+  `{chapter}` / `STYLEREF`；
+- `{chapter}` → `STYLEREF 1 \* MERGEFORMAT`（当前页第一个一级标题，Word 打开时更新）；
+- 页脚「第 {page} 页 共 {pages} 页」→ `PAGE` + `NUMPAGES` 域，缓存值 1，更新域后正确；
+- 旧的 `PAGE` 写法继续可用（`NUMPAGES` 不再被误当作 `PAGE`）；
+- 新增 `tests/test_header_footer_fields.py`（6 项）。
+
 ### 修复（行内样式边框/底纹改为字符级）
 
 - `[文字]{.样式名}` 样式里的 `border` / `shading` 以前写到**段落**（`w:pBdr` / `w:pPr/w:shd`），

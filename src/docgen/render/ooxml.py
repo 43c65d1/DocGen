@@ -555,6 +555,32 @@ def set_paragraph_border(
     element.set(qn("w:color"), _border_color(color))
 
 
+def set_run_border(
+    run: Any,
+    *,
+    style: str = "single",
+    size: str = "4",
+    color: str = "CCCCCC",
+    space: str = "4",
+) -> None:
+    """字符边框（行内样式的 ``border``）：``w:rPr/w:bdr``，只框住这几个字。
+
+    与段落边框 ``w:pBdr``（逐边子元素）不同，``CT_Border`` 是**单条边框**：
+    字符边框四周统一，不拉满整行，也不会把相邻同边框段落合并。
+    """
+    rpr = run._element.get_or_add_rPr()
+    insert_child(
+        rpr,
+        "w:bdr",
+        **{
+            "w:val": style,
+            "w:sz": size,
+            "w:space": str(space),
+            "w:color": _border_color(color),
+        },
+    )
+
+
 def append_omml(parent: Any, omml: str) -> bool:
     """把 OMML 片段解析成元素并挂到 ``parent``（段落或其 ``w:p``）。
 

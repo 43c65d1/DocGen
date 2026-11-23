@@ -148,6 +148,34 @@ alignment = "center"
 [学号：5120242907　姓名：官畅宇　班级：软件2406]{.signature}
 ```
 
+### 段边框 / 底纹 / 分页约束（含 `[[style:名称]]`）
+
+`[styles.*]` 还能写**段落装饰**（正文、标题、题注、图注、行内样式通用）：
+
+```toml
+[styles.rule-thin]
+border.bottom = { style = "single", size = "0.5pt", color = "000000" }
+
+[styles.note]
+border = "CCCCCC"              # 字符串 = 四边同色
+shading.fill = "F2F2F2"        # 段落底纹
+keep_next = true               # 与下一段同页
+keep_together = true           # 段内不跨页
+```
+
+空段落（只有格式、没有文字）用 `[[style:名称]]`：
+
+```markdown
+[[style:rule-thin]]
+```
+
+封面「分类号：______」这类填写下划线就用它：段落底边框 + 留空。
+
+- `border` 逐边键 `top` / `left` / `bottom` / `right`，值可写 `style` / `size`（如 `"0.5pt"`）/ `color` / `space`；
+- 线型：`single` / `double` / `dashed` / `dotted` / `none` / `thick` / `triple` / `wave`；
+- 非法边名 / 线型 / 尺寸报 `E5001`；`[[style:...]]` 指向未声明的样式报 `E1003`；
+- 不承诺「多段内容包一个框」：Word 会把连续同边框段落合并成框，缩进/段距/分页一改就断；需要框请用表格。
+
 ## 4. 行内语义：`strong` / `em` / `strike` / `sup` / `sub` / 链接 / 代码
 
 | 语法 | 语义名 | 不写 config 时 | 字段 |
@@ -656,6 +684,8 @@ alignment = "center"
 
 - 封面内容按普通 DFM 渲染（标题 / 段落 / 列表 / 行内样式都可），默认从垂直居中开始排；
 - `[cover] valign = "top"` 改成普通分页（内容从页面顶部开始）；
+- 封面填写下划线（分类号 / 作者等）用段落底边框：`[styles.cover_line] border.bottom` +
+  `[[style:cover_line]]`（见 §3「段边框 / 底纹」）；
 - 只克隆页面几何（纸张 / 页边距 / 分栏），**不复制正文页眉页脚**；
 - 与 `[[sections]]` 二选一：需要每节不同页码 / 页眉时用 `[[sections]]`
   （`cover = true` 只是让该节垂直居中），两者同时用会多出一节。

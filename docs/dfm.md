@@ -84,6 +84,7 @@ print("hi")          <!-- 内部可以再出现 ``` -->
 | 表格单元格内 `[[table-width:80%]]` / `[[col-widths:3,2,5]]` | 逐表总宽 / 列宽（标记不渲染文字） |
 | `[[img:path ... wrap=square dist=0.3cm]]` | 浮动图片（文字环绕）：`wrap` 非空即浮动 |
 | `\\begin{tablegrid}` 内 `\\row` / `\\cell` | 结构化表格：单元格里可放列表/公式/图片（`colspan` / `rowspan` / `align`） |
+| `[[style:名称]]` | 空段落：套用 `[styles.名称]` 的段落装饰（边框/底纹/段距），不渲染文字 |
 | `\begin{subfigures}` / `\begin{subfigure #fig:a}` | 子图容器；子图内图片 + 子题注，总图题仍用 figure caption |
 | `\begin{note}` | 图注 / 表注：写在哪渲染在哪（紧跟图题 = 整图注；子图内 = 图元注；表后 = 表注） |
 | 属性 | Pandoc 语法：`{.class #id key=value}` → `{"classes": ..., "id": ..., ...}` |

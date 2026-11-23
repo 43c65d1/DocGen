@@ -148,6 +148,25 @@ letter_spacing = "1pt"      # 标题常需要更松的字距
 - `letter_spacing` → `w:spacing`（缇），`char_scale` → `w:w`（百分比），
   `kerning` → `w:kern`（半点值）；非法值报 `E5001`。
 
+### 段落边框 / 底纹：`border` / `shading` / `keep_*`
+
+```toml
+[styles.rule-thin]
+border.bottom = { style = "single", size = "0.5pt", color = "000000", space = 4 }
+
+[styles.box]
+border = "CCCCCC"          # 字符串 = 四边同色（默认 single / 0.5pt）
+shading.fill = "F2F2F2"    # 段落底纹（# 前缀可有可无）
+keep_next = true           # 与下一段同页
+keep_together = true       # 段内不跨页
+```
+
+- 逐边键：`top` / `left` / `bottom` / `right`；值可写 `style` / `size` / `color` / `space`；
+- 线型：`single` / `double` / `dashed` / `dotted` / `none` / `thick` / `triple` / `wave`；
+- 只有格式没有文字的段落用 `[[style:名称]]`（空段落），典型用途是封面填写下划线、签名线；
+- 非法边名 / 线型 / 尺寸 / 颜色报 `E5001`；未声明的样式报 `E1003`；
+- 段落边框不是「容器」：Word 会合并连续同边框段落，需要框住多段内容请用表格。
+
 ### 图片：`[image]`
 
 ```toml

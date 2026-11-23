@@ -39,6 +39,7 @@ __all__ = [
     "Ref",
     "RowHeight",
     "SectionBreak",
+    "StyleRule",
     "Styled",
     "Table",
     "TableCell",
@@ -286,6 +287,17 @@ class ImageBlock(Block):
 
 
 @dataclass(frozen=True, slots=True)
+class StyleRule(Block):
+    """``[[style:名称]]``：空段落 + 该样式声明的段落级属性（边框 / 底纹 / 段距）。
+
+    用于封面填写下划线、签名线、提示框这类「只有格式、没有文字」的段落；
+    样式属性由渲染期从 ``[styles.名称]`` 读取，不要求存在同名 Word 样式。
+    """
+
+    style_name: str
+
+
+@dataclass(frozen=True, slots=True)
 class ThematicBreak(Block):
     """``---`` 分隔线。"""
 
@@ -393,6 +405,7 @@ BlockNode = (
     | Formula
     | ImageBlock
     | ThematicBreak
+    | StyleRule
     | PageBreak
     | NamedBlock
     | Toc

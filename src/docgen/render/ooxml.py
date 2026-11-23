@@ -534,15 +534,24 @@ def _border_color(color: str) -> str:
 
 
 def set_paragraph_border(
-    paragraph: Any, edge: str, *, style: str = "single", size: str = "4", color: str = "CCCCCC"
+    paragraph: Any,
+    edge: str,
+    *,
+    style: str = "single",
+    size: str = "4",
+    color: str = "CCCCCC",
+    space: str = "4",
 ) -> None:
-    """段落边框（代码块外框 / 分隔线）：``edge`` 取 ``top``/``left``/``bottom``/``right``。"""
+    """段落边框（代码块外框 / 分隔线 / 封面填写线）。
+
+    ``size`` 是 OOXML 的八分之一磅（``"4"`` = 0.5pt），``space`` 是边框与文字的间距（磅）。
+    """
     ppr = paragraph._p.get_or_add_pPr()
     borders = insert_child(ppr, "w:pBdr")
     element = insert_child(borders, f"w:{edge}")
     element.set(qn("w:val"), style)
     element.set(qn("w:sz"), size)
-    element.set(qn("w:space"), "4")
+    element.set(qn("w:space"), str(space))
     element.set(qn("w:color"), _border_color(color))
 
 

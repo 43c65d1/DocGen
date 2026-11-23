@@ -26,6 +26,7 @@ from .ir import (
     ListItem,
     Paragraph,
     Styled,
+    StyleRule,
 )
 
 __all__ = ["ContentError", "validate_content"]
@@ -144,6 +145,9 @@ def validate_content(
                     check_items(item, line)
             elif isinstance(node, ImageBlock):
                 check_image(node.src, line)
+            elif isinstance(node, StyleRule):
+                if node.style_name not in known_styles:
+                    errors.append(style_error(node.style_name, line))
             elif isinstance(node, _INLINE_BLOCK_TYPES):
                 check_inline(node.content, line)
 

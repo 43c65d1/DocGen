@@ -6,6 +6,17 @@
 
 ## [Unreleased]
 
+### 新增（段落边框 / 底纹 + `[[style:名称]]`）
+
+- `[styles.*]` 新增段落装饰键：`border.top/left/bottom/right`（`style` / `size` / `color` / `space`）、
+  `border = "RRGGBB"`（四边同色）、`shading.fill`、`keep_next`、`keep_together`；
+- 新块标记 `[[style:名称]]`：渲染成**空段落**并套用该样式的段落装饰（不渲染文字），
+  用于封面填写下划线、签名线、提示框；
+- 行内 `[文字]{.样式名}` 同样可携带段落边框 / 底纹 / 分页约束；
+- 非法边名 / 线型 / 尺寸 / 颜色报 `E5001`；`[[style:...]]` 指向未声明样式报 `E1003`
+  （`docgen check` 也会报）；
+- 新增 `tests/test_paragraph_border.py`（10 项）。
+
 ### 修复（开发者体验：`pytest --collect-only`）
 
 - `pytest --collect-only` 不再因覆盖率门槛失败：只收集用例时覆盖率必然很低，

@@ -527,6 +527,10 @@ $$ x^2 $$
   默认 `1-9`；条目仍需 Word 更新域（`updateFields` 已开）。
 - **目录条目样式**：Word 内置 `TOC 1..9` 由 Word 管理（实测更新目录时会重置为内置值），
   DocGen 不预置字体/段距；需要改样式请在 Word 里更新目录后手动调 `TOC 1..9`。
+- **静态目录**（`[toc] mode = "static"`）：构建期生成条目（标题 + 点线制表位 +
+  `PAGEREF` 页码域），目录立刻可见、点线/缩进稳定；`tab_leader` 可选
+  `dot` / `hyphen` / `underscore` / `none`。静态目录需要构建期编号：
+  `heading_numbering = "decimal"` 会自动改为构建期烘焙（正文与目录编号一致）。
 - 域缓存值**已烘焙**：`SEQ` / `REF` 写的是真实编号，WPS/预览也能看到正确编号；
   `PAGE` / `TOC` 仍需查看器更新（分页相关）。
 - **尾注**：`[[en:文字]]` 与脚注同一套机制（引用 run + `word/endnotes.xml` 部件），

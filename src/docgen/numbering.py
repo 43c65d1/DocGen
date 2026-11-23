@@ -256,7 +256,7 @@ def equation_numbers(blocks: list[BlockNode], config: Config) -> dict[int, str]:
     skip: set[int] = set()
     for block in iter_blocks(blocks):
         if isinstance(block, Heading):
-            if max(1, min(9, block.level)) == 1:
+            if max(1, min(9, block.level)) == 1 and not block.unnumbered:
                 chapter += 1
                 counter = 0
             continue
@@ -303,6 +303,9 @@ def baked_heading_labels(blocks: list[BlockNode], config: Config) -> dict[int, s
     labels: dict[int, str] = {}
     for block in iter_blocks(blocks):
         if not isinstance(block, Heading):
+            continue
+        if block.unnumbered:
+            # 摘要/致谢/附录这类标题不参与编号，也不推进计数器（第一章仍是 1）
             continue
         level = max(1, min(9, block.level))
         counters[level] += 1
@@ -427,7 +430,7 @@ def caption_numbers(blocks: list[BlockNode], config: Config) -> dict[str, str]:
     numbers: dict[str, str] = {}
     for block in iter_blocks(blocks):
         if isinstance(block, Heading):
-            if max(1, min(9, block.level)) == 1:
+            if max(1, min(9, block.level)) == 1 and not block.unnumbered:
                 chapter += 1
                 local = {}
             continue

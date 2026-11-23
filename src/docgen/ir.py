@@ -234,8 +234,14 @@ class Block:
 
 @dataclass(frozen=True, slots=True)
 class Heading(Block):
+    """标题：``level`` 1–9；``unnumbered`` 来自 ``# 摘要 {-}`` 标记。
+
+    ``unnumbered`` 只影响编号/章号计算，不影响大纲级别（仍进 TOC 与导航窗格）。
+    """
+
     level: int
     content: list[InlineNode]
+    unnumbered: bool = False
 
 
 @dataclass(frozen=True, slots=True)

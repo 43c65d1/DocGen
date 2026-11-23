@@ -6,6 +6,15 @@
 
 ## [Unreleased]
 
+### 新增（不编号标题）
+
+- 标题末尾写 `{-}` 或 `{.unnumbered}`（Pandoc 风格）→ 该标题**不编号**：
+  `# 摘要 {-}` / `# 致谢 {.unnumbered}`；
+- 不编号标题不参与 `heading_numbering`、**不推进按章编号的章号**（题注/公式的「章-序」
+  不会因摘要多算一章），仍按 `Heading N` 排版、仍进目录与导航窗格；
+- `decimal`（默认）下对不编号标题关掉样式继承的多级编号；
+- 新增 `tests/test_unnumbered_headings.py`（8 项）。
+
 ### 新增（段落边框 / 底纹 + `[[style:名称]]`）
 
 - `[styles.*]` 新增段落装饰键：`border.top/left/bottom/right`（`style` / `size` / `color` / `space`）、

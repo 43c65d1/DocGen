@@ -508,6 +508,31 @@ def _placeholder_index(inline_token: Token | None) -> int | None:
     return int(digits) if digits.isdigit() else None
 
 
+#: 标题末尾的「不编号」标记：``{-}`` 或 ``{.unnumbered}``（Pandoc 风格）
+_UNNUMBERED_MARK = re.compile(r"\s*\{\s*(?:-|\.unnumbered)\s*\}\s*$")
+
+
+def _heading_block(open_token: Token, inline_token: Token | None) -> Heading:
+    """构造 Heading；末尾 ``{-}`` / ``{.unnumbered}`` 表示**不编号**（摘要/致谢/附录）。"""
+    children = list(inline_token.children or []) if inline_token else []
+    unnumbered = False
+    for index in range(len(children) - 1, -1, -1):
+        token = children[index]
+        if token.type != "text":
+            continue
+        match = _UNNUMBERED_MARK.search(token.content)
+        if match is not None:
+            token.content = token.content[: match.start()]
+            unnumbered = True
+        break
+    return Heading(
+        level=int(open_token.tag[1]),
+        content=_inline_to_ir(children),
+        source_line=_line_of(open_token),
+        unnumbered=unnumbered,
+    )
+
+
 def _blocks_in_range(
     tokens: list[Token],
     start: int,
@@ -520,13 +545,7 @@ def _blocks_in_range(
     while i < end:
         token = tokens[i]
         if token.type == "heading_open":
-            blocks.append(
-                Heading(
-                    level=int(token.tag[1]),
-                    content=_inline_to_ir(tokens[i + 1].children or []),
-                    source_line=_line_of(token),
-                )
-            )
+            blocks.append(_heading_block(token, tokens[i + 1] if i + 1 < end else None))
             i += 3
         elif token.type == "paragraph_open":
             placeholder = _placeholder_index(tokens[i + 1])
@@ -667,13 +686,7 @@ def _list_item(tokens: list[Token], start: int, end: int) -> tuple[ListItem, int
             i += 3
             continue
         if token.type == "heading_open":
-            content.append(
-                Heading(
-                    level=int(token.tag[1]),
-                    content=_inline_to_ir(tokens[i + 1].children or []),
-                    source_line=_line_of(token),
-                )
-            )
+            content.append(_heading_block(token, tokens[i + 1] if i + 1 < end else None))
             i += 3
             continue
         if token.type == "fence":

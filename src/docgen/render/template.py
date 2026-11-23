@@ -144,11 +144,12 @@ def _extend_default_template(document: Any, config: Config | None = None) -> Non
     if config is None:
         enabled: bool = True
     else:
-        from ..numbering import heading_numbering_mode
+        from ..numbering import heading_numbering_mode, toc_static
 
         # 只有 decimal 用 Word 的多级编号；chapter/chinese 改为构建期烘焙文本，
         # 母版不再挂 numPr，否则会出现「1 第一章」这类双重编号。
-        enabled = heading_numbering_mode(config) == "decimal"
+        # static 目录的编号由构建期烘焙，不再挂 Word 多级编号
+        enabled = heading_numbering_mode(config) == "decimal" and not toc_static(config)
     indent = heading_indent(config) if config is not None else None
     add_heading_numbering(document, enabled=enabled, indent=indent)
     ensure_update_fields(document)

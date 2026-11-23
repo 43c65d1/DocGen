@@ -159,11 +159,49 @@ def format_heading_label(mode: str, level: int, counters: list[int]) -> str:
     return ".".join(str(counters[index]) for index in range(1, level + 1))
 
 
-def toc_levels(config: Config) -> str:
-    r"""``[toc] levels`` → TOC 域的 ``\o "A-B"`` 参数（默认 ``1-9``）。
+TOC_MODES = ("field", "static")
+#: ``[toc] tab_leader`` → Word 的 TabLeader（static 模式写进段落制表位）
+TOC_TAB_LEADERS = ("dot", "hyphen", "underscore", "none")
 
-    ``levels = 3`` 等价于 ``1-3``；也可写字符串 ``"2-4"``。范围 1–9，非法值报 E5001。
-    """
+
+def toc_mode(config: Config) -> str:
+    """``[toc] mode``：``field``（默认，Word TOC 域）/ ``static``（构建期生成条目 + PAGEREF）。"""
+    raw = config.namespace("toc").get("mode", "field")
+    if isinstance(raw, bool):
+        raise DocGenError(E_CONFIG, f"[toc] mode 不能是布尔值: {raw!r}")
+    text = str(raw).strip().lower()
+    aliases = {
+        "field": "field",
+        "word": "field",
+        "auto": "field",
+        "static": "static",
+        "text": "static",
+    }
+    if text not in aliases:
+        raise DocGenError(E_CONFIG, f"[toc] mode 不支持: {raw!r}（可用 field / static）")
+    return aliases[text]
+
+
+def toc_static(config: Config) -> bool:
+    """``[toc] mode = "static"``：目录条目由构建期生成（不依赖 Word 更新整个目录）。"""
+    return toc_mode(config) == "static"
+
+
+def toc_tab_leader(config: Config) -> str:
+    """``[toc] tab_leader``：``dot``（默认）/ ``hyphen`` / ``underscore`` / ``none``。"""
+    raw = config.namespace("toc").get("tab_leader", "dot")
+    if isinstance(raw, bool):
+        raise DocGenError(E_CONFIG, f"[toc] tab_leader 不能是布尔值: {raw!r}")
+    text = str(raw).strip().lower()
+    if text not in TOC_TAB_LEADERS:
+        raise DocGenError(
+            E_CONFIG, f"[toc] tab_leader 不支持: {raw!r}（可用 dot / hyphen / underscore / none）"
+        )
+    return text
+
+
+def toc_level_range(config: Config) -> tuple[int, int]:
+    """``[toc] levels`` → ``(start, end)``；``toc_levels`` 与静态目录共用。"""
     raw = config.namespace("toc").get("levels", "1-9")
     if isinstance(raw, bool):
         raise DocGenError(E_CONFIG, f"[toc] levels 不能是布尔值: {raw!r}")
@@ -188,6 +226,12 @@ def toc_levels(config: Config) -> str:
                 ) from None
     if not (1 <= start <= end <= 9):
         raise DocGenError(E_CONFIG, f"[toc] levels 需要在 1–9 且 start<=end: {raw!r}")
+    return start, end
+
+
+def toc_levels(config: Config) -> str:
+    r"""``[toc] levels`` → TOC 域的 ``\o "A-B"`` 参数（默认 ``1-9``）。"""
+    start, end = toc_level_range(config)
     return f"{start}-{end}"
 
 
@@ -297,7 +341,11 @@ def baked_heading_labels(blocks: list[BlockNode], config: Config) -> dict[int, s
     渲染时同一次构建内对象不会回收，安全。
     """
     mode = heading_numbering_mode(config)
-    if mode in ("off", "decimal"):
+    if mode == "off":
+        return {}
+    # static 目录必须知道标题编号；decimal 本来是 Word 多级编号（构建期算不出），
+    # 静态目录模式下改为构建期烘焙（与 chapter/chinese 同一套），否则目录缺编号。
+    if mode == "decimal" and not toc_static(config):
         return {}
     counters = [0] * 10
     labels: dict[int, str] = {}

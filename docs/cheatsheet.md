@@ -237,6 +237,8 @@ logfile = ""
 | `\begin{cover}` … `\end{cover}` | 封面/声明页单独成页（默认页面垂直居中；`[cover] valign = "top"` 改分页） |
 | `[[style:名称]]` | 空段落 + `[styles.名称]` 的段落装饰（边框/底纹/段距），标记不渲染文字 |
 | `# 摘要 {-}` / `# 致谢 {.unnumbered}` | 不编号标题：不进编号、不推进章号，仍进目录 |
+| `[caption] label_separator` / `title_separator` | 图与编号 / 编号与题名之间（默认各一个空格） |
+| `[caption] subfigure_separator` | 子图标记「（a）」与说明之间（默认空） |
 | `[[toc]]` | 目录（TOC 域；级别见 `[toc] levels`） |
 | `[[ref:fig:1]]` | 交叉引用（REF 域） |
 | `[[fn:文字]]` | 脚注 |

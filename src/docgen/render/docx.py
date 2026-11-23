@@ -1047,7 +1047,8 @@ def _render_subfigures(state: _RenderState, block: NamedBlock) -> None:
             pass
         set_paragraph_alignment(subcaption, "center")
         letter = chr(ord("a") + index)
-        append_text(subcaption, f"（{letter}）{text}" if text else f"（{letter}）")
+        separator = _separator_setting(state.config.namespace("caption"), "subfigure_separator", "")
+        append_text(subcaption, f"（{letter}）{separator}{text}" if text else f"（{letter}）")
         if child.label:
             set_paragraph_bookmark(subcaption, child.label, state.next_bookmark_id())
         if notes:
@@ -1239,7 +1240,8 @@ def _render_caption(
     # 段落级样式键（对齐/缩进/段距）也要吃 config，与正文段落同一套语义
     _apply_paragraph_properties(paragraph, state.styles.get("caption", {}))
     _apply_table_gap(state, paragraph, previous=previous, following=following)
-    append_text(paragraph, f"{label} ")
+    label_separator, title_separator = _caption_separators(state)
+    append_text(paragraph, f"{label}{label_separator}")
     number = state.caption_fields.get(block.label, "1")
     if state.caption_static:
         # 按章编号（图 2-1）不能用 SEQ 域：SEQ 只给章内整数，更新域会把 "2-1" 改回 "1"。
@@ -1259,7 +1261,7 @@ def _render_caption(
         )
     text = _caption_text(block)
     if text:
-        append_text(paragraph, f" {text}")
+        append_text(paragraph, f"{title_separator}{text}")
     for note in notes:
         _render_note(state, note)
 
@@ -1272,6 +1274,23 @@ def set_paragraph_bookmark(paragraph: Any, name: str, bookmark_id: int) -> None:
     target = paragraph._p
     target.insert(0, make_bookmark_start(name, bookmark_id))
     target.append(make_bookmark_end(bookmark_id))
+
+
+def _caption_separators(state: _RenderState) -> tuple[str, str]:
+    """``[caption]``：``label_separator``（图与编号之间）/ ``title_separator``（编号与题名之间）。"""
+    settings = state.config.namespace("caption")
+    return (
+        _separator_setting(settings, "label_separator", " "),
+        _separator_setting(settings, "title_separator", " "),
+    )
+
+
+def _separator_setting(settings: dict[str, Any], key: str, default: str) -> str:
+    """读取分隔符：必须是字符串（允许空串 / 全角空格 / 多个空格）。"""
+    value = settings.get(key, default)
+    if not isinstance(value, str):
+        raise DocGenError(E_CONFIG, f"[caption] {key} 需要字符串: {value!r}")
+    return value
 
 
 def _caption_text(block: NamedBlock) -> str:
@@ -2443,6 +2462,7 @@ def _render_caption_list(state: _RenderState, block: CaptionList) -> None:
     set_paragraph_numbering_none(heading)
     heading.add_run(title)
 
+    label_separator, title_separator = _caption_separators(state)
     page_width = page_content_width(state.document)
     for caption in iter_blocks(state.blocks):
         if not isinstance(caption, NamedBlock) or not caption.label:
@@ -2457,9 +2477,9 @@ def _render_caption_list(state: _RenderState, block: CaptionList) -> None:
         paragraph.paragraph_format.tab_stops.add_tab_stop(
             Twips(page_width), WD_TAB_ALIGNMENT.RIGHT, WD_TAB_LEADER.DOTS
         )
-        line = f"{CAPTION_KINDS[target_kind]} {number}"
+        line = f"{CAPTION_KINDS[target_kind]}{label_separator}{number}"
         if text:
-            line += f" {text}"
+            line += f"{title_separator}{text}"
         paragraph.add_run(line)
         paragraph.add_run().add_tab()
         append_field(paragraph, f"PAGEREF {caption.label} \\h", "1")

@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+### 新增（题注分隔符）
+
+- 新增 `[caption]`：`label_separator`（图 与 编号）、`title_separator`（编号 与 题名）、
+  `subfigure_separator`（（a）与子图说明）；
+- 三处共用：题注、插图清单/附表清单条目、子题注；按章编号的静态编号同样生效；
+- 默认值保持原输出不变（各一个空格 / 子题注无空格）；值必须是字符串，否则 `E5001`；
+- 新增 `tests/test_caption_separators.py`（8 项）。
+
 ### 新增（不编号标题）
 
 - 标题末尾写 `{-}` 或 `{.unnumbered}`（Pandoc 风格）→ 该标题**不编号**：

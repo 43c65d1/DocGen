@@ -6,6 +6,17 @@
 
 ## [Unreleased]
 
+### 新增（静态目录 / 点线引导）
+
+- 新增 `[toc] mode = "field"|"static"`：`static` 在构建期生成目录条目
+  （标题 + 右对齐制表位 + `PAGEREF` 页码域），目录立刻可见；
+- 新增 `[toc] tab_leader = "dot"|"hyphen"|"underscore"|"none"`（静态目录的引导线）；
+- 静态目录下 `heading_numbering = "decimal"` 自动改为构建期烘焙编号，
+  保证正文与目录编号一致（`chapter`/`chinese`/`false` 不变）；
+- 标题预分配 `_TocNNNN` 书签供 `PAGEREF` 使用；书签插入位置改为 `w:pPr` 之后
+  （修复 pPr 必须是首子元素的 schema 约束）；
+- 新增 `tests/test_toc_static.py`（9 项）。
+
 ### 新增（题注分隔符）
 
 - 新增 `[caption]`：`label_separator`（图 与 编号）、`title_separator`（编号 与 题名）、

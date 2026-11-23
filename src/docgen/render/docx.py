@@ -216,6 +216,12 @@ def _build_document(
     state.caption_numbers = caption_numbers(blocks, config)
     state.caption_static = caption_numbering_mode(config) == "chapter"
     state.heading_labels = baked_heading_labels(blocks, config)
+    from ..numbering import toc_static
+
+    if toc_static(config):
+        state.toc_entries, state.heading_bookmarks = _static_toc_entries(
+            blocks, state.heading_labels
+        )
     state.equation_numbers = equation_numbers(blocks, config)
     state.subfigure_labels = set(subfigure_numbers(blocks, config))
     # 文献引用：先分配编号、生成条目（没有 [[cite:]] 时为 None）
@@ -283,6 +289,7 @@ class _RenderState:
         "float_height",
         "footnote_reference_maker",
         "footnotes",
+        "heading_bookmarks",
         "heading_labels",
         "math_engine",
         "math_on_fail",
@@ -290,6 +297,7 @@ class _RenderState:
         "sections",
         "styles",
         "subfigure_labels",
+        "toc_entries",
     )
 
     def __init__(
@@ -316,6 +324,8 @@ class _RenderState:
         self.caption_numbers: dict[str, str] = {}
         self.caption_static = False
         self.heading_labels: dict[int, str] = {}
+        self.heading_bookmarks: dict[int, str] = {}
+        self.toc_entries: list[tuple[int, str, str, str]] = []
         self.bibliography: Any = None
         self._bookmark_id = 1000
         self.footnotes: list[str] = []
@@ -443,6 +453,10 @@ def _render_heading(
         separator = "" if label.endswith(("、", "）", ")")) else " "
         paragraph.add_run(label + separator)
     _render_inlines(state, paragraph, block.content, f"heading{level}")
+    bookmark = state.heading_bookmarks.get(id(block))
+    if bookmark:
+        # static 目录的 PAGEREF 要一个包住标题内容的书签
+        set_paragraph_bookmark(paragraph, bookmark, state.next_bookmark_id())
 
 
 def _body_font_points(state: _RenderState) -> float:
@@ -1272,7 +1286,9 @@ def set_paragraph_bookmark(paragraph: Any, name: str, bookmark_id: int) -> None:
     必须在内容写入之后调用——先插空书签会让 REF 域取不到任何东西。
     """
     target = paragraph._p
-    target.insert(0, make_bookmark_start(name, bookmark_id))
+    # pPr 必须是 w:p 的第一个子元素；书签起点要插在它后面
+    position = 1 if len(target) and target[0].tag.endswith("pPr") else 0
+    target.insert(position, make_bookmark_start(name, bookmark_id))
     target.append(make_bookmark_end(bookmark_id))
 
 
@@ -1317,12 +1333,65 @@ def _plain_text(node: InlineNode) -> str:
 
 
 def _render_toc(state: _RenderState) -> None:
-    """``[[toc]]`` → Word 的 TOC 域；级别由 ``[toc] levels`` 控制。"""
-    from ..numbering import toc_levels
+    """``[[toc]]`` → TOC 域（field，默认）或构建期静态条目（static）。"""
+    from ..numbering import toc_levels, toc_static
 
+    if toc_static(state.config):
+        _render_static_toc(state)
+        return
     levels = toc_levels(state.config)
     paragraph = state.document.add_paragraph()
     append_field(paragraph, f'TOC \\o "{levels}" \\h \\z \\u', "按 F9 更新目录")
+
+
+def _static_toc_entries(
+    blocks: list[BlockNode], labels: dict[int, str]
+) -> tuple[list[tuple[int, str, str, str]], dict[int, str]]:
+    """预扫描标题，分配 ``_TocNNNN`` 书签并算出目录条目（级别 / 书签 / 编号 / 标题）。"""
+    from ..numbering import iter_blocks
+
+    entries: list[tuple[int, str, str, str]] = []
+    bookmarks: dict[int, str] = {}
+    index = 0
+    for block in iter_blocks(blocks):
+        if not isinstance(block, Heading):
+            continue
+        index += 1
+        name = f"_Toc{index:04d}"
+        bookmarks[id(block)] = name
+        text = "".join(_plain_text(node) for node in block.content)
+        entries.append((max(1, min(9, block.level)), name, labels.get(id(block), ""), text))
+    return entries, bookmarks
+
+
+def _render_static_toc(state: _RenderState) -> None:
+    """构建期生成目录条目：标题文字 + 制表位（引导线）+ ``PAGEREF`` 页码域。"""
+    from docx.enum.text import WD_TAB_ALIGNMENT, WD_TAB_LEADER
+    from docx.shared import Twips
+
+    from ..numbering import toc_level_range, toc_tab_leader
+
+    leaders = {
+        "dot": WD_TAB_LEADER.DOTS,
+        "hyphen": WD_TAB_LEADER.DASHES,
+        "underscore": WD_TAB_LEADER.LINES,
+        "none": WD_TAB_LEADER.SPACES,
+    }
+    leader = leaders[toc_tab_leader(state.config)]
+    start, end = toc_level_range(state.config)
+    page_width = page_content_width(state.document)
+    for level, bookmark, label, text in state.toc_entries:
+        if not start <= level <= end:
+            continue
+        paragraph = state.document.add_paragraph(style=f"TOC {level}")
+        paragraph.paragraph_format.keep_together = True
+        paragraph.paragraph_format.tab_stops.add_tab_stop(
+            Twips(page_width), WD_TAB_ALIGNMENT.RIGHT, leader
+        )
+        line = f"{label} {text}" if label else text
+        paragraph.add_run(line)
+        paragraph.add_run().add_tab()
+        append_field(paragraph, f"PAGEREF {bookmark} \\h", "1")
 
 
 def _render_ref(state: _RenderState, paragraph: Any, target: str) -> None:

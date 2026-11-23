@@ -432,8 +432,11 @@ def _render_heading(
     properties = {**state.doc_settings, **state.styles.get(f"heading{level}", {})}
     _apply_paragraph_properties(paragraph, properties, keys=("alignment", "space"))
     _apply_table_gap(state, paragraph, previous=previous, following=following)
-    label = state.heading_labels.get(id(block))
-    if label:
+    label = None if block.unnumbered else state.heading_labels.get(id(block))
+    if block.unnumbered:
+        # decimal 模式的编号挂在 HeadingN 样式上：这一段显式关掉
+        set_paragraph_numbering_none(paragraph)
+    elif label:
         # chapter/chinese 预设：编号在构建期烘焙成文本（与题注/文献编号同一思路），
         # 样式上的 numPr 已关闭；这里再显式清一次，防止母版样式残留。
         set_paragraph_numbering_none(paragraph)

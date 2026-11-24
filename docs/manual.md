@@ -89,6 +89,8 @@
 
   不编号标题仍按 `Heading N` 样式排版、仍进目录与导航窗格；按章题注 / 公式的章号
   不会把它算成一章（第一章仍是 `1`）。
+- **每章另页起**：`[styles.heading1] page_break_before = true`（写 `w:pageBreakBefore`）；
+  节首不会多出空白页，无需手写 `[[pagebreak]]`。需要从奇数页开始时见 `[[sections]]` 的 oddPage 分节。
 - **编号格式预设**（`chapter` / `chinese` 为构建期烘焙文本，TOC 里同样显示）：
 
   ```toml

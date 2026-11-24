@@ -527,10 +527,15 @@ heading_level = 1      # 1–9；用 Heading N 样式但取消编号
 
 ```toml
 [cover]
-valign = "center"   # 封面页垂直对齐：center（默认）/ top（改普通分页）
+valign = "center"              # 全局默认：center（垂直居中）/ top
+page.size = "A4"               # 封面节纸张（默认沿用正文末节）
+page.margin = "2.5cm"          # 四周页边距；也可 page.margin_top 等单独写
+page.orientation = "portrait"  # portrait / landscape
 ```
 
-封面块单独成页，只继承页面几何（纸张 / 页边距 / 分栏），不复制正文页眉页脚。
+块级属性覆盖全局：`\begin{cover page=B5 margin=3cm valign=top}`。
+每个封面块独立成节，封面与声明页可各自设纸张 / 边距 / 对齐；
+只继承页面几何（纸张 / 页边距 / 分栏），不复制正文页眉页脚。
 
 ## `[inline]`：语义名 -> 样式名映射
 

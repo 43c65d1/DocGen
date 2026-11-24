@@ -539,6 +539,35 @@ page.orientation = "portrait"  # portrait / landscape
 每个封面块独立成节，封面与声明页可各自设纸张 / 边距 / 对齐；
 只继承页面几何（纸张 / 页边距 / 分栏），不复制正文页眉页脚。
 
+## `[blind]`：盲审模式
+
+```toml
+[blind]
+enabled = false        # true = 默认按盲审版构建（也可命令行 --blind）
+placeholder = "***"    # [[anon:...]] 在盲审版里的占位符
+```
+
+配合内容标记使用：
+
+```markdown
+姓名：[[anon:张三]]
+
+\begin{if-public}
+# 致谢
+
+感谢导师……
+\end{if-public}
+
+\begin{if-blind}
+（盲审版说明）
+\end{if-blind}
+```
+
+- `[[anon:文本]]`：盲审版 → `placeholder`；正常版 → 原文；
+- `\begin{if-public}`：仅正常版（如致谢）；`\begin{if-blind}`：仅盲审版；
+- 条件块在**校验/编号之前**处理：被删掉的标题不占编号、目录/题注计数不受影响；
+- `docgen build --blind` / `check --blind` 优先于 `[blind] enabled`。
+
 ## `[inline]`：语义名 -> 样式名映射
 
 Markdown/DFM 语法产出的是**语义名**（`**粗体**` → `strong` 等），默认**同名**，

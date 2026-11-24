@@ -892,6 +892,26 @@ docgen build 01-cover.md 02-abstract.md 03-chapter1.md -c config.toml -o thesis.
 - 解析错误带原文件名与行号；单文件用法不变。
 - 需要把片段插到正文某个位置、或多处复用时，仍等正文 include（B16）。
 
+**盲审版（隐去姓名 / 删致谢）**
+
+```markdown
+作者：[[anon:张三]]　　导师：[[anon:李四]]
+
+\begin{if-public}
+# 致谢
+
+感谢……
+\end{if-public}
+```
+
+```bash
+docgen build thesis.md -c config.toml -o 盲审版.docx --blind
+```
+
+- `[[anon:...]]` 换成 `[blind] placeholder`（默认 `***`）；
+- `if-public` 块（致谢等）在盲审版删除，`if-blind` 块只在盲审版出现；
+- 默认设置写 `[blind] enabled = true`；条件内容在编号/目录之前处理。
+
 **正文 include（片段插入 / 复用）**
 
 ```markdown

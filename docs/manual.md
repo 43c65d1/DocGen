@@ -682,6 +682,29 @@ $$ x^2 $$
 | `header.distance` / `footer.distance` | 母版 | 页眉/页脚距边界（cm） |
 | `header.odd` / `header.even` / `header.first` | 无 | 奇数页 / 偶数页 / 首页专用页眉（可写 `text`、`font.*`、`line` 等；`footer` 同理） |
 | `cover` | `false` | `true` = 该节页面垂直居中（不是"生成封面内容"） |
+| `start` | `newPage` | 该节如何开始：`newPage` / `oddPage`（奇数页）/ `evenPage` / `continuous` |
+
+**每章从奇数页开始**：每条 `[[sections]]` 描述一节，第 2 节起用 `start = "oddPage"`；
+正文里每个 `[[sectionbreak]]` 切到下一节的配置（章数多时逐节重复这条即可）：
+
+```toml
+[[sections]]
+page.size = "A4"
+
+[[sections]]
+start = "oddPage"      # 需要时 Word 自动补一页空白，保证下一章在奇数页
+```
+
+```markdown
+# 第一章
+……
+[[sectionbreak]]
+
+# 第二章
+……
+```
+
+> 只要求「每章另页起」而不管奇偶时，用 `[styles.heading1] page_break_before = true`（更简单）。
 
 **页眉章标题 + 页脚「第 X 页 共 Y 页」**（学位论文常用）：
 

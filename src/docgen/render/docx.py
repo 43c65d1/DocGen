@@ -23,6 +23,7 @@ from docx.oxml import OxmlElement
 from ..config import INLINE_STYLE_NAMES, Config, build_style_table
 from ..errors import E_CONFIG, E_UNKNOWN_STYLE, DocGenError
 from ..ir import (
+    Anon,
     AuxLine,
     Bibliography,
     BlockNode,
@@ -33,6 +34,7 @@ from ..ir import (
     Cite,
     Code,
     CodeBlock,
+    Conditional,
     DiagonalHeader,
     Endnote,
     Footnote,
@@ -2529,6 +2531,16 @@ def _render_inline(
         _render_footnote(state, paragraph, node.text)
     elif isinstance(node, Endnote):
         _render_endnote(state, paragraph, node.text)
+    elif isinstance(node, Anon):
+        raise DocGenError(
+            E_CONFIG,
+            "[[anon:...]] 未处理（请用 docgen build/check --blind，或先调用 blind.apply_blind）",
+        )
+    elif isinstance(node, Conditional):
+        raise DocGenError(
+            E_CONFIG,
+            "[[if-blind:...]] / [[if-public:...]] 未处理（请先调用 blind.apply_blind）",
+        )
     elif isinstance(node, Styled):
         _render_styled(state, paragraph, node, context_style)
     elif isinstance(node, Link):

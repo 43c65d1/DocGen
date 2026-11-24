@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+### 新增（盲审模式）
+
+- 新增 `[[anon:文本]]`：盲审版渲染 `[blind] placeholder`（默认 `***`），正常版原文；
+- 新增块级条件：`\begin{if-public}` 仅正常版、`\begin{if-blind}` 仅盲审版；
+- 条件内容在**校验与编号之前**过滤：被删标题不占编号，目录/题注计数不受影响；
+- `docgen build --blind` / `check --blind`，或 `[blind] enabled = true`；
+- 新增 `tests/test_blind.py`（6 项）。
+
 ### 新增（正文 include）
 
 - 新增块级标记 `[[include:相对路径]]`：把另一个 DFM 文件按块插入当前位置；

@@ -11,6 +11,7 @@
 from dataclasses import dataclass, field
 
 __all__ = [
+    "Anon",
     "AuxLine",
     "Bibliography",
     "Block",
@@ -21,6 +22,7 @@ __all__ = [
     "Cite",
     "Code",
     "CodeBlock",
+    "Conditional",
     "DiagonalHeader",
     "Endnote",
     "Footnote",
@@ -100,6 +102,21 @@ class Image(Inline):
 @dataclass(frozen=True, slots=True)
 class Break(Inline):
     """硬换行。"""
+
+
+@dataclass(frozen=True, slots=True)
+class Anon(Inline):
+    """``[[anon:文本]]``：盲审版渲染成占位符，正常版渲染原文（姓名 / 导师）。"""
+
+    text: str
+
+
+@dataclass(frozen=True, slots=True)
+class Conditional(Inline):
+    """``[[if-blind:文本]]`` / ``[[if-public:文本]]``：按构建模式取内容。"""
+
+    mode: str
+    text: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -220,6 +237,8 @@ InlineNode = (
     | RowHeight
     | TableOption
     | Cite
+    | Anon
+    | Conditional
 )
 
 

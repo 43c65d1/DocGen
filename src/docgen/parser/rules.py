@@ -55,6 +55,9 @@ def rule_wiki(state: StateInline, silent: bool) -> bool:
             "col-widths:",
             "style:",
             "include:",
+            "anon:",
+            "if-blind:",
+            "if-public:",
         )
     ):
         return False
@@ -104,6 +107,15 @@ def rule_wiki(state: StateInline, silent: bool) -> bool:
         # 正文 include：路径由解析期展开（docgen.include）
         token = Token("dfm_include", "", 0)
         token.content = inner[len("include:") :]
+    elif inner.startswith("anon:"):
+        token = Token("dfm_anon", "", 0)
+        token.content = inner[len("anon:") :]
+    elif inner.startswith("if-blind:"):
+        token = Token("dfm_if_blind", "", 0)
+        token.content = inner[len("if-blind:") :]
+    elif inner.startswith("if-public:"):
+        token = Token("dfm_if_public", "", 0)
+        token.content = inner[len("if-public:") :]
     elif inner.startswith("ref:"):
         token = Token("dfm_ref", "", 0)
         token.content = inner[len("ref:") :]

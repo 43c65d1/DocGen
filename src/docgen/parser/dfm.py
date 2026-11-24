@@ -17,6 +17,7 @@ from markdown_it import MarkdownIt
 
 from ..errors import E_SYNTAX, DocGenError
 from ..ir import (
+    Anon,
     AuxLine,
     Bibliography,
     BlockNode,
@@ -27,6 +28,7 @@ from ..ir import (
     Cite,
     Code,
     CodeBlock,
+    Conditional,
     DiagonalHeader,
     Endnote,
     Footnote,
@@ -425,6 +427,12 @@ def _inline_to_ir(tokens: list[Token]) -> list[InlineNode]:
         elif tok.type == "dfm_cite":
             keys = tuple(part.strip() for part in tok.content.split(",") if part.strip())
             stack[-1].append(Cite(keys=keys))
+        elif tok.type == "dfm_anon":
+            stack[-1].append(Anon(text=tok.content))
+        elif tok.type == "dfm_if_blind":
+            stack[-1].append(Conditional(mode="blind", text=tok.content))
+        elif tok.type == "dfm_if_public":
+            stack[-1].append(Conditional(mode="public", text=tok.content))
         elif tok.type == "dfm_ref":
             stack[-1].append(Ref(target=tok.content))
         elif tok.type == "dfm_footnote":

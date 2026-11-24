@@ -93,10 +93,13 @@ class SectionController:
         self.document = document
         self.specs = specs
         self.sections: list[Any] = []
+        self._starts: list[Any] = []
         self._index = -1
         self._document_sections = list(document.sections)
         if not specs:
             return
+        # 先校验所有节的 start（写错的配置即使暂时用不到也要报出来）
+        self._starts = [_section_start(spec) for spec in specs]
         if any(_has_even_page(spec) for spec in specs):
             from .ooxml import set_even_and_odd_headers
 
@@ -123,7 +126,7 @@ class SectionController:
         if index == 0:
             section = self._document_sections[0]
         else:
-            section = self.document.add_section(WD_SECTION_START.NEW_PAGE)
+            section = self.document.add_section(self._starts[index])
         spec = self.specs[index]
         _apply_page(section, spec)
         _apply_numbering(section, spec)
@@ -381,6 +384,32 @@ def _length_twips(value: Any, label: str) -> int:
     if length is None:
         raise DocGenError(E_SECTION_CONFIG, f"[cover] page.{label} 无法识别: {value!r}")
     return int(length.twips)
+
+
+#: ``[[sections]] start`` → python-docx 的节起始类型
+SECTION_START_TYPES = {
+    "newPage": WD_SECTION_START.NEW_PAGE,
+    "newpage": WD_SECTION_START.NEW_PAGE,
+    "oddPage": WD_SECTION_START.ODD_PAGE,
+    "oddpage": WD_SECTION_START.ODD_PAGE,
+    "evenPage": WD_SECTION_START.EVEN_PAGE,
+    "evenpage": WD_SECTION_START.EVEN_PAGE,
+    "continuous": WD_SECTION_START.CONTINUOUS,
+}
+
+
+def _section_start(spec: dict[str, Any]) -> Any:
+    """``[[sections]] start``：``newPage``（默认）/ ``oddPage`` / ``evenPage`` / ``continuous``。"""
+    raw = spec.get("start")
+    if raw is None:
+        return WD_SECTION_START.NEW_PAGE
+    text = str(raw).strip()
+    if text not in SECTION_START_TYPES:
+        raise DocGenError(
+            E_SECTION_CONFIG,
+            f"[sections] start 不支持: {raw!r}（newPage / oddPage / evenPage / continuous）",
+        )
+    return SECTION_START_TYPES[text]
 
 
 def _has_even_page(spec: dict[str, Any]) -> bool:

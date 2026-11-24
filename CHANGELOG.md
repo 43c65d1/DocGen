@@ -6,6 +6,13 @@
 
 ## [Unreleased]
 
+### 新增（章节从奇数页开始 / oddPage 分节）
+
+- `[[sections]]` 新增 `start`：`newPage`（默认）/ `oddPage` / `evenPage` / `continuous`；
+- 第 2 节起可用 `start = "oddPage"` 让每章从奇数页开始（必要时 Word 自动补空白页）；
+- 所有节的 `start` 在构建开始时校验，写错立即报 `E5003`（即使该节暂时没用到）；
+- 新增 `tests/test_odd_page_sections.py`（5 项）。
+
 ### 新增（标题前分页 / 每章另页起）
 
 - 新增段落级样式键 `page_break_before`（写 `w:pageBreakBefore`）：

@@ -23,6 +23,7 @@ cover = true                  # 可选，页面垂直居中（封面）
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 from docx.enum.section import WD_SECTION_START
@@ -381,11 +382,7 @@ def _write_header_footer(section: Any, kind: str, config: dict[str, Any]) -> Non
             continue
         target.is_linked_to_previous = False
         paragraph = target.paragraphs[0]
-        _write_paragraph(
-            paragraph,
-            payload,
-            with_page_field=("PAGE" in str(payload.get("text", ""))),
-        )
+        _write_paragraph(paragraph, payload)
 
 
 def _variant(value: Any) -> dict[str, Any] | None:
@@ -405,8 +402,12 @@ def _part_for(section: Any, kind: str, variant: str) -> Any:
     return section.first_page_header if kind == "header" else section.first_page_footer
 
 
-def _write_paragraph(paragraph: Any, config: dict[str, Any], *, with_page_field: bool) -> None:
-    """写页眉页脚段落：文字 + ``PAGE`` 域 + 对齐 + 字体 + 底部边框线。"""
+def _write_paragraph(paragraph: Any, config: dict[str, Any]) -> None:
+    """写页眉页脚段落：文字 + 域 + 对齐 + 字体 + 底部边框线。
+
+    文本里的占位符会变成域：``{page}`` / ``PAGE`` → 页码；``{pages}`` / ``NUMPAGES``
+    → 总页数；``{chapter}`` / ``STYLEREF`` → 当前页的章标题（``STYLEREF 1``）。
+    """
     from .ooxml import (
         append_field,
         append_text,
@@ -423,18 +424,43 @@ def _write_paragraph(paragraph: Any, config: dict[str, Any], *, with_page_field:
     paragraph.text = ""
     set_paragraph_alignment(paragraph, align)
     if text:
-        if with_page_field and "PAGE" in text:
-            before, _, after = text.partition("PAGE")
-            if before:
-                append_text(paragraph, before)
-            append_field(paragraph, "PAGE", "1")
-            if after:
-                append_text(paragraph, after)
-        else:
-            append_text(paragraph, text)
+        _write_field_text(paragraph, text, append_text=append_text, append_field=append_field)
 
     _apply_border(paragraph, config)
     _apply_font(paragraph, config)
+
+
+#: 页眉页脚占位符：``{page}`` / ``{pages}`` / ``{chapter}``，兼容旧的 ``PAGE`` 写法
+_HEADER_FIELD_RE = re.compile(r"\{(\w+)\}|NUMPAGES|PAGE|STYLEREF")
+
+
+def _write_field_text(
+    paragraph: Any,
+    text: str,
+    *,
+    append_text: Any,
+    append_field: Any,
+) -> None:
+    """把占位符切成「文字 run + 域」序列（``PAGE`` / ``NUMPAGES`` / ``STYLEREF``）。"""
+    position = 0
+    for match in _HEADER_FIELD_RE.finditer(text):
+        if match.start() > position:
+            append_text(paragraph, text[position : match.start()])
+        token = match.group(1) or match.group(0)
+        lowered = token.lower()
+        if lowered in ("page",):
+            append_field(paragraph, "PAGE", "1")
+        elif lowered in ("pages", "numpages"):
+            append_field(paragraph, "NUMPAGES", "1")
+        elif lowered in ("chapter", "styleref"):
+            # 章标题：Word 的 STYLEREF 取当前页第一个 Heading 1；缓存值留空，
+            # 由打开/打印时的域更新填上（updateFields 已开）。
+            append_field(paragraph, r"STYLEREF 1 \* MERGEFORMAT", "")
+        else:
+            append_text(paragraph, token)
+        position = match.end()
+    if position < len(text):
+        append_text(paragraph, text[position:])
 
 
 def _apply_border(paragraph: Any, config: dict[str, Any]) -> None:

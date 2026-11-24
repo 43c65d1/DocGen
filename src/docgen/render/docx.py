@@ -40,6 +40,7 @@ from ..ir import (
     Heading,
     Image,
     ImageBlock,
+    Include,
     InlineNode,
     Link,
     ListBlock,
@@ -406,6 +407,11 @@ def _render_block(
         _render_block_quote(state, block)
     elif isinstance(block, Table):
         _render_table(state, block)
+    elif isinstance(block, Include):
+        raise DocGenError(
+            E_CONFIG,
+            f"[[include:{block.path}]] 未展开（请用 docgen build/check，或先调用 include.expand_includes）",
+        )
     elif isinstance(block, StyleRule):
         _render_style_rule(state, block)
     elif isinstance(block, NamedBlock):

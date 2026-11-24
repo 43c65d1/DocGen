@@ -28,6 +28,7 @@ __all__ = [
     "Heading",
     "Image",
     "ImageBlock",
+    "Include",
     "Inline",
     "Link",
     "ListBlock",
@@ -293,6 +294,17 @@ class ImageBlock(Block):
 
 
 @dataclass(frozen=True, slots=True)
+class Include(Block):
+    """``[[include:相对路径]]``：把另一个 DFM 文件按块拼进当前位置。
+
+    解析期只产出节点；由 :func:`docgen.include.expand_includes` 递归展开
+    （CLI ``build`` / ``check`` 自动展开）。相对路径按**包含它的文件**所在目录解析。
+    """
+
+    path: str
+
+
+@dataclass(frozen=True, slots=True)
 class StyleRule(Block):
     """``[[style:名称]]``：空段落 + 该样式声明的段落级属性（边框 / 底纹 / 段距）。
 
@@ -410,6 +422,7 @@ BlockNode = (
     | CodeBlock
     | Formula
     | ImageBlock
+    | Include
     | ThematicBreak
     | StyleRule
     | PageBreak

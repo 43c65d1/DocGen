@@ -32,6 +32,7 @@ from .config import Config, build_style_tree, load_config, render_table
 from .diagnostics import with_diagnostics
 from .encoding import decode_text
 from .errors import E_CONFIG, E_PDF, DocGenError
+from .include import expand_includes
 from .ir import BlockNode
 from .ir import Table as TableBlock
 from .normalize import normalize_text
@@ -88,21 +89,15 @@ def _read_source(path: Path) -> str:
 
 
 def _parse_sources(
-    paths: list[Path],
+    paths: list[Path], *, base: Path
 ) -> tuple[list[BlockNode], list[tuple[Path, list[BlockNode]]]]:
-    """按命令行顺序解析多个 DFM 文件：块按顺序拼接，解析错误带上文件名。"""
+    """按命令行顺序解析多个 DFM 文件，并展开各自的 ``[[include:...]]``。"""
     combined: list[BlockNode] = []
     parsed: list[tuple[Path, list[BlockNode]]] = []
     for path in paths:
-        text = _read_source(path)
-        _OUTPUT.log(f"读取源文件: {path}（{len(text)} 字符）")
-        try:
-            blocks = parse_dfm(text)
-        except DocGenError as exc:
-            raise DocGenError(
-                exc.code, exc.message, file=str(path), line=exc.line, col=exc.col
-            ) from None
-        parsed.append((path, blocks))
+        blocks, files = expand_includes(path, root=base)
+        _OUTPUT.log(f"展开 include: {path}（{len(files)} 个文件）")
+        parsed.extend(files)
         combined.extend(blocks)
     return combined, parsed
 
@@ -158,7 +153,7 @@ def _build(
     ``[bibliography] file``。
     """
     base = paths[0].parent
-    blocks, parsed_files = _parse_sources(paths)
+    blocks, parsed_files = _parse_sources(paths, base=base)
     _OUTPUT.log(f"解析完成: {len(blocks)} 个块级节点（{len(paths)} 个文件）")
     config = load_config(config_path or (base / "config.toml"))
     _OUTPUT.log(f"加载 config: {config_path or (base / 'config.toml')}")
@@ -239,20 +234,33 @@ def _check(
     strict: bool = False,
     refs: Path | None = None,
 ) -> int:
-    text = _read_source(path)
-    _OUTPUT.log(f"读取源文件: {path}（{len(text)} 字符）")
-    blocks = parse_dfm(text)
-    _OUTPUT.log(f"解析完成: {len(blocks)} 个块级节点")
+    _OUTPUT.log(f"读取源文件: {path}")
+    blocks, files = expand_includes(path)
+    _OUTPUT.log(f"解析完成: {len(blocks)} 个块级节点（含 include 共 {len(files)} 个文件）")
     config = load_config(config_path or (path.parent / "config.toml"))
     _OUTPUT.log(f"加载 config: {config_path or (path.parent / 'config.toml')}")
     _apply_output_config(config)
 
-    if strict:
-        errors = with_diagnostics(
-            text, blocks, config, source=str(path), base_dir=path.parent, refs=refs
-        )
-    else:
-        errors = validate_content(blocks, config, source=path, refs=refs)
+    errors: list[ContentError] = []
+    for source_path, file_blocks in files:
+        if strict:
+            file_text = _read_source(source_path)
+            errors.extend(
+                with_diagnostics(
+                    file_text,
+                    file_blocks,
+                    config,
+                    source=str(source_path),
+                    base_dir=path.parent,
+                    refs=refs,
+                )
+            )
+        else:
+            errors.extend(
+                validate_content(
+                    file_blocks, config, source=source_path, base_dir=path.parent, refs=refs
+                )
+            )
 
     _OUTPUT.log(f"校验完成: {len(errors)} 个问题")
     if as_json:

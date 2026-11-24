@@ -38,7 +38,7 @@ from .normalize import normalize_text
 from .output import DEFAULT_FILE_LEVEL, SECRET_HINTS, Output
 from .parser.dfm import parse_dfm
 from .render.docx import render_docx
-from .validate import validate_content
+from .validate import ContentError, validate_content
 
 EXIT_OK = 0
 EXIT_CONTENT_ERROR = 1
@@ -87,6 +87,26 @@ def _read_source(path: Path) -> str:
     return normalize_text(decode_text(raw, path=str(path)))
 
 
+def _parse_sources(
+    paths: list[Path],
+) -> tuple[list[BlockNode], list[tuple[Path, list[BlockNode]]]]:
+    """按命令行顺序解析多个 DFM 文件：块按顺序拼接，解析错误带上文件名。"""
+    combined: list[BlockNode] = []
+    parsed: list[tuple[Path, list[BlockNode]]] = []
+    for path in paths:
+        text = _read_source(path)
+        _OUTPUT.log(f"读取源文件: {path}（{len(text)} 字符）")
+        try:
+            blocks = parse_dfm(text)
+        except DocGenError as exc:
+            raise DocGenError(
+                exc.code, exc.message, file=str(path), line=exc.line, col=exc.col
+            ) from None
+        parsed.append((path, blocks))
+        combined.extend(blocks)
+    return combined, parsed
+
+
 def _dump_ir(path: Path) -> list[BlockNode]:
     blocks = parse_dfm(_read_source(path))
     for block in blocks:
@@ -118,7 +138,7 @@ def _warn_table_default(config: Config, blocks: list[BlockNode]) -> None:
 
 
 def _build(
-    path: Path,
+    paths: list[Path],
     output: Path,
     config_path: Path | None = None,
     fmt: str | None = None,
@@ -137,17 +157,21 @@ def _build(
     ``--refs`` 指定文献库（``[[cite:...]]`` 用），也可在 config 里写
     ``[bibliography] file``。
     """
-    source = _read_source(path)
-    _OUTPUT.log(f"读取源文件: {path}（{len(source)} 字符）")
-    blocks = parse_dfm(source)
-    _OUTPUT.log(f"解析完成: {len(blocks)} 个块级节点")
-    config = load_config(config_path or (path.parent / "config.toml"))
-    _OUTPUT.log(f"加载 config: {config_path or (path.parent / 'config.toml')}")
+    base = paths[0].parent
+    blocks, parsed_files = _parse_sources(paths)
+    _OUTPUT.log(f"解析完成: {len(blocks)} 个块级节点（{len(paths)} 个文件）")
+    config = load_config(config_path or (base / "config.toml"))
+    _OUTPUT.log(f"加载 config: {config_path or (base / 'config.toml')}")
     _apply_output_config(config)
     target = _resolve_format(fmt)
     _warn_table_default(config, blocks)
 
-    errors = validate_content(blocks, config, source=path, refs=refs)
+    # 逐文件校验（行号/文件归属正确），渲染时用同一 base_dir 合并
+    errors: list[ContentError] = []
+    for source_path, file_blocks in parsed_files:
+        errors.extend(
+            validate_content(file_blocks, config, source=source_path, base_dir=base, refs=refs)
+        )
     if errors:
         for err in errors:
             _OUTPUT.error(str(err))
@@ -155,7 +179,7 @@ def _build(
     _OUTPUT.log("内容校验通过")
 
     try:
-        render_docx(blocks, config, output, base_dir=path.parent, refs=refs)
+        render_docx(blocks, config, output, base_dir=base, refs=refs)
     except OSError as exc:
         raise DocGenError(E_CONFIG, f"无法写入输出文件: {output}: {exc}") from None
     _OUTPUT.log(f"渲染完成: {output}")
@@ -372,7 +396,12 @@ def _build_parser() -> argparse.ArgumentParser:
     dump_ir.add_argument("input", type=Path, help="DFM 源文件（Markdown 子集）")
 
     build = sub.add_parser("build", help="生成 docx（Word）")
-    build.add_argument("input", type=Path, help="DFM 源文件（Markdown 子集）")
+    build.add_argument(
+        "input",
+        type=Path,
+        nargs="+",
+        help="DFM 源文件（可多个，按参数顺序拼接）",
+    )
     build.add_argument(
         "-c", "--config", type=Path, default=None, help="config.toml（缺省用内置默认样式）"
     )
@@ -464,6 +493,8 @@ def _configure_output(args: argparse.Namespace) -> None:
 
 def _input_path(args: argparse.Namespace) -> str | None:
     value = getattr(args, "input", None)
+    if isinstance(value, list):
+        return ", ".join(str(item) for item in value)
     return str(value) if isinstance(value, Path) else None
 
 

@@ -6,6 +6,13 @@
 
 ## [Unreleased]
 
+### 新增（CLI 多输入 / 多文件合并）
+
+- `docgen build a.md b.md …`：按参数顺序解析并拼接（标题编号 / 目录 / 引用跨文件连续）；
+- 每个文件独立解析：解析错误带原文件名与行号；相对路径（图片/文献）统一按首个文件目录；
+- 单文件用法不变；`check` / `dump-ir` 仍为单文件；
+- 新增 `tests/test_cli_multi_input.py`（4 项）。
+
 ### 新增（章节从奇数页开始 / oddPage 分节）
 
 - `[[sections]]` 新增 `start`：`newPage`（默认）/ `oddPage` / `evenPage` / `continuous`；

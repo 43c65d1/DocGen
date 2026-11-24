@@ -892,6 +892,15 @@ docgen build 01-cover.md 02-abstract.md 03-chapter1.md -c config.toml -o thesis.
 - 解析错误带原文件名与行号；单文件用法不变。
 - 需要把片段插到正文某个位置、或多处复用时，仍等正文 include（B16）。
 
+**正文 include（片段插入 / 复用）**
+
+```markdown
+[[include:chapters/01.md]]
+```
+
+- 相对路径按被包含文件所在目录解析，可嵌套；循环 / 超过 20 层报 `E5001`；
+- 与 CLI 多输入可组合：`docgen build main.md` 里再 include 章节片段；
+
 **把标题改成黑体、正文改宋体 12pt**
 
 ```toml

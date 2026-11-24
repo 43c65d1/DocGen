@@ -277,12 +277,20 @@ def _drop_rsids(section: Any) -> None:
         sect_pr.attrib.pop(qn(attribute), None)
 
 
-def insert_cover_section_break(document: Any, *, valign: str = "center") -> Any:
+def insert_cover_section_break(
+    document: Any,
+    *,
+    valign: str = "center",
+    page: dict[str, Any] | None = None,
+) -> Any:
     """在当前位置插入「封面节」的节断点：封面内容归这一节，可页面垂直居中。
 
     Word 的分节属性写在**节末尾**（段落 ``w:pPr/w:sectPr``），所以要在封面内容
     渲染完之后调用：封面成为独立一节，后面的正文仍归文档末节（``[[sections]]``
     已给末节显式写 ``vAlign=top``）。
+
+    ``page`` 可覆盖封面节的页面几何（``size`` / ``margin`` / ``margin_top`` 等 /
+    ``orientation``），未写的键沿用末节（首页与正文同纸张时只用 ``valign`` 即可）。
 
     只克隆页面几何（纸张 / 页边距 / 分栏 / 网格），**不克隆页眉页脚**——
     封面通常不重复正文页眉；这也是「复制末节 sectPr」时最容易连带带错的部分。
@@ -301,6 +309,8 @@ def insert_cover_section_break(document: Any, *, valign: str = "center") -> Any:
         node = source.find(qn(tag))
         if node is not None:
             section.append(deepcopy(node))
+    if page:
+        _override_cover_page(section, page)
     align = OxmlElement("w:vAlign")
     align.set(qn("w:val"), valign)
     section.append(align)
@@ -309,6 +319,68 @@ def insert_cover_section_break(document: Any, *, valign: str = "center") -> Any:
         section.append(deepcopy(grid))
     ppr.append(section)
     return paragraph
+
+
+def _override_cover_page(section: Any, page: dict[str, Any]) -> None:
+    """封面节的页面覆盖：纸张 / 方向 / 页边距（单位与 ``[[sections]]`` 一致）。"""
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Cm
+
+    orientation = str(page.get("orientation", "") or "").strip().lower()
+    if orientation not in ("", "portrait", "landscape"):
+        raise DocGenError(
+            E_SECTION_CONFIG,
+            f"[cover] page.orientation 不支持: {orientation!r}（portrait / landscape）",
+        )
+    pg_sz = section.find(qn("w:pgSz"))
+    if pg_sz is None:
+        pg_sz = OxmlElement("w:pgSz")
+        section.insert(0, pg_sz)
+    size = str(page.get("size", "") or "").strip()
+    if size:
+        key = size.upper()
+        if key not in page_sizes:
+            raise DocGenError(
+                E_SECTION_CONFIG,
+                f"[cover] page.size 不支持: {size!r}（{' / '.join(sorted(page_sizes))}）",
+            )
+        width_cm, height_cm = page_sizes[key]
+        pg_sz.set(qn("w:w"), str(int(Cm(width_cm).twips)))
+        pg_sz.set(qn("w:h"), str(int(Cm(height_cm).twips)))
+    if orientation == "landscape":
+        width = pg_sz.get(qn("w:w"))
+        height = pg_sz.get(qn("w:h"))
+        if width and height:
+            pg_sz.set(qn("w:w"), height)
+            pg_sz.set(qn("w:h"), width)
+        pg_sz.set(qn("w:orient"), "landscape")
+    elif orientation == "portrait":
+        pg_sz.set(qn("w:orient"), "portrait")
+    pg_mar = section.find(qn("w:pgMar"))
+    if pg_mar is None:
+        pg_mar = OxmlElement("w:pgMar")
+        pg_sz.addnext(pg_mar)
+    margin = page.get("margin")
+    for side in ("top", "right", "bottom", "left"):
+        value = page.get(f"margin_{side}", margin)
+        if value is None:
+            continue
+        pg_mar.set(qn(f"w:{side}"), str(_length_twips(value, f"margin_{side}")))
+
+
+def _length_twips(value: Any, label: str) -> int:
+    """页边距：数字按 cm（与 ``[[sections]]`` 一致），字符串支持 ``"2.5cm"`` / ``"1in"``。"""
+    from docx.shared import Cm
+
+    from .ooxml import length_from_text
+
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return int(Cm(float(value)).twips)
+    length = length_from_text(str(value))
+    if length is None:
+        raise DocGenError(E_SECTION_CONFIG, f"[cover] page.{label} 无法识别: {value!r}")
+    return int(length.twips)
 
 
 def _has_even_page(spec: dict[str, Any]) -> bool:

@@ -726,8 +726,29 @@ font.size = "小三"
 alignment = "center"
 ```
 
+```toml
+[cover]
+valign = "center"        # 全局默认：页面垂直居中
+page.size = "A4"         # 封面节纸张（默认沿用正文末节）
+page.margin = "2.5cm"    # 四周页边距（也可 margin_top 等单独写）
+```
+
+两块封面（封面 + 声明页）可各自设纸张/边距/对齐：
+
+```markdown
+\begin{cover page=B5 margin=3cm}
+封面……
+\end{cover}
+
+\begin{cover valign=top}
+[独创性声明]{.cover_title}
+……
+\end{cover}
+```
+
 - 封面内容按普通 DFM 渲染（标题 / 段落 / 列表 / 行内样式都可），默认从垂直居中开始排；
-- `[cover] valign = "top"` 改成普通分页（内容从页面顶部开始）；
+- **逐块设置**：每块独立成节，块级属性覆盖 `[cover]`：`valign=center|top`、
+  `page=A4|B5|…`、`margin=3cm`、`margin_top=…`、`orientation=landscape`；
 - 封面填写下划线（分类号 / 作者等）用段落底边框：`[styles.cover_line] border.bottom` +
   `[[style:cover_line]]`（见 §3「段边框 / 底纹」）；
 - 只克隆页面几何（纸张 / 页边距 / 分栏），**不复制正文页眉页脚**；

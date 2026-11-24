@@ -672,7 +672,7 @@ $$ x^2 $$
 | `page.columns` | `1` | 栏数：`2`，或 `{ count = 2, space = "0.63cm", separator = true }`；每节独立 |
 | `numbering.format` | 无 | `decimal` / `upperRoman` / `lowerRoman` / `upperLetter` / `lowerLetter` |
 | `numbering.start` | 无 | 重启页码（1 起） |
-| `header.text` / `footer.text` | 无 | 页眉/页脚文字；`PAGE` 变成页码域 |
+| `header.text` / `footer.text` | 无 | 页眉/页脚文字；`{page}`/`PAGE` → 页码，`{pages}`/`NUMPAGES` → 总页数，`{chapter}`/`STYLEREF` → 章标题 |
 | `header.alignment` / `footer.alignment` | `center` | `left` / `center` / `right` |
 | `header.font.*` / `footer.font.*` | 无 | 字体：`name`（中文）/ `latin`（西文）/ `size`（支持中文字号）/ `color` / `bold` / `italic` |
 | `header.line` | 无 | 页眉底部线：`single` / `double`（粗上细下）/ `thickThinSmallGap` / `thinThickSmallGap` / `dotted` / `dashed` / `none` |
@@ -680,6 +680,19 @@ $$ x^2 $$
 | `header.distance` / `footer.distance` | 母版 | 页眉/页脚距边界（cm） |
 | `header.odd` / `header.even` / `header.first` | 无 | 奇数页 / 偶数页 / 首页专用页眉（可写 `text`、`font.*`、`line` 等；`footer` 同理） |
 | `cover` | `false` | `true` = 该节页面垂直居中（不是"生成封面内容"） |
+
+**页眉章标题 + 页脚「第 X 页 共 Y 页」**（学位论文常用）：
+
+```toml
+[[sections]]
+header.text = "{chapter}"              # STYLEREF 1：当前页第一个一级标题
+header.line = "single"
+footer.text = "第 {page} 页 共 {pages} 页"
+```
+
+- `{chapter}` / `STYLEREF` → `STYLEREF 1 \* MERGEFORMAT` 域，Word 打开/打印时更新；
+- 页码/总页数是 `PAGE` / `NUMPAGES` 域，缓存值为构建期的 1，打开时由 Word 重算；
+- 奇偶页不同：`header.odd.text = "{chapter}"`、`header.even.text = "XX大学硕士学位论文"`；
 
 ### 封面：`\begin{cover}`
 

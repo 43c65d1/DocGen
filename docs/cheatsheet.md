@@ -240,6 +240,8 @@ logfile = ""
 | `[caption] label_separator` / `title_separator` | 图与编号 / 编号与题名之间（默认各一个空格） |
 | `[caption] subfigure_separator` | 子图标记「（a）」与说明之间（默认空） |
 | `[文字]{.样式名}` 的 `border` / `shading` | 字符级：只框文字，不整行、不与相邻段合并 |
+| `header.text = "{chapter}"` | STYLEREF 1：页眉显示当前页章标题 |
+| `footer.text = "第 {page} 页 共 {pages} 页"` | PAGE / NUMPAGES 域 |
 | `[toc] mode = "static"` | 构建期生成目录条目（点线 + PAGEREF 页码），不依赖 Word 更新 TOC |
 | `[toc] tab_leader` | 静态目录引导线：`dot`（默认）/ `hyphen` / `underscore` / `none` |
 | `[[toc]]` | 目录（TOC 域；级别见 `[toc] levels`） |

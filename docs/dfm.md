@@ -139,6 +139,7 @@ print("hi")          <!-- 内部可以再出现 ``` -->
 ## 尚未实现
 
 **内容 include（把另一个文件插入正文）未实现**：目前只有 config 的 `include`
-（合并 TOML）。需求登记在 [LIMITATIONS.md](../LIMITATIONS.md) B16，两种候选形式
+（合并 TOML）；整篇拼接可用 `docgen build a.md b.md`（按参数顺序）。
+需求登记在 [LIMITATIONS.md](../LIMITATIONS.md) B16，两种候选形式
 （DFM 片段解析插入 / `w:altChunk` 整块插入）待定。
 

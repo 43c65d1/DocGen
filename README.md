@@ -70,6 +70,7 @@ docgen check input.md -c config.toml --json
 # 生成 Word 文档（样式值全部来自 config）
 docgen build input.md -c config.toml -o output.docx
 docgen build input.md -c config.toml -o output.docx --format docx
+docgen build 01.md 02.md 03.md -c config.toml -o thesis.docx  # 多文件按参数顺序拼接
 
 # 生成后自动转 PDF（优先 Word，其次 LibreOffice；没有引擎会报 E5005）
 docgen build input.md -c config.toml -o output.docx --pdf

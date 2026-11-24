@@ -881,6 +881,17 @@ docgen build in.md -c c.toml -o out.docx --no-pdf          # 覆盖 enabled=true
 
 ## 14. 常见任务配方
 
+**多文件合并（按参数顺序拼成一篇）**
+
+```bash
+docgen build 01-cover.md 02-abstract.md 03-chapter1.md -c config.toml -o thesis.docx
+```
+
+- 每个文件按自身 DFM 独立解析，块按参数顺序拼接（标题编号 / 目录 / 引用跨文件连续）；
+- 图片 / 文献的相对路径统一按**第一个文件所在目录**解析（建议各部分放同一目录）；
+- 解析错误带原文件名与行号；单文件用法不变。
+- 需要把片段插到正文某个位置、或多处复用时，仍等正文 include（B16）。
+
 **把标题改成黑体、正文改宋体 12pt**
 
 ```toml

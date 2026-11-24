@@ -6,6 +6,13 @@
 
 ## [Unreleased]
 
+### 新增（标题前分页 / 每章另页起）
+
+- 新增段落级样式键 `page_break_before`（写 `w:pageBreakBefore`）：
+  `[styles.heading1] page_break_before = true` 即每章另页起，无需手写 `[[pagebreak]]`；
+- 对 `[[style:名称]]` 空段落同样生效；节首（封面后 / 分节后）不会多出空白页；
+- 新增 `tests/test_page_break_before.py`（5 项）。
+
 ### 新增（封面独立页面设置 + 逐块 valign）
 
 - 每个 `\begin{cover}` 独立成节，块级属性可覆盖 `[cover]`：`valign=center|top`、

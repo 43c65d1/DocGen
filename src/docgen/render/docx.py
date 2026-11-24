@@ -924,11 +924,16 @@ def _apply_style_run_extras(run: Any, properties: dict[str, Any]) -> None:
 
 
 def _apply_style_keep(paragraph: Any, properties: dict[str, Any]) -> None:
-    """``keep_next`` / ``keep_together``：段落分页约束。"""
+    """``keep_next`` / ``keep_together`` / ``page_break_before``：段落分页约束。"""
     if properties.get("keep_next"):
         paragraph.paragraph_format.keep_with_next = True
     if properties.get("keep_together"):
         paragraph.paragraph_format.keep_together = True
+    if properties.get("page_break_before"):
+        # 每章另页起：``w:pageBreakBefore``（段前强制分页；在节首不会多出空白页）
+        from .ooxml import insert_child
+
+        insert_child(paragraph._p.get_or_add_pPr(), "w:pageBreakBefore")
 
 
 def _apply_style_paragraph_extras(paragraph: Any, properties: dict[str, Any]) -> None:

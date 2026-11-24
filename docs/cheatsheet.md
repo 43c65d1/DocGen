@@ -242,6 +242,7 @@ logfile = ""
 | `[文字]{.样式名}` 的 `border` / `shading` | 字符级：只框文字，不整行、不与相邻段合并 |
 | `header.text = "{chapter}"` | STYLEREF 1：页眉显示当前页章标题 |
 | `[styles.heading1] page_break_before = true` | 每章另页起（`w:pageBreakBefore`；节首不会多空白页） |
+| `[[sections]] start = "oddPage"` | 该节从奇数页开始（每章奇数页起，Word 自动补空白页） |
 | `footer.text = "第 {page} 页 共 {pages} 页"` | PAGE / NUMPAGES 域 |
 | `[toc] mode = "static"` | 构建期生成目录条目（点线 + PAGEREF 页码），不依赖 Word 更新 TOC |
 | `[toc] tab_leader` | 静态目录引导线：`dot`（默认）/ `hyphen` / `underscore` / `none` |

@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+### 新增（封面独立页面设置 + 逐块 valign）
+
+- 每个 `\begin{cover}` 独立成节，块级属性可覆盖 `[cover]`：`valign=center|top`、
+  `page=A4|B5|…`、`margin=3cm`、`margin_top` 等、`orientation=landscape`；
+- 全局默认：`[cover] valign` / `[cover] page.size` / `[cover] page.margin`；
+- 封面与声明页可各自设纸张、页边距、垂直对齐；`valign=top` 也走分节（不再用普通分页符）；
+- 新增 `tests/test_cover_layout.py`（9 项）；`tests/test_cover.py` 相应更新。
+
 ### 新增（页眉章标题 / 共 Y 页）
 
 - `header.text` / `footer.text` 支持占位符：`{page}` / `PAGE`、`{pages}` / `NUMPAGES`、

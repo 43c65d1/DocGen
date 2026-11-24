@@ -59,10 +59,12 @@ def test_cover_page_geometry_is_inherited(tmp_path: Path) -> None:
     assert "<w:pgMar" in cover_break.group(0)
 
 
-def test_cover_valign_top_uses_plain_page_break(tmp_path: Path) -> None:
+def test_cover_valign_top_uses_section_break(tmp_path: Path) -> None:
     document = _document(tmp_path, '\n[cover]\nvalign = "top"\n')
-    assert '<w:br w:type="page"/>' in document
-    assert document.count("<w:sectPr") == 1
+    # 封面块统一用分节：valign=top 时也是独立一节（页面不居中）
+    assert '<w:br w:type="page"/>' not in document
+    assert document.count("<w:sectPr") == 2
+    assert '<w:vAlign w:val="top"/>' in document
     assert '<w:vAlign w:val="center"/>' not in document
 
 

@@ -1111,23 +1111,48 @@ def _subfigure_setting(state: _RenderState, key: str) -> str:
 def _render_cover(state: _RenderState, block: NamedBlock) -> None:
     """``\\begin{cover}``：封面 / 声明页——内容单独成页，默认页面垂直居中。
 
-    ``[cover] valign = "top"`` 时改成普通分页（内容照常从页面顶部排）。
+    块级属性可覆盖 ``[cover]``：``valign=center|top``、``page=A4|B5|…``、
+    ``margin=3cm``、``orientation=landscape``；每块独立成节，因此封面与声明页
+    可以有不同纸张/页边距/垂直对齐。
     封面不套正文首行缩进：段落属性仍由正文那一套管，需要缩进/居中的行用
     ``[文字]{.样式名}`` 指到样式（与署名行同一套机制）。
     """
     for child in block.content:
         _render_block(state, child)
-    valign = _cover_setting(state, "valign", "center")
-    if valign == "center":
-        from .sections import insert_cover_section_break
+    valign = str(block.attributes.get("valign", "") or "").strip().lower()
+    if not valign:
+        valign = _cover_setting(state, "valign", "center")
+    if valign not in ("center", "top"):
+        raise DocGenError(E_CONFIG, f"[cover] valign 不支持: {valign!r}（center / top）")
+    from .sections import insert_cover_section_break
 
-        insert_cover_section_break(state.document, valign="center")
-    else:
-        _render_page_break(state)
+    insert_cover_section_break(state.document, valign=valign, page=_cover_page(state, block))
+
+
+def _cover_page(state: _RenderState, block: NamedBlock) -> dict[str, Any]:
+    """封面页面覆盖：``[cover] page.*`` 打底，块级属性覆盖。"""
+    page: dict[str, Any] = {}
+    settings = state.config.extra.get("cover")
+    if isinstance(settings, dict) and isinstance(settings.get("page"), dict):
+        page.update(settings["page"])
+    for attribute, key in (
+        ("page", "size"),
+        ("size", "size"),
+        ("margin", "margin"),
+        ("margin_top", "margin_top"),
+        ("margin_right", "margin_right"),
+        ("margin_bottom", "margin_bottom"),
+        ("margin_left", "margin_left"),
+        ("orientation", "orientation"),
+    ):
+        value = block.attributes.get(attribute)
+        if value is not None:
+            page[key] = value
+    return page
 
 
 def _cover_setting(state: _RenderState, key: str, default: str) -> str:
-    """``[cover]`` 配置：目前只认 ``valign``（``center`` / ``top``）。"""
+    """``[cover]`` 配置：``valign``（``center`` / ``top``）。"""
     settings = state.config.extra.get("cover")
     raw = settings.get(key) if isinstance(settings, dict) else None
     if raw is None:

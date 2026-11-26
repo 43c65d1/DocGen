@@ -6,6 +6,8 @@ import io
 import zipfile
 from pathlib import Path
 
+import pytest
+
 from docgen.blind import apply_blind
 from docgen.cli import main
 from docgen.ir import Heading, Paragraph, Text
@@ -90,3 +92,37 @@ def test_check_blind_skips_hidden_errors(tmp_path: Path) -> None:
     )
     assert main(["check", str(source), "-c", str(config)]) == 1
     assert main(["check", str(source), "-c", str(config), "--blind"]) == 0
+
+
+def test_names_replace_plain_text() -> None:
+    blocks = apply_blind(parse_dfm("导师：李四\n"), enabled=True, names=("李四",))
+    assert _text(blocks[0]) == "导师：***"
+    normal = apply_blind(parse_dfm("导师：李四\n"), enabled=False, names=("李四",))
+    assert _text(normal[0]) == "导师：李四"
+
+
+def _build_md(tmp_path: Path, markdown: str, extra: str, *flags: str) -> str:
+    config = _write(tmp_path, "config.toml", CONFIG + extra)
+    source = _write(tmp_path, "main.md", markdown)
+    output = tmp_path / "out.docx"
+    assert main(["build", str(source), "-c", str(config), "-o", str(output), *flags]) == 0
+    with zipfile.ZipFile(io.BytesIO(output.read_bytes())) as archive:
+        return archive.read("word/document.xml").decode("utf-8")
+
+
+def test_cli_blind_names_covers_headings_and_styled(tmp_path: Path) -> None:
+    extra = '\n[blind]\nnames = ["张三", "李四"]\n'
+    markdown = "# 张三的论文\n\n导师：李四\n\n**张三**\n"
+    normal = _build_md(tmp_path, markdown, extra)
+    assert "张三" in normal and "李四" in normal
+    blind = _build_md(tmp_path, markdown, extra, "--blind")
+    assert "张三" not in blind and "李四" not in blind
+    assert blind.count("***") >= 2
+
+
+def test_invalid_names_reports_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    config = _write(tmp_path, "config.toml", CONFIG + "\n[blind]\nnames = 1\n")
+    source = _write(tmp_path, "main.md", "正文。\n")
+    output = tmp_path / "out.docx"
+    assert main(["build", str(source), "-c", str(config), "-o", str(output)]) == 2
+    assert "names" in "".join(capsys.readouterr())

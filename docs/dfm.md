@@ -85,6 +85,7 @@ print("hi")          <!-- 内部可以再出现 ``` -->
 | `[[img:path ... wrap=square dist=0.3cm]]` | 浮动图片（文字环绕）：`wrap` 非空即浮动 |
 | `\\begin{tablegrid}` 内 `\\row` / `\\cell` | 结构化表格：单元格里可放列表/公式/图片（`colspan` / `rowspan` / `align`） |
 | `[[style:名称]]` | 空段落：套用 `[styles.名称]` 的段落装饰（边框/底纹/段距），不渲染文字 |
+| `[[include:相对路径]]` | 插入另一个 DFM 文件（按块拼接、可嵌套；相对路径按被包含文件解析） |
 | `\begin{subfigures}` / `\begin{subfigure #fig:a}` | 子图容器；子图内图片 + 子题注，总图题仍用 figure caption |
 | `\begin{note}` | 图注 / 表注：写在哪渲染在哪（紧跟图题 = 整图注；子图内 = 图元注；表后 = 表注） |
 | 属性 | Pandoc 语法：`{.class #id key=value}` → `{"classes": ..., "id": ..., ...}` |
@@ -136,10 +137,17 @@ print("hi")          <!-- 内部可以再出现 ``` -->
 每个块级节点的 `source_line` 是 **1 起的源文件行号**，指向该块在 DFM 中的起始行。
 输入在解析前经过 `normalize_text`（去 BOM、统一 LF），所以行号与磁盘上的 LF 版本一致。
 
-## 尚未实现
+## 正文 include：`[[include:相对路径]]`
 
-**内容 include（把另一个文件插入正文）未实现**：目前只有 config 的 `include`
-（合并 TOML）；整篇拼接可用 `docgen build a.md b.md`（按参数顺序）。
-需求登记在 [LIMITATIONS.md](../LIMITATIONS.md) B16，两种候选形式
-（DFM 片段解析插入 / `w:altChunk` 整块插入）待定。
+独立一行写标记，把另一个 DFM 文件按块插入当前位置：
+
+```markdown
+[[include:chapters/01.md]]
+```
+
+- 相对路径按**包含它的文件**所在目录解析，可嵌套；循环或超过 20 层报 `E5001`；
+- 被包含文件按 DFM 独立解析：标题编号、目录、题注 / 引用编号跨文件连续；
+- 文件里的图片相对路径会改写为相对**主输入文件目录**的路径，渲染与校验一致；
+- 解析 / 内容错误带被包含文件与行号；`docgen check` 同样展开检查；
+- 表格单元格内暂不支持 include（`w:altChunk` 整块插入方向不做）。
 

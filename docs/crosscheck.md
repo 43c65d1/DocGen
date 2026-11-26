@@ -36,7 +36,7 @@ diffs = compare_document(markdown, parse_dfm(markdown))  # [] 表示完全一致
 - **独立性**：金标准侧不经过 `parser/dfm.py`，用一个 `for` 循环直接归约 token 流。
 - **同一基座**：两边共用 markdown-it 的 CommonMark preset，所以差异只可能来自我们
   自己的扫描逻辑（正是要验证的部分）。
-- **反向自检**：[`tests/test_crosscheck.py`](../tests/test_crosscheck.py) 里有两个用例
+- **反向自检**：[`tests/integration/test_crosscheck.py`](../tests/integration/test_crosscheck.py) 里有两个用例
   故意喂错结构（标题层级写错、嵌套列表被拍平、语言写错），确认比较器**能报出差异**，
   而不是永远返回空列表。
 - **夹具全量**：`tests/fixtures/full.md`（覆盖所有节点类型）也要逐行一致。

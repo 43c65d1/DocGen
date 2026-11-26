@@ -372,7 +372,7 @@ Word 里也这样）。嵌套的有序列表同样独立计数。
 > `font_family` / `text_decoration` 这些是早期 HTML 后端的写法。
 > HTML 后端已移除，写它们**不会报错，但也不会生效**——没有后端去读。
 > 排查方式：`docgen dump-styles -c config.toml` 看实际展开值。
-> （`tests/test_config_source_of_truth.py` 守着「config 声明了就要到产出」。）
+> （`tests/config/test_config_source_of_truth.py` 守着「config 声明了就要到产出」。）
 
 ## `[output]`：输出与日志
 

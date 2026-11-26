@@ -134,7 +134,7 @@ auto_space = true               # 中西文/中文与数字自动留白（autoSp
 | 字体 | 引擎写 `[document]` 时统一处理四个 `rFonts` 属性 |
 
 细节见 [src/docgen/templates/default/README.md](../src/docgen/templates/default/README.md)，
-校准断言见 [tests/test_template.py](../tests/test_template.py)。
+校准断言见 [tests/render/test_template.py](../tests/render/test_template.py)。
 
 ## 数学（W2）
 
@@ -153,7 +153,7 @@ xsl = 'C:\...\MML2OMML.XSL'   # 可选；也可用环境变量 DOCGEN_MML2OMML
   需要公式的场景可在 CI 里装 LibreOffice 并设置 `DOCGEN_MML2OMML`。
 - **失败可观测**：`on_fail="error"` 时报 `E5002`；`plain` 时降级并记录原因
   （`latex2mathml` 对非法输入的异常 `str()` 为空，代码里用类型名兜底）。
-- **通率**：[tests/test_math.py](../tests/test_math.py) 的 40 条公式测试集当前 **40/40 = 100%**
+- **通率**：[tests/render/test_math.py](../tests/render/test_math.py) 的 40 条公式测试集当前 **40/40 = 100%**
   （手册验收要求 > 90%）。
 
 ## 编号 / 题注 / 交叉引用（W3）
@@ -535,11 +535,11 @@ footer.text = "第 PAGE 页"         # PAGE 会变成页码域
 
 ## 测试
 
-- [tests/test_ooxml_probe.py](../tests/test_ooxml_probe.py)：OOXML 语义探针
+- [tests/render/test_ooxml_probe.py](../tests/render/test_ooxml_probe.py)：OOXML 语义探针
   （样式槽位、`outlineLvl`、四个字体属性、`firstLineChars`、`updateFields`、
   分页符、表格边框、`config 值 == 输出属性` 不变量、确定性输出、图片嵌入）。
-- [tests/test_ooxml_validity.py](../tests/test_ooxml_validity.py)：**结构校验**（见下节）。
-- [tests/test_ooxml_schema.py](../tests/test_ooxml_schema.py)：**官方 schema 硬校验**（见下节）。
+- [tests/render/test_ooxml_validity.py](../tests/render/test_ooxml_validity.py)：**结构校验**（见下节）。
+- [tests/render/test_ooxml_schema.py](../tests/render/test_ooxml_schema.py)：**官方 schema 硬校验**（见下节）。
 - **不做全文 `document.xml` 快照**（手册 §10.1：属性顺序与库版本差异会让它脆弱）。
 
 ## 两层校验

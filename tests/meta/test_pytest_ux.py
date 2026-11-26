@@ -6,13 +6,20 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_collect_only_does_not_fail_on_coverage() -> None:
     """只收集用例时不会执行测试，覆盖率必然很低；此时不应报覆盖率失败。"""
     result = subprocess.run(
-        [sys.executable, "-m", "pytest", "--collect-only", "-q", "tests/test_ir_dataclass.py"],
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "--collect-only",
+            "-q",
+            "tests/parser/test_ir_dataclass.py",
+        ],
         cwd=ROOT,
         capture_output=True,
         text=True,

@@ -1,7 +1,7 @@
 # 随附的 OOXML schema（ECMA-376 / ISO-IEC 29500）
 
 这些 `.xsd` 用来对引擎产出的 `word/document.xml` 做**官方 schema 校验**
-（[`tests/test_ooxml_schema.py`](../test_ooxml_schema.py)），
+（[`tests/test_ooxml_schema.py`](../render/test_ooxml_schema.py)），
 比手写结构检查强得多：OOXML 的属性容器是 `xsd:sequence`，
 **子元素顺序错了 Word 会静默忽略**，只有 schema 能指出来。
 

@@ -26,7 +26,7 @@ from docgen.ir import (
 )
 from docgen.parser.dfm import parse_dfm
 
-FIXTURES = Path(__file__).parent / "fixtures"
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
 
 def _minimal() -> str:

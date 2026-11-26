@@ -11,7 +11,7 @@ import pytest
 from docgen.canonical import compare_document, ir_structure, iter_blocks, token_structure
 from docgen.parser.dfm import parse_dfm
 
-FIXTURES = Path(__file__).parent / "fixtures"
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
 
 def _assert_matches(text: str) -> None:

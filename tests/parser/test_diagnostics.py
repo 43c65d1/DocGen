@@ -173,7 +173,7 @@ def test_clean_full_fixture_has_no_diagnostics(tmp_path: Path) -> None:
     """真实夹具跑严格诊断必须干净（覆盖所有节点类型）。"""
     from pathlib import Path as _Path
 
-    fixtures = _Path(__file__).parent / "fixtures"
+    fixtures = _Path(__file__).resolve().parents[1] / "fixtures"
     text = (fixtures / "full.md").read_text(encoding="utf-8")
     config = load_config(fixtures / "minimal.toml")
     assert with_diagnostics(text, parse_dfm(text), config, base_dir=fixtures) == []

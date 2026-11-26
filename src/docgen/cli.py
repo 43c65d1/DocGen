@@ -28,7 +28,7 @@ import platform
 import sys
 from pathlib import Path
 
-from .blind import apply_blind, blind_settings
+from .blind import apply_blind, blind_names, blind_settings
 from .config import Config, build_style_tree, load_config, render_table
 from .diagnostics import with_diagnostics
 from .encoding import decode_text
@@ -95,6 +95,7 @@ def _parse_sources(
     base: Path,
     blind: bool = False,
     placeholder: str = "***",
+    names: tuple[str, ...] = (),
 ) -> tuple[list[BlockNode], list[tuple[Path, list[BlockNode]]]]:
     """解析多个 DFM 文件、展开 include，再按盲审模式过滤条件内容。"""
     combined: list[BlockNode] = []
@@ -102,9 +103,12 @@ def _parse_sources(
     for path in paths:
         blocks, files = expand_includes(path, root=base)
         _OUTPUT.log(f"展开 include: {path}（{len(files)} 个文件）")
-        blocks = apply_blind(blocks, enabled=blind, placeholder=placeholder)
+        blocks = apply_blind(blocks, enabled=blind, placeholder=placeholder, names=names)
         files = [
-            (source, apply_blind(file_blocks, enabled=blind, placeholder=placeholder))
+            (
+                source,
+                apply_blind(file_blocks, enabled=blind, placeholder=placeholder, names=names),
+            )
             for source, file_blocks in files
         ]
         parsed.extend(files)
@@ -168,10 +172,11 @@ def _build(
     _OUTPUT.log(f"加载 config: {config_path or (base / 'config.toml')}")
     _apply_output_config(config)
     blind_enabled, placeholder = blind_settings(config)
+    names = blind_names(config)
     if blind:
         blind_enabled = True
     blocks, parsed_files = _parse_sources(
-        paths, base=base, blind=blind_enabled, placeholder=placeholder
+        paths, base=base, blind=blind_enabled, placeholder=placeholder, names=names
     )
     _OUTPUT.log(f"解析完成: {len(blocks)} 个块级节点（{len(paths)} 个文件）")
     target = _resolve_format(fmt)
@@ -256,12 +261,16 @@ def _check(
     _OUTPUT.log(f"加载 config: {config_path or (path.parent / 'config.toml')}")
     _apply_output_config(config)
     blind_enabled, placeholder = blind_settings(config)
+    names = blind_names(config)
     if blind:
         blind_enabled = True
     blocks, files = expand_includes(path)
-    blocks = apply_blind(blocks, enabled=blind_enabled, placeholder=placeholder)
+    blocks = apply_blind(blocks, enabled=blind_enabled, placeholder=placeholder, names=names)
     files = [
-        (source, apply_blind(file_blocks, enabled=blind_enabled, placeholder=placeholder))
+        (
+            source,
+            apply_blind(file_blocks, enabled=blind_enabled, placeholder=placeholder, names=names),
+        )
         for source, file_blocks in files
     ]
     _OUTPUT.log(f"解析完成: {len(blocks)} 个块级节点（含 include 共 {len(files)} 个文件）")

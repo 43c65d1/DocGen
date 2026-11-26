@@ -28,6 +28,7 @@ import platform
 import sys
 from pathlib import Path
 
+from .blind import apply_blind, blind_settings
 from .config import Config, build_style_tree, load_config, render_table
 from .diagnostics import with_diagnostics
 from .encoding import decode_text
@@ -89,14 +90,23 @@ def _read_source(path: Path) -> str:
 
 
 def _parse_sources(
-    paths: list[Path], *, base: Path
+    paths: list[Path],
+    *,
+    base: Path,
+    blind: bool = False,
+    placeholder: str = "***",
 ) -> tuple[list[BlockNode], list[tuple[Path, list[BlockNode]]]]:
-    """按命令行顺序解析多个 DFM 文件，并展开各自的 ``[[include:...]]``。"""
+    """解析多个 DFM 文件、展开 include，再按盲审模式过滤条件内容。"""
     combined: list[BlockNode] = []
     parsed: list[tuple[Path, list[BlockNode]]] = []
     for path in paths:
         blocks, files = expand_includes(path, root=base)
         _OUTPUT.log(f"展开 include: {path}（{len(files)} 个文件）")
+        blocks = apply_blind(blocks, enabled=blind, placeholder=placeholder)
+        files = [
+            (source, apply_blind(file_blocks, enabled=blind, placeholder=placeholder))
+            for source, file_blocks in files
+        ]
         parsed.extend(files)
         combined.extend(blocks)
     return combined, parsed
@@ -138,6 +148,7 @@ def _build(
     config_path: Path | None = None,
     fmt: str | None = None,
     *,
+    blind: bool = False,
     pdf: bool = False,
     no_pdf: bool = False,
     pdf_engine: str | None = None,
@@ -153,11 +164,16 @@ def _build(
     ``[bibliography] file``。
     """
     base = paths[0].parent
-    blocks, parsed_files = _parse_sources(paths, base=base)
-    _OUTPUT.log(f"解析完成: {len(blocks)} 个块级节点（{len(paths)} 个文件）")
     config = load_config(config_path or (base / "config.toml"))
     _OUTPUT.log(f"加载 config: {config_path or (base / 'config.toml')}")
     _apply_output_config(config)
+    blind_enabled, placeholder = blind_settings(config)
+    if blind:
+        blind_enabled = True
+    blocks, parsed_files = _parse_sources(
+        paths, base=base, blind=blind_enabled, placeholder=placeholder
+    )
+    _OUTPUT.log(f"解析完成: {len(blocks)} 个块级节点（{len(paths)} 个文件）")
     target = _resolve_format(fmt)
     _warn_table_default(config, blocks)
 
@@ -233,13 +249,22 @@ def _check(
     as_json: bool = False,
     strict: bool = False,
     refs: Path | None = None,
+    blind: bool = False,
 ) -> int:
     _OUTPUT.log(f"读取源文件: {path}")
-    blocks, files = expand_includes(path)
-    _OUTPUT.log(f"解析完成: {len(blocks)} 个块级节点（含 include 共 {len(files)} 个文件）")
     config = load_config(config_path or (path.parent / "config.toml"))
     _OUTPUT.log(f"加载 config: {config_path or (path.parent / 'config.toml')}")
     _apply_output_config(config)
+    blind_enabled, placeholder = blind_settings(config)
+    if blind:
+        blind_enabled = True
+    blocks, files = expand_includes(path)
+    blocks = apply_blind(blocks, enabled=blind_enabled, placeholder=placeholder)
+    files = [
+        (source, apply_blind(file_blocks, enabled=blind_enabled, placeholder=placeholder))
+        for source, file_blocks in files
+    ]
+    _OUTPUT.log(f"解析完成: {len(blocks)} 个块级节点（含 include 共 {len(files)} 个文件）")
 
     errors: list[ContentError] = []
     for source_path, file_blocks in files:
@@ -428,6 +453,11 @@ def _build_parser() -> argparse.ArgumentParser:
         help="输出格式（目前只支持 docx）",
     )
     build.add_argument(
+        "--blind",
+        action="store_true",
+        help="盲审模式：[[anon:...]] 换占位符、删除 if-public 块",
+    )
+    build.add_argument(
         "--pdf",
         action="store_true",
         help="生成 docx 后自动转 PDF（与 docx 同目录同名）",
@@ -461,6 +491,7 @@ def _build_parser() -> argparse.ArgumentParser:
     check.add_argument(
         "-c", "--config", type=Path, default=None, help="config.toml（缺省用内置默认样式）"
     )
+    check.add_argument("--blind", action="store_true", help="盲审模式：按条件内容过滤后再校验")
     check.add_argument("--json", action="store_true", dest="as_json", help="以 JSON 输出结果")
     check.add_argument(
         "--strict",
@@ -529,6 +560,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.output,
                 args.config,
                 args.fmt,
+                blind=args.blind,
                 pdf=args.pdf,
                 no_pdf=args.no_pdf,
                 pdf_engine=args.pdf_engine,
@@ -537,7 +569,14 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "dump-styles":
             _dump_styles(args.config, args.raw)
         elif args.cmd == "check":
-            exit_code = _check(args.input, args.config, args.as_json, args.strict, refs=args.refs)
+            exit_code = _check(
+                args.input,
+                args.config,
+                args.as_json,
+                args.strict,
+                refs=args.refs,
+                blind=args.blind,
+            )
         elif args.cmd == "bug-report":
             exit_code = _bug_report(args.output, config_path)
     except DocGenError as err:

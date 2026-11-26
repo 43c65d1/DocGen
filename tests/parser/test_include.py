@@ -13,7 +13,7 @@ from docgen.cli import main
 from docgen.ir import Include
 from docgen.parser.dfm import parse_dfm
 
-FIXTURES = Path(__file__).parent / "fixtures"
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 CONFIG = 'config_version = "0.1"\n'
 
 

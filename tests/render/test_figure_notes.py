@@ -12,7 +12,7 @@ from docgen.ir import NamedBlock
 from docgen.parser.dfm import parse_dfm
 from docgen.render.docx import render_docx_bytes
 
-FIXTURES = Path(__file__).parent / "fixtures"
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 BASE = 'config_version = "0.1"\n'
 
 #: 图题里内嵌图注的写法（图注紧跟图题，天然是「整图注」）

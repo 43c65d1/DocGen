@@ -15,7 +15,7 @@ from docgen import errors
 from docgen.cli import main, version_string
 from docgen.ir import BlockNode
 
-FIXTURES = Path(__file__).parent / "fixtures"
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 CONFIG = str(FIXTURES / "minimal.toml")
 
 

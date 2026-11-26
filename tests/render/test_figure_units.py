@@ -20,7 +20,7 @@ from docgen.config import Config, load_config
 from docgen.parser.dfm import parse_dfm
 from docgen.render.docx import render_docx_bytes
 
-FIXTURES = Path(__file__).parent / "fixtures"
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
 BASE = 'config_version = "0.1"\n\n[math]\nengine = "plain"\n'
 

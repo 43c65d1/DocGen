@@ -31,7 +31,7 @@ requires_xsl = pytest.mark.skipif(
     not HAS_XSL, reason="本机没有 MML2OMML.XSL（Office），公式按设计降级为纯文本"
 )
 
-FIXTURES = Path(__file__).parent.parent / "examples" / "features"
+FIXTURES = Path(__file__).resolve().parents[2] / "examples" / "features"
 
 
 @pytest.fixture(scope="module")

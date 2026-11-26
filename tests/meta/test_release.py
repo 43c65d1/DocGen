@@ -14,7 +14,7 @@ import pytest
 
 from docgen.cli import VERSION, version_string
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def _pyproject() -> dict[str, Any]:

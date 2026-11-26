@@ -115,7 +115,7 @@ def test_rendered_document_is_structurally_valid(tmp_path: Path, markdown: str) 
 
 def test_full_example_document_is_structurally_valid() -> None:
     """用真实示例（覆盖 W0~W3 全部特性）做校验。"""
-    fixtures = Path(__file__).parent.parent / "examples" / "minimal"
+    fixtures = Path(__file__).resolve().parents[2] / "examples" / "minimal"
     markdown = (fixtures / "content.md").read_text(encoding="utf-8")
     config = load_config(fixtures / "config.toml")
     data = render_docx_bytes(parse_dfm(markdown), config, base_dir=fixtures)

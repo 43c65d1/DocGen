@@ -15,7 +15,7 @@ from docgen.ir import Formula, ListBlock, Table
 from docgen.parser.dfm import parse_dfm
 from docgen.render.docx import render_docx_bytes
 
-FIXTURES = Path(__file__).parent / "fixtures"
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 BASE = 'config_version = "0.1"\n\n[math]\nengine = "plain"\n'
 DOC = "\\begin{tablegrid}\n\\row header\n\\cell align=center 项目\n\\cell 说明\n\\row\n\\cell\n- 列表项 1\n- 列表项 2\n\\cell\n$$ x^2 $$\n\\row\n\\cell colspan=2\n合并单元格\n\\end{tablegrid}\n"
 

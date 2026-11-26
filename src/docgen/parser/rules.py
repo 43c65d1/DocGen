@@ -54,6 +54,7 @@ def rule_wiki(state: StateInline, silent: bool) -> bool:
             "table-width:",
             "col-widths:",
             "style:",
+            "include:",
         )
     ):
         return False
@@ -99,6 +100,10 @@ def rule_wiki(state: StateInline, silent: bool) -> bool:
         # 空段落 + 样式的段落级属性（边框 / 底纹 / 段距）
         token = Token("dfm_style", "", 0)
         token.content = inner[len("style:") :]
+    elif inner.startswith("include:"):
+        # 正文 include：路径由解析期展开（docgen.include）
+        token = Token("dfm_include", "", 0)
+        token.content = inner[len("include:") :]
     elif inner.startswith("ref:"):
         token = Token("dfm_ref", "", 0)
         token.content = inner[len("ref:") :]

@@ -923,6 +923,7 @@ docgen build thesis.md -c config.toml -o 盲审版.docx --blind
 
 - 相对路径按被包含文件所在目录解析，可嵌套；循环 / 超过 20 层报 `E5001`；
 - 与 CLI 多输入可组合：`docgen build main.md` 里再 include 章节片段；
+- `tablegrid` 单元格内也可 include（仅段落/标题/列表/公式/代码/图片）。
 
 **把标题改成黑体、正文改宋体 12pt**
 

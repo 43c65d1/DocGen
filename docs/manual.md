@@ -909,6 +909,7 @@ docgen build thesis.md -c config.toml -o 盲审版.docx --blind
 ```
 
 - `[[anon:...]]` 换成 `[blind] placeholder`（默认 `***`）；
+- `[blind] names = ["张三", "李四"]`：盲审版全文替换这些人名（覆盖漏标处）；
 - `if-public` 块（致谢等）在盲审版删除，`if-blind` 块只在盲审版出现；
 - 默认设置写 `[blind] enabled = true`；条件内容在编号/目录之前处理。
 

@@ -544,7 +544,8 @@ page.orientation = "portrait"  # portrait / landscape
 ```toml
 [blind]
 enabled = false        # true = 默认按盲审版构建（也可命令行 --blind）
-placeholder = "***"    # [[anon:...]] 在盲审版里的占位符
+placeholder = "***"    # [[anon:...]] 与 names 替换后的占位符
+names = ["张三", "李四"]  # 构建期全文替换（覆盖漏标 `[[anon:]]` 的地方）
 ```
 
 配合内容标记使用：
@@ -564,6 +565,8 @@ placeholder = "***"    # [[anon:...]] 在盲审版里的占位符
 ```
 
 - `[[anon:文本]]`：盲审版 → `placeholder`；正常版 → 原文；
+- `names`：盲审版把正文里出现的这些人名全部替换为 `placeholder`（按长度从长到短，
+  覆盖致谢、成果列表、页眉等漏标处）；正常版不替换；
 - `\begin{if-public}`：仅正常版（如致谢）；`\begin{if-blind}`：仅盲审版；
 - 条件块在**校验/编号之前**处理：被删掉的标题不占编号、目录/题注计数不受影响；
 - `docgen build --blind` / `check --blind` 优先于 `[blind] enabled`。

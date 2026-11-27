@@ -241,6 +241,8 @@ logfile = ""
 | `\begin{if-public}` / `\begin{if-blind}` | 仅正常版 / 仅盲审版内容（致谢等） |
 | `--blind` / `[blind] enabled` | 盲审构建：anon 换占位符、删 if-public 块 |
 | `[blind] names = ["张三"]` | 盲审版全文替换这些人名（兜底漏标） |
+| `[[var:date]]` | 构建期变量：`[vars] date = ...` 或 `--var date=...` |
+| `--var NAME=VALUE` | 覆盖 `[vars]`（可重复，值允许含 `=`） |
 | `# 摘要 {-}` / `# 致谢 {.unnumbered}` | 不编号标题：不进编号、不推进章号，仍进目录 |
 | `[caption] label_separator` / `title_separator` | 图与编号 / 编号与题名之间（默认各一个空格） |
 | `[caption] subfigure_separator` | 子图标记「（a）」与说明之间（默认空） |

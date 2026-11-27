@@ -50,6 +50,7 @@ __all__ = [
     "Text",
     "ThematicBreak",
     "Toc",
+    "Var",
 ]
 
 
@@ -117,6 +118,13 @@ class Conditional(Inline):
 
     mode: str
     text: str
+
+
+@dataclass(frozen=True, slots=True)
+class Var(Inline):
+    """``[[var:name]]``：构建期变量（日期 / 版本 / 学校名），由 CLI ``--var`` 或 ``[vars]`` 提供。"""
+
+    name: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -239,6 +247,7 @@ InlineNode = (
     | Cite
     | Anon
     | Conditional
+    | Var
 )
 
 

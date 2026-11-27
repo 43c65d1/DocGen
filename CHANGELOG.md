@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 新增（构建期变量）
+
+- 正文 `[[var:name]]` 由 `[vars]` 或 `--var NAME=VALUE` 提供值，适合封面日期/学校/版本；
+- CLI `build` / `check` 增加可重复的 `--var`；未定义变量报 `E5001`，不静默变空；
+- `tests/parser/test_vars.py` 增加 7 项（config 取值、CLI 覆盖、缺失/格式错误、表格单元格、check）。
 ### 修复（include 在表格单元格内静默丢内容）
 
 - `tablegrid` 单元格里的 `[[include:...]]` 现在会展开（段落 / 标题 / 列表 / 公式 / 代码 / 图片）；

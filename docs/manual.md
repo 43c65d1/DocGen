@@ -894,19 +894,65 @@ docgen build 01-cover.md 02-abstract.md 03-chapter1.md -c config.toml -o thesis.
 - 解析错误带原文件名与行号；单文件用法不变。
 - 需要把片段插到正文某个位置、或多处复用时，仍等正文 include（B16）。
 
-**盲审版（隐去姓名 / 删致谢）**
+**盲审版（封面 / 声明页 / 致谢 / 成果列表）**
+
+完整可构建示例：`examples/blind-package/`（`thesis.md` + `config.toml`）。
+要点：**题目、学科专业保留；作者/导师/签名/致谢在正常版保留、盲审版删除；成果列表里的姓名替换。**
+
+封面与声明页（`if-public` 包住身份行，盲审版整行消失）：
 
 ```markdown
-作者：[[anon:张三]]　　导师：[[anon:李四]]
+\begin{cover}
+[示例大学硕士学位论文]{.cover_title}
 
+[题目：面向××的××研究]{.cover_line}
+
+[学科专业：计算机科学与技术]{.cover_line}
+
+\begin{if-public}
+[作者：张三　　导师：李四]{.cover_line}
+\end{if-public}
+
+[2026 年 6 月]{.cover_line}
+\end{cover}
+
+\begin{cover valign=top}
+[独创性声明]{.cover_title}
+
+本人郑重声明：……
+
+\begin{if-public}
+[作者签名：______　　日期：______]{.signature}
+\end{if-public}
+
+\begin{if-blind}
+（盲审版不附签名信息）
+\end{if-blind}
+\end{cover}
+```
+
+致谢与成果列表：
+
+```markdown
 \begin{if-public}
 # 致谢
 
-感谢……
+感谢导师李四。
 \end{if-public}
+
+# 攻读学位期间成果
+
+1. 张三. 一种方法. 2026.
+```
+
+```toml
+[blind]
+placeholder = "***"
+names = ["张三", "李四"]   # 兜底：成果列表/页眉等漏标处
 ```
 
 ```bash
+docgen build thesis.md -c config.toml -o 正常版.docx
 docgen build thesis.md -c config.toml -o 盲审版.docx --blind
 ```
 
@@ -914,8 +960,9 @@ docgen build thesis.md -c config.toml -o 盲审版.docx --blind
 - `[blind] names = ["张三", "李四"]`：盲审版全文替换这些人名（覆盖漏标处）；
   **只替换名单内的姓名**——致谢里的老师/同学/合作者不在名单里就会保留，
   务必列全，或逐处写 `[[anon:姓名]]`；
-- `if-public` 块（致谢等）在盲审版删除，`if-blind` 块只在盲审版出现；
-- 默认设置写 `[blind] enabled = true`；条件内容在编号/目录之前处理。
+- `if-public` 块（作者行/签名/致谢）在盲审版删除，`if-blind` 块只在盲审版出现；
+- 默认设置写 `[blind] enabled = true`；条件内容在编号/目录之前处理；
+- 交稿前检查：封面无姓名/导师/学号，页眉页脚无姓名，致谢已删，成果列表姓名已替换。
 
 **正文 include（片段插入 / 复用）**
 

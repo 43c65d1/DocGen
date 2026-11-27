@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 文档 / 示例（盲审交付包）
+
+- 新增 `examples/blind-package/`：封面、独创性声明、致谢、成果列表的完整正常版/盲审版示例；
+- `docs/manual.md` 第 14 节补全盲审配方（身份行整行删除、签名页、交稿前检查清单）；
+- `tests/integration/test_blind_package.py` 覆盖示例的正常版/盲审版差异。
 ### 新增（构建期变量）
 
 - 正文 `[[var:name]]` 由 `[vars]` 或 `--var NAME=VALUE` 提供值，适合封面日期/学校/版本；

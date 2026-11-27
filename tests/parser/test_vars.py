@@ -9,8 +9,9 @@ from pathlib import Path
 import pytest
 
 from docgen.cli import main
-from docgen.ir import Paragraph, Var
+from docgen.ir import Paragraph, Styled, Text, Var
 from docgen.parser.dfm import parse_dfm
+from docgen.vars import apply_vars
 
 CONFIG = 'config_version = "0.1"\n\n[vars]\ndate = "2026年6月"\nschool = "示例大学"\n'
 
@@ -98,3 +99,36 @@ def test_check_applies_vars(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
     source = _write(tmp_path, "main.md", "日期：[[var:date]]\n")
     assert main(["check", str(source), "-c", str(config)]) == 0
     assert main(["check", str(source), "-c", str(config), "--var", "date=2027年1月"]) == 0
+
+
+def test_var_inside_styled_span() -> None:
+    blocks = parse_dfm("[日期：[[var:date]]]{.cover_line}\n")
+    block = blocks[0]
+    assert isinstance(block, Paragraph)
+    styled = block.content[0]
+    assert isinstance(styled, Styled)
+    assert styled.style_name == "cover_line"
+
+    out = apply_vars(blocks, {"date": "2026 年 6 月"})
+    out_block = out[0]
+    assert isinstance(out_block, Paragraph)
+    out_styled = out_block.content[0]
+    assert isinstance(out_styled, Styled)
+    texts = [node.content for node in out_styled.content if isinstance(node, Text)]
+    assert texts == ["日期：", "2026 年 6 月"]
+
+
+def test_styled_var_builds_without_literal_markup(tmp_path: Path) -> None:
+    config = _write(
+        tmp_path,
+        "config.toml",
+        'config_version = "0.1"\n\n[vars]\ndate = "2026 年 6 月"\n'
+        '\n[styles.cover_line]\nalignment = "center"\n',
+    )
+    source = _write(tmp_path, "main.md", "[日期：[[var:date]]]{.cover_line}\n")
+    output = tmp_path / "out.docx"
+    assert main(["build", str(source), "-c", str(config), "-o", str(output)]) == 0
+    xml = _doc_xml(output)
+    assert "日期：" in xml
+    assert "2026 年 6 月" in xml
+    assert "]{.cover_line}" not in xml

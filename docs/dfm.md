@@ -35,6 +35,7 @@ DFM = DocGen Flavored Markdown。当前实现的是手册 §5.1 定义的子集�
 | `[文字](url)` | `Link(url="url", content=[...])` |
 | `[文字]{.样式名}` | `Styled(content=[...], style_name="样式名")` |
 | `[[img:path]]`（行内） | `Image(src="path")` |
+| `[[var:name]]`（行内） | `Var(name)`（构建期替换为 `[vars]` / `--var` 的值） |
 | `[[pagebreak]]`（行内） | `Break()` |
 | `[[sectionbreak]]`（行内） | `Break()`（分节是块级动作，行内只当换行） |
 | `[[diag:右上;左下]]` | `DiagonalHeader(upper="右上", lower="左下")`（表格单元格里的斜线表头；用 `;` 分隔） |

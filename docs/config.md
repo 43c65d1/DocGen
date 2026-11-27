@@ -539,6 +539,29 @@ page.orientation = "portrait"  # portrait / landscape
 每个封面块独立成节，封面与声明页可各自设纸张 / 边距 / 对齐；
 只继承页面几何（纸张 / 页边距 / 分栏），不复制正文页眉页脚。
 
+## `[vars]`：构建期变量
+
+把封面日期、学校名、版本号这类每次构建可能变化的信息集中到 config：
+
+```toml
+[vars]
+date = "2026 年 6 月"
+school = "XX 大学"
+version = "1.0"
+```
+
+正文任意位置写 `[[var:date]]`，构建时替换成对应值；标题、封面、表格单元格内都可用。
+命令行可临时覆盖（可重复），不动 config：
+
+```bash
+docgen build thesis.md --var date=2026年12月 --var version=1.1
+```
+
+- 取值为字符串；值里允许出现 `=`；
+- 未定义变量报 `E5001`（不会静默变空），`check` 同样校验；
+- 变量在 include 展开之后、盲审过滤之前替换；
+- 默认只来自 config，`--var` 显式覆盖，构建结果可复现。
+
 ## `[blind]`：盲审模式
 
 ```toml

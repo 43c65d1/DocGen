@@ -1,0 +1,22 @@
+config_version = "0.1"
+
+[document]
+font.name = "宋体"
+font.size = "12pt"
+
+[styles.cover_title]
+font.size = "二号"
+font.bold = true
+alignment = "center"
+
+[styles.cover_line]
+font.size = "小三"
+alignment = "center"
+
+[styles.signature]
+font.size = "小四"
+alignment = "center"
+
+[blind]
+placeholder = "***"
+names = ["张三", "李四"]

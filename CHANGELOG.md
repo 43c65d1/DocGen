@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 测试（奇偶页眉页脚分别对齐）
+
+- 锁定 `header.odd/even.alignment`、`footer.odd/even.alignment`：奇数页右、偶数页左（页码外侧）；
+- 文档补页码外侧配置示例（此前能力已存在但未记录）。
 ### 文档 / 示例（盲审交付包）
 
 - 新增 `examples/blind-package/`：封面、独创性声明、致谢、成果列表的完整正常版/盲审版示例；

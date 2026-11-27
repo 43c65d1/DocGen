@@ -58,6 +58,7 @@ def rule_wiki(state: StateInline, silent: bool) -> bool:
             "anon:",
             "if-blind:",
             "if-public:",
+            "var:",
         )
     ):
         return False
@@ -116,6 +117,9 @@ def rule_wiki(state: StateInline, silent: bool) -> bool:
     elif inner.startswith("if-public:"):
         token = Token("dfm_if_public", "", 0)
         token.content = inner[len("if-public:") :]
+    elif inner.startswith("var:"):
+        token = Token("dfm_var", "", 0)
+        token.content = inner[len("var:") :]
     elif inner.startswith("ref:"):
         token = Token("dfm_ref", "", 0)
         token.content = inner[len("ref:") :]

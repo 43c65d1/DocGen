@@ -62,6 +62,7 @@ from ..ir import (
     Text,
     ThematicBreak,
     Toc,
+    Var,
 )
 from ..numbering import CAPTION_KINDS, caption_kind
 from .math import latex_to_omml, math_settings
@@ -2540,6 +2541,11 @@ def _render_inline(
         raise DocGenError(
             E_CONFIG,
             "[[if-blind:...]] / [[if-public:...]] 未处理（请先调用 blind.apply_blind）",
+        )
+    elif isinstance(node, Var):
+        raise DocGenError(
+            E_CONFIG,
+            f"[[var:{node.name}]] 未处理（请用 docgen build/check，或先调用 vars.apply_vars）",
         )
     elif isinstance(node, Styled):
         _render_styled(state, paragraph, node, context_style)

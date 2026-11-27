@@ -41,6 +41,7 @@ from .output import DEFAULT_FILE_LEVEL, SECRET_HINTS, Output
 from .parser.dfm import parse_dfm
 from .render.docx import render_docx
 from .validate import ContentError, validate_content
+from .vars import apply_vars, parse_var_overrides, var_values
 
 EXIT_OK = 0
 EXIT_CONTENT_ERROR = 1
@@ -96,6 +97,7 @@ def _parse_sources(
     blind: bool = False,
     placeholder: str = "***",
     names: tuple[str, ...] = (),
+    values: dict[str, str] | None = None,
 ) -> tuple[list[BlockNode], list[tuple[Path, list[BlockNode]]]]:
     """解析多个 DFM 文件、展开 include，再按盲审模式过滤条件内容。"""
     combined: list[BlockNode] = []
@@ -103,6 +105,8 @@ def _parse_sources(
     for path in paths:
         blocks, files = expand_includes(path, root=base)
         _OUTPUT.log(f"展开 include: {path}（{len(files)} 个文件）")
+        blocks = apply_vars(blocks, values or {})
+        files = [(source, apply_vars(file_blocks, values or {})) for source, file_blocks in files]
         blocks = apply_blind(blocks, enabled=blind, placeholder=placeholder, names=names)
         files = [
             (
@@ -153,6 +157,7 @@ def _build(
     fmt: str | None = None,
     *,
     blind: bool = False,
+    var_overrides: tuple[str, ...] = (),
     pdf: bool = False,
     no_pdf: bool = False,
     pdf_engine: str | None = None,
@@ -173,10 +178,16 @@ def _build(
     _apply_output_config(config)
     blind_enabled, placeholder = blind_settings(config)
     names = blind_names(config)
+    values = var_values(config, parse_var_overrides(var_overrides))
     if blind:
         blind_enabled = True
     blocks, parsed_files = _parse_sources(
-        paths, base=base, blind=blind_enabled, placeholder=placeholder, names=names
+        paths,
+        base=base,
+        blind=blind_enabled,
+        placeholder=placeholder,
+        names=names,
+        values=values,
     )
     _OUTPUT.log(f"解析完成: {len(blocks)} 个块级节点（{len(paths)} 个文件）")
     target = _resolve_format(fmt)
@@ -255,6 +266,7 @@ def _check(
     strict: bool = False,
     refs: Path | None = None,
     blind: bool = False,
+    var_overrides: tuple[str, ...] = (),
 ) -> int:
     _OUTPUT.log(f"读取源文件: {path}")
     config = load_config(config_path or (path.parent / "config.toml"))
@@ -262,9 +274,12 @@ def _check(
     _apply_output_config(config)
     blind_enabled, placeholder = blind_settings(config)
     names = blind_names(config)
+    values = var_values(config, parse_var_overrides(var_overrides))
     if blind:
         blind_enabled = True
     blocks, files = expand_includes(path)
+    blocks = apply_vars(blocks, values)
+    files = [(source, apply_vars(file_blocks, values)) for source, file_blocks in files]
     blocks = apply_blind(blocks, enabled=blind_enabled, placeholder=placeholder, names=names)
     files = [
         (
@@ -467,6 +482,13 @@ def _build_parser() -> argparse.ArgumentParser:
         help="盲审模式：[[anon:...]] 换占位符、删除 if-public 块",
     )
     build.add_argument(
+        "--var",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="构建期变量，可重复：--var date=2026年6月（覆盖 [vars]）",
+    )
+    build.add_argument(
         "--pdf",
         action="store_true",
         help="生成 docx 后自动转 PDF（与 docx 同目录同名）",
@@ -501,6 +523,13 @@ def _build_parser() -> argparse.ArgumentParser:
         "-c", "--config", type=Path, default=None, help="config.toml（缺省用内置默认样式）"
     )
     check.add_argument("--blind", action="store_true", help="盲审模式：按条件内容过滤后再校验")
+    check.add_argument(
+        "--var",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="构建期变量，可重复：--var date=2026年6月",
+    )
     check.add_argument("--json", action="store_true", dest="as_json", help="以 JSON 输出结果")
     check.add_argument(
         "--strict",
@@ -570,6 +599,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.config,
                 args.fmt,
                 blind=args.blind,
+                var_overrides=tuple(args.var),
                 pdf=args.pdf,
                 no_pdf=args.no_pdf,
                 pdf_engine=args.pdf_engine,
@@ -585,6 +615,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.strict,
                 refs=args.refs,
                 blind=args.blind,
+                var_overrides=tuple(args.var),
             )
         elif args.cmd == "bug-report":
             exit_code = _bug_report(args.output, config_path)

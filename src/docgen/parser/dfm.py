@@ -54,6 +54,7 @@ from ..ir import (
     Text,
     ThematicBreak,
     Toc,
+    Var,
 )
 from .begin_block import BEGIN_PLACEHOLDER, BeginBlock, extract_begin_blocks, parse_begin_block
 from .rules import register_rules
@@ -429,6 +430,8 @@ def _inline_to_ir(tokens: list[Token]) -> list[InlineNode]:
             stack[-1].append(Cite(keys=keys))
         elif tok.type == "dfm_include":
             raise DocGenError(E_SYNTAX, "[[include:...]] 必须独占一行（块级标记）")
+        elif tok.type == "dfm_var":
+            stack[-1].append(Var(name=tok.content.strip()))
         elif tok.type == "dfm_anon":
             stack[-1].append(Anon(text=tok.content))
         elif tok.type == "dfm_if_blind":

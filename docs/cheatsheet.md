@@ -160,6 +160,7 @@ logfile = ""
 | `header.line_size` / `line_color` | `1pt` / `000000` | 线宽 / 线色 |
 | `header.font.name/latin/size/color` | 无 | 页眉字体（支持中文字号） |
 | `header.alignment` | `center` | `left` / `center` / `right` |
+| `footer.odd.alignment` / `footer.even.alignment` | 回退全局 | 奇偶页分别对齐（页码外侧：奇右偶左） |
 | `header.distance` / `footer.distance` | 母版 | 距边界（cm） |
 | `cover` | `false` | `true`（该节垂直居中） |
 

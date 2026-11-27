@@ -807,10 +807,16 @@ header.font.name = "宋体"
 header.font.size = "小五"
 header.distance = 1.5            # cm
 footer.text = "第 PAGE 页"
+footer.odd.alignment = "right"   # 奇数页页码靠右
+footer.even.text = "第 PAGE 页"
+footer.even.alignment = "left"   # 偶数页靠左 → 外侧
 footer.font.size = "小五"
 footer.distance = 1.0
 ```
 
+- 奇偶页可分别设 `alignment`：奇数页用 `header.odd.alignment` / `footer.odd.alignment`，
+  偶数页用 `header.even.alignment` / `footer.even.alignment`；没写回退到 `header.alignment`
+  / `footer.alignment`（默认 `center`）。页码放外侧就是「奇右偶左」；
 - 配了 `header.even` / `footer.even` 会自动打开文档级 `evenAndOddHeaders`；
 - 配了 `header.first` / `footer.first` 会自动设置该节 `titlePg`（首页不同）；
 - 页眉页脚**每节独立**（不继承上一节），没配文字时仍会写空段落防止串页眉。

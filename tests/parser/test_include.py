@@ -106,3 +106,34 @@ def test_check_validates_included_file(tmp_path: Path, capsys: pytest.CaptureFix
     combined = "".join(capsys.readouterr())
     assert "part.md" in combined
     assert "E1003" in combined
+
+
+def test_include_inside_table_cell(tmp_path: Path) -> None:
+    config = _write(tmp_path, "config.toml", CONFIG)
+    _write(tmp_path, "part.md", "单元格内容。\n")
+    table = "\\begin{tablegrid}\n\\row\n\\cell\n[[include:part.md]]\n\\end{tablegrid}\n"
+    main_file = _write(tmp_path, "main.md", table)
+    output = tmp_path / "out.docx"
+    assert main(["build", str(main_file), "-c", str(config), "-o", str(output)]) == 0
+    assert "单元格内容" in _doc_xml(output)
+
+
+def test_include_inside_table_cell_rejects_unsupported_block(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    config = _write(tmp_path, "config.toml", CONFIG)
+    _write(tmp_path, "part.md", "[[toc]]\n")
+    table = "\\begin{tablegrid}\n\\row\n\\cell\n[[include:part.md]]\n\\end{tablegrid}\n"
+    main_file = _write(tmp_path, "main.md", table)
+    output = tmp_path / "out.docx"
+    assert main(["build", str(main_file), "-c", str(config), "-o", str(output)]) == 2
+    assert "不支持的块" in "".join(capsys.readouterr())
+
+
+def test_inline_include_reports_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    config = _write(tmp_path, "config.toml", CONFIG)
+    _write(tmp_path, "part.md", "正文\n")
+    main_file = _write(tmp_path, "main.md", "前[[include:part.md]]后\n")
+    output = tmp_path / "out.docx"
+    assert main(["build", str(main_file), "-c", str(config), "-o", str(output)]) == 1
+    assert "独占一行" in "".join(capsys.readouterr())

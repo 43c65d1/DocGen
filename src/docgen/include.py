@@ -15,6 +15,8 @@ from .errors import E_CONFIG, DocGenError
 from .ir import (
     BlockNode,
     BlockQuote,
+    CodeBlock,
+    Formula,
     Heading,
     Image,
     ImageBlock,
@@ -112,7 +114,7 @@ def _expand_container(
     stack: tuple[Path, ...],
     files: list[tuple[Path, list[BlockNode]]],
 ) -> BlockNode:
-    """命名块 / 引用块 / 列表项里的 include 也要展开（表格单元格暂不支持）。"""
+    """命名块 / 引用块 / 列表项 / 表格单元格里的 include 都要展开。"""
     if isinstance(block, NamedBlock):
         return replace(block, content=_expand_blocks(block.content, base, root, stack, files))
     if isinstance(block, BlockQuote):
@@ -123,6 +125,27 @@ def _expand_container(
             for item in block.items
         ]
         return replace(block, items=items)
+    if isinstance(block, Table):
+        cells = []
+        for row in block.cells:
+            new_row = []
+            for cell in row:
+                expanded = _expand_blocks(cell.blocks, base, root, stack, files)
+                bad = [
+                    type(child).__name__
+                    for child in expanded
+                    if not isinstance(
+                        child, (Paragraph, Heading, ListBlock, Formula, CodeBlock, ImageBlock)
+                    )
+                ]
+                if bad:
+                    raise DocGenError(
+                        E_CONFIG,
+                        "include 到表格单元格的内容含不支持的块: " + ", ".join(sorted(set(bad))),
+                    )
+                new_row.append(replace(cell, blocks=expanded))
+            cells.append(new_row)
+        return replace(block, cells=cells)
     return block
 
 

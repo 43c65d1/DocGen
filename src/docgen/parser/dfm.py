@@ -427,6 +427,8 @@ def _inline_to_ir(tokens: list[Token]) -> list[InlineNode]:
         elif tok.type == "dfm_cite":
             keys = tuple(part.strip() for part in tok.content.split(",") if part.strip())
             stack[-1].append(Cite(keys=keys))
+        elif tok.type == "dfm_include":
+            raise DocGenError(E_SYNTAX, "[[include:...]] 必须独占一行（块级标记）")
         elif tok.type == "dfm_anon":
             stack[-1].append(Anon(text=tok.content))
         elif tok.type == "dfm_if_blind":

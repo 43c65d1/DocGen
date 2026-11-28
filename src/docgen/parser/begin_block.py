@@ -38,6 +38,30 @@ BEGIN_PLACEHOLDER = "docgen-begin-block-"
 _BEGIN_RE = re.compile(r"^\s*\\begin\{([^{}]*)\}\s*$")
 _END_RE = re.compile(r"^\s*\\end\{([^{}]*)\}\s*$")
 
+#: LaTeX 多行环境：出现在 $$...$$ 里时不能当成 DFM 命名块
+_MATH_ENVIRONMENTS = frozenset(
+    {
+        "aligned",
+        "aligned*",
+        "align",
+        "align*",
+        "gathered",
+        "gather",
+        "gather*",
+        "array",
+        "matrix",
+        "pmatrix",
+        "bmatrix",
+        "vmatrix",
+        "cases",
+        "split",
+        "eqnarray",
+        "eqnarray*",
+        "multline",
+        "multline*",
+    }
+)
+
 
 @dataclass(frozen=True)
 class BeginBlock:
@@ -76,6 +100,10 @@ def extract_begin_blocks(text: str) -> tuple[str, list[BeginBlock]]:
             continue
 
         raw_name = match.group(1).strip()
+        if raw_name.split(None, 1)[0] in _MATH_ENVIRONMENTS:
+            output.append(lines[index])
+            index += 1
+            continue
         if output and output[-1].strip():
             # 手册 §6.2.5：\begin 必须独占一行；与上一行之间没有空行说明它夹在段落里
             raise DocGenError(

@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+### 新增（多行公式 aligned）
+
+- `$$...$$` 里的 `aligned` / `align` / `gathered` 自动转成 `array` 矩阵，`&` 不再作为公式字符输出；
+- `\begin{aligned}` 等 LaTeX 环境不再被误判成 DFM 命名块；
+- 近似对齐（列边界），不是 TeX 的等号严格对齐；
+- `tests/render/test_math.py` +4、`tests/parser/test_begin_block.py` +1。
 ### 新增（著者-出版年制）
 
 - `[bibliography] citation_style = "author-year"`：正文 `(张三, 2024)` / `(张三等, 2024)`，

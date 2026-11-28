@@ -10,7 +10,7 @@ import pytest
 
 from docgen.blind import apply_blind
 from docgen.cli import main
-from docgen.ir import Heading, Paragraph, Text
+from docgen.ir import Footnote, Heading, Paragraph, Text
 from docgen.parser.dfm import parse_dfm
 
 CONFIG = 'config_version = "0.1"\n'
@@ -92,6 +92,17 @@ def test_check_blind_skips_hidden_errors(tmp_path: Path) -> None:
     )
     assert main(["check", str(source), "-c", str(config)]) == 1
     assert main(["check", str(source), "-c", str(config), "--blind"]) == 0
+
+
+def test_names_replace_in_footnote() -> None:
+    blocks = parse_dfm("正文[[fn:导师李四]]\n")
+    out = apply_blind(blocks, enabled=True, names=("李四",))
+    paragraph = out[0]
+    assert isinstance(paragraph, Paragraph)
+    footnote = paragraph.content[1]
+    assert isinstance(footnote, Footnote)
+    texts = [node.content for node in footnote.content if isinstance(node, Text)]
+    assert texts == ["导师***"]
 
 
 def test_names_replace_plain_text() -> None:

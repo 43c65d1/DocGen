@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import io
 import re
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -193,7 +194,7 @@ def _build_document(
     template: Path | None,
     base_dir: Path | None,
     refs: Path | None = None,
-) -> tuple[Any, list[str], _RenderState]:
+) -> tuple[Any, list[list[Any]], _RenderState]:
     document = create_document(config, template)
     # 内容里有 [[sectionbreak]] 时按需建节，内容才能分进前面的节；
     # 否则沿用旧行为（一次建好所有节）。
@@ -333,7 +334,7 @@ class _RenderState:
         self.toc_entries: list[tuple[int, str, str, str]] = []
         self.bibliography: Any = None
         self._bookmark_id = 1000
-        self.footnotes: list[str] = []
+        self.footnotes: list[list[Any]] = []
         self.footnote_reference_maker: Any = None
         # 可选的配置键：代码块等场景要显式指定中文字体时用
         self.default_east_asia = str(config.document.get("font.east_asia", "")) or None
@@ -1482,9 +1483,9 @@ def _render_ref(state: _RenderState, paragraph: Any, target: str) -> None:
     append_field(paragraph, make_reference_field(target), value)
 
 
-def _render_footnote(state: _RenderState, paragraph: Any, text: str) -> None:
-    """``[[fn:文字]]`` → 正文里的脚注引用 run（脚注条目在存盘时注入部件）。"""
-    state.footnotes.append(text)
+def _render_footnote(state: _RenderState, paragraph: Any, content: list[Any]) -> None:
+    """``[[fn:...]]`` → 正文引用 run；内容按行内节点渲染后存进条目。"""
+    state.footnotes.append(_footnote_runs(state, content))
     if state.footnote_reference_maker is None:
         from .ooxml import make_footnote_reference
 
@@ -1492,6 +1493,33 @@ def _render_footnote(state: _RenderState, paragraph: Any, text: str) -> None:
     run = paragraph.add_run()
     run._element.append(state.footnote_reference_maker(len(state.footnotes)))
     run.font.superscript = True
+
+
+def _footnote_runs(state: _RenderState, content: list[Any]) -> list[Any]:
+    """把脚注内容渲染成一组 run/域/OMML 元素，供 footnotes 部件复用。
+
+    临时段落挂在正文文档上（需要 part 关系/样式），渲染完立即移除。
+    """
+    _check_footnote_content(content)
+    scratch = state.document.add_paragraph()
+    try:
+        _render_inlines(state, scratch, content, None)
+        return [deepcopy(child) for child in scratch._p if not child.tag.endswith("}pPr")]
+    finally:
+        parent = scratch._p.getparent()
+        if parent is not None:
+            parent.remove(scratch._p)
+
+
+def _check_footnote_content(nodes: list[Any]) -> None:
+    for node in nodes:
+        if isinstance(node, (Link, Image, Footnote, Endnote)):
+            raise DocGenError(
+                E_CONFIG,
+                "脚注内暂不支持超链接/图片/嵌套脚注/尾注",
+            )
+        if isinstance(node, Styled):
+            _check_footnote_content(node.content)
 
 
 def _render_endnote(state: _RenderState, paragraph: Any, text: str) -> None:
@@ -2529,7 +2557,7 @@ def _render_inline(
     elif isinstance(node, Ref):
         _render_ref(state, paragraph, node.target)
     elif isinstance(node, Footnote):
-        _render_footnote(state, paragraph, node.text)
+        _render_footnote(state, paragraph, node.content)
     elif isinstance(node, Endnote):
         _render_endnote(state, paragraph, node.text)
     elif isinstance(node, Anon):

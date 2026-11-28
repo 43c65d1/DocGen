@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 from docgen.cli import main
-from docgen.ir import Paragraph, Styled, Text, Var
+from docgen.ir import Footnote, Paragraph, Styled, Text, Var
 from docgen.parser.dfm import parse_dfm
 from docgen.vars import apply_vars
 
@@ -99,6 +99,17 @@ def test_check_applies_vars(tmp_path: Path, capsys: pytest.CaptureFixture[str]) 
     source = _write(tmp_path, "main.md", "日期：[[var:date]]\n")
     assert main(["check", str(source), "-c", str(config)]) == 0
     assert main(["check", str(source), "-c", str(config), "--var", "date=2027年1月"]) == 0
+
+
+def test_var_inside_footnote() -> None:
+    blocks = parse_dfm("正文[[fn:日期：[[var:date]]]]\n")
+    out = apply_vars(blocks, {"date": "2026 年 6 月"})
+    paragraph = out[0]
+    assert isinstance(paragraph, Paragraph)
+    footnote = paragraph.content[1]
+    assert isinstance(footnote, Footnote)
+    texts = [node.content for node in footnote.content if isinstance(node, Text)]
+    assert "".join(texts) == "日期：2026 年 6 月"
 
 
 def test_var_inside_styled_span() -> None:

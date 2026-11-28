@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import io
 import zipfile
+from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
@@ -46,7 +47,9 @@ _ENDNOTE_RELATIONSHIP_TYPE = (
 )
 
 
-def build_footnotes_xml(footnotes: list[str], *, style: dict[str, Any] | None = None) -> bytes:
+def build_footnotes_xml(
+    footnotes: list[list[Any]], *, style: dict[str, Any] | None = None
+) -> bytes:
     """生成 ``word/footnotes.xml``：分隔符条目 + 每条脚注（id 从 1 开始）。
 
     ``style`` 是可选样式属性（``[styles.footnote]``），目前用于行距。
@@ -54,8 +57,8 @@ def build_footnotes_xml(footnotes: list[str], *, style: dict[str, Any] | None = 
     root = etree.Element(f"{{{_W}}}footnotes", nsmap=NSMAP)
     for footnote_id, kind in ((-1, "separator"), (0, "continuationSeparator")):
         root.append(_separator_entry(footnote_id, kind, "footnote"))
-    for index, text in enumerate(footnotes, start=1):
-        root.append(_footnote_entry(index, text, style))
+    for index, runs in enumerate(footnotes, start=1):
+        root.append(_footnote_entry(index, runs, style))
     return bytes(etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True))
 
 
@@ -75,8 +78,8 @@ def _separator_entry(note_id: int, kind: str, tag: str) -> etree._Element:
     return note
 
 
-def _footnote_entry(footnote_id: int, text: str, style: dict[str, Any] | None = None) -> Any:
-    """一条脚注：``w:footnoteRef``（编号占位）+ 正文文本。
+def _footnote_entry(footnote_id: int, runs: list[Any], style: dict[str, Any] | None = None) -> Any:
+    """一条脚注：``w:footnoteRef``（编号占位）+ 行内内容。
 
     两个坑（都是实测踩到的）：
 
@@ -108,11 +111,13 @@ def _footnote_entry(footnote_id: int, text: str, style: dict[str, Any] | None = 
     reference_align.set(f"{{{_W}}}val", "superscript")
     etree.SubElement(reference_run, f"{{{_W}}}footnoteRef")
 
-    # 文本 run：不加 vertAlign
-    text_run = etree.SubElement(paragraph, f"{{{_W}}}r")
-    text_element = etree.SubElement(text_run, f"{{{_W}}}t")
-    text_element.set(f"{{{_XML}}}space", "preserve")
-    text_element.text = f" {text}"
+    # 编号与正文之间的空格
+    space_run = etree.SubElement(paragraph, f"{{{_W}}}r")
+    space_element = etree.SubElement(space_run, f"{{{_W}}}t")
+    space_element.set(f"{{{_XML}}}space", "preserve")
+    space_element.text = " "
+    for run in runs:
+        paragraph.append(deepcopy(run))
     return footnote
 
 
@@ -168,7 +173,7 @@ def _footnote_spacing(style: dict[str, Any] | None) -> int | None:
         return 240
 
 
-def save_with_footnotes(document: object, output: Path, footnotes: list[str]) -> Path:
+def save_with_footnotes(document: object, output: Path, footnotes: list[list[Any]]) -> Path:
     """存盘：先保存 python-docx 文档，再把脚注部件注入 zip。"""
     buffer = io.BytesIO()
     document.save(buffer)  # type: ignore[attr-defined]
@@ -179,7 +184,7 @@ def save_with_footnotes(document: object, output: Path, footnotes: list[str]) ->
 
 
 def inject_footnotes(
-    data: bytes, footnotes: list[str], *, style: dict[str, Any] | None = None
+    data: bytes, footnotes: list[list[Any]], *, style: dict[str, Any] | None = None
 ) -> bytes:
     """往 docx 字节里注入 ``word/footnotes.xml``、内容类型与关系项（幂等）。"""
     if not footnotes:

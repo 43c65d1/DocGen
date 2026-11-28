@@ -16,6 +16,7 @@ from .ir import (
     BlockNode,
     BlockQuote,
     Conditional,
+    Footnote,
     Heading,
     InlineNode,
     Link,
@@ -167,6 +168,19 @@ def _inlines(
             if (node.mode == "blind") == enabled:
                 text = _replace_names(node.text, names, placeholder) if enabled else node.text
                 result.append(Text(text))
+            continue
+        if isinstance(node, Footnote):
+            result.append(
+                replace(
+                    node,
+                    content=_inlines(
+                        node.content,
+                        enabled=enabled,
+                        placeholder=placeholder,
+                        names=names,
+                    ),
+                )
+            )
             continue
         if isinstance(node, (Styled, Link)):
             result.append(

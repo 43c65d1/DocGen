@@ -441,7 +441,7 @@ def _inline_to_ir(tokens: list[Token]) -> list[InlineNode]:
         elif tok.type == "dfm_ref":
             stack[-1].append(Ref(target=tok.content))
         elif tok.type == "dfm_footnote":
-            stack[-1].append(Footnote(text=tok.content))
+            stack[-1].append(Footnote(content=_parse_inline_nodes(tok.content)))
         elif tok.type == "dfm_endnote":
             stack[-1].append(Endnote(text=tok.content))
         elif tok.type == "dfm_math":
@@ -457,6 +457,15 @@ def _inline_to_ir(tokens: list[Token]) -> list[InlineNode]:
             stack.pop()
 
     return result
+
+
+def _parse_inline_nodes(text: str) -> list[InlineNode]:
+    """脚注内容按行内规则再解析一次（支持粗体/斜体/代码/公式等）。"""
+    md = MarkdownIt("commonmark").enable("table").enable("strikethrough")
+    register_rules(md)
+    tokens = md.parseInline(text, {})
+    children = tokens[0].children if tokens else []
+    return _inline_to_ir(children or [])
 
 
 def _attr(token: Token, name: str) -> str:

@@ -24,6 +24,24 @@ if TYPE_CHECKING:  # pragma: no cover
     from markdown_it.rules_inline import StateInline
 
 
+def _find_balanced_end(src: str, start: int) -> int:
+    """找与外层 ``[[`` 配对的 ``]]``（脚注内容里可再嵌 ``[[var:]]`` 等）。"""
+    depth = 1
+    pos = start
+    while pos < len(src) - 1:
+        if src.startswith("[[", pos):
+            depth += 1
+            pos += 2
+        elif src.startswith("]]", pos):
+            depth -= 1
+            if depth == 0:
+                return pos
+            pos += 2
+        else:
+            pos += 1
+    return -1
+
+
 def rule_wiki(state: StateInline, silent: bool) -> bool:
     """``[[...]]``：白名单为 ``[[img:path]]``、``[[pagebreak]]``、``[[toc]]``、
     ``[[ref:目标]]``、``[[fn:文字]]``、``[[sectionbreak]]``、``[[diag:右上;左下]]``、
@@ -33,7 +51,10 @@ def rule_wiki(state: StateInline, silent: bool) -> bool:
     if src[state.pos : state.pos + 2] != "[[":
         return False
 
-    end = src.find("]]", state.pos + 2)
+    if src.startswith("[[fn:", state.pos):
+        end = _find_balanced_end(src, state.pos + 2)
+    else:
+        end = src.find("]]", state.pos + 2)
     if end == -1:
         return False
 

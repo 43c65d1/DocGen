@@ -13,6 +13,7 @@ from .errors import E_CONFIG, DocGenError
 from .ir import (
     BlockNode,
     BlockQuote,
+    Footnote,
     Heading,
     InlineNode,
     Link,
@@ -98,6 +99,9 @@ def _inlines(nodes: list[InlineNode], values: dict[str, str]) -> list[InlineNode
                     f"变量未定义: {name}（用 --var {name}=... 或 [vars] {name}=...）",
                 )
             result.append(Text(values[name]))
+            continue
+        if isinstance(node, Footnote):
+            result.append(replace(node, content=_inlines(node.content, values)))
             continue
         if isinstance(node, (Styled, Link)):
             result.append(replace(node, content=_inlines(node.content, values)))

@@ -146,9 +146,12 @@ class Endnote(Inline):
 
 @dataclass(frozen=True, slots=True)
 class Footnote(Inline):
-    """``[[fn:文字]]``：行内脚注（渲染成引用 run + ``word/footnotes.xml`` 条目）。"""
+    """``[[fn:...]]``：行内脚注（渲染成引用 run + ``word/footnotes.xml`` 条目）。
 
-    text: str
+    ``content`` 支持行内样式/公式/引用；超链接与图片暂不支持。
+    """
+
+    content: list["InlineNode"]
 
 
 @dataclass(frozen=True, slots=True)

@@ -91,7 +91,7 @@ def test_footnote_marker_parses() -> None:
     blocks = parse_dfm("正文[[fn:这是脚注]]。\n")
     assert blocks == [
         Paragraph(
-            content=[Text("正文"), Footnote(text="这是脚注"), Text("。")],
+            content=[Text("正文"), Footnote(content=[Text("这是脚注")]), Text("。")],
             source_line=1,
         )
     ]
@@ -151,3 +151,39 @@ def test_image_block_with_dimensions_renders() -> None:
     """IR 直接给尺寸（不依赖 config）。"""
     block = ImageBlock(src="pics/photo.png", alt="", width="2cm", align="right", source_line=1)
     assert block.width == "2cm"
+
+
+def test_footnote_rich_content_parses() -> None:
+    blocks = parse_dfm("[[fn:见 **粗体** 与 `代码`，上标^2^]]\n")
+    block = blocks[0]
+    assert isinstance(block, Paragraph)
+    footnote = block.content[0]
+    assert isinstance(footnote, Footnote)
+    kinds = [type(node).__name__ for node in footnote.content]
+    assert "Styled" in kinds
+    assert "Code" in kinds
+
+
+def test_footnote_rich_runs_in_part(tmp_path: Path) -> None:
+    config = BASE + "\n[styles.strong]\nfont.bold = true\n"
+    data = render_docx_bytes(
+        parse_dfm("正文[[fn:见 **粗体** 与 `代码`，上标^2^]]\n"), _config(tmp_path, config)
+    )
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        footnotes = archive.read("word/footnotes.xml").decode("utf-8")
+    assert "粗体" in footnotes
+    assert "代码" in footnotes
+    assert "<w:b" in footnotes
+    assert 'w:val="superscript"' in footnotes
+
+
+def test_footnote_link_is_rejected(tmp_path: Path) -> None:
+    from docgen.errors import E_CONFIG, DocGenError
+
+    try:
+        render_docx_bytes(parse_dfm("正文[[fn:[链接](https://example.com)]]\n"), _config(tmp_path))
+    except DocGenError as exc:
+        assert exc.code == E_CONFIG
+        assert "超链接" in str(exc)
+    else:  # pragma: no cover - 失败时给出明确信息
+        raise AssertionError("脚注内超链接应报 E_CONFIG")

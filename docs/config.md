@@ -425,7 +425,7 @@ timeout = 120           # 秒
 
 ## `[bibliography]`：文献库与参考文献表
 
-配合 `[[cite:key]]` / `[[bibliography]]` 使用（顺序编码制，GB/T 7714 子集）。
+配合 `[[cite:key]]` / `[[bibliography]]` 使用（顺序编码制或著者-出版年制）。
 
 ```toml
 [bibliography]
@@ -433,12 +433,16 @@ file = "references.toml"   # 文献库；相对输入文件所在目录（也可
 title = "参考文献"          # 文献表标题（借 Heading 1 样式但取消编号）
 entry_number = true        # 条目带 [n] 前缀（默认 true）
 hanging_chars = 2          # 悬挂缩进（字符数，默认 0）
-citation_superscript = false  # 正文引用上标（默认 false）
+citation_style = "numeric" # numeric（[1]）/ author-year（(张三, 2024)）
+citation_superscript = false  # 正文引用上标（默认 false；author-year 下强制关闭）
 author_truncate = 3        # 作者超过 N 名截断（默认 0 = 不截断）
 et_al = ""                 # 截断后缀；空 = 中文「等」/ 西文「et al.」
 western_initials = false   # true = 西文作者转「姓大写 + 名缩写」
 ```
 
+- **著者-出版年制**：`citation_style = "author-year"` 时正文引用变
+  `(张三, 2024)` / `(张三 & 李四, 2024)` / `(张三等, 2024)`；文献表去 `[n]` 前缀、按作者+年份排序，条目用 APA 子集格式（作者. (年). 标题. 出处.）。
+  `author_truncate` / `et_al` / `western_initials` 仍作用于条目作者。
 - **外文作者姓名**：`western_initials = true` 把西文作者转成 GB/T 7714 的
   「姓前名后、姓大写、名缩写」：`John A. Hewitt` / `Hewitt, John A.` / `Hewitt J A`
   都输出 `HEWITT J A`，可与 `author_truncate` 叠加（先缩写再截断）。中文姓名不动。

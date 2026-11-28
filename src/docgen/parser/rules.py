@@ -138,23 +138,45 @@ def rule_wiki(state: StateInline, silent: bool) -> bool:
     return True
 
 
+def _has_plain_brackets(label: str) -> bool:
+    """label 里除 ``[[标记]]`` 外是否还有裸 ``[`` / ``]``。"""
+    index = 0
+    while index < len(label):
+        if label.startswith("[[", index):
+            end = label.find("]]", index + 2)
+            if end == -1:
+                return True
+            index = end + 2
+            continue
+        if label[index] in "[]":
+            return True
+        index += 1
+    return False
+
+
 def rule_styled(state: StateInline, silent: bool) -> bool:
-    """``[文字]{.样式名}``：属性语法内不解析嵌套 ``[...]``。"""
+    """``[文字]{.样式名}``：label 内允许 ``[[标记]]``（如 ``[[var:date]]``）。"""
     src = state.src
     if src[state.pos] != "[" or src[state.pos : state.pos + 2] == "[[":
         return False
 
-    close = src.find("]", state.pos + 1)
-    if close == -1 or src[close + 1 : close + 2] != "{":
-        return False
+    close = -1
+    scan = state.pos + 1
+    while True:
+        found = src.find("]", scan)
+        if found == -1:
+            return False
+        label = src[state.pos + 1 : found]
+        if src[found + 1 : found + 2] == "{" and not _has_plain_brackets(label):
+            close = found
+            break
+        scan = found + 1
 
     brace_end = src.find("}", close + 2)
     if brace_end == -1:
         return False
 
     label = src[state.pos + 1 : close]
-    if "[" in label:
-        return False
 
     style_name = src[close + 2 : brace_end].strip().lstrip(".#")
     if not style_name or not _is_style_name(style_name):

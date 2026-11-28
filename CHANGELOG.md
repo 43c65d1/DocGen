@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 修复（变量嵌入样式行）
+
+- `[日期：[[var:date]]]{.cover_line}` 正常渲染，不再输出字面标记；
+- `rule_styled` 的 label 允许 `[[...]]` 标记内嵌，普通 `[文字]{.style}` 行为不变；
+- `tests/parser/test_vars.py` 增加 2 项（共 9 项）。
 ### 测试（奇偶页眉页脚分别对齐）
 
 - 锁定 `header.odd/even.alignment`、`footer.odd/even.alignment`：奇数页右、偶数页左（页码外侧）；

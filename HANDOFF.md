@@ -28,7 +28,7 @@ powershell -File scripts\setup.ps1 --dev          # Windows PowerShell 5.1
 scripts\setup.cmd --dev                           # Windows cmd
 
 uv run pytest                    # 全绿即环境就绪
-uv run docgen --help             # 5 个子命令
+uv run docgen --help             # 6 个子命令
 ```
 
 最小验证一条链路：
@@ -77,7 +77,7 @@ render ──► ir + config（渲染层不认识解析器，也不回读源文�
 
 | 模块 | 职责 | 什么时候动它 |
 |---|---|---|
-| `cli.py` | 5 个子命令、退出码、全局输出开关 | 加命令、改参数 |
+| `cli.py` | 6 个子命令、退出码、全局输出开关 | 加命令、改参数 |
 | `output.py` | 日志级别阈值、stdout/stderr 分流、logfile | 改输出行为 |
 | `config.py` | TOML 加载、include 合并、based_on 继承、`@ref`、`[inline]` 映射 | 加配置键 |
 | `parser/dfm.py` | DFM → IR（块级） | 加语法 |
@@ -215,8 +215,7 @@ ruff check . && ruff format --check . && mypy src tests && pytest
 
 完整清单见 [LIMITATIONS.md](LIMITATIONS.md)（含"看着像 bug 其实不是"的清单）。
 明确**不做**的：多列排版、文本框、艺术字、修订/批注、PDF 直接输出。
-明确**还没做**的：`docgen init --preset` 预设库、`docgen format`、
-视觉回归测试、公式的图片降级（matplotlib）。
+明确**还没做**的：`docgen format`、视觉回归测试、公式的图片降级（matplotlib）。
 
 进度与已实现范围以 `docs/word.md` 的"已实现 / 仍未实现"与 [CHANGELOG.md](CHANGELOG.md) 为准。
 
@@ -226,11 +225,9 @@ ruff check . && ruff format --check . && mypy src tests && pytest
 
 1. **视觉回归**：现在视觉问题只能靠人工看。接 LibreOffice headless 渲染对比，
    能把 §7 里那类"静默忽略"的问题自动挡住。
-2. **`docgen init --preset`**：给几套常用 config（课程报告/技术报告/论文初稿），
-   降低上手成本。
-3. **公式图片降级**：没装 Word 的环境里公式不显示，可考虑 matplotlib 兜底。
-4. **公式编号与章节联动**：目前公式编号是全局连续，没有按章分段。
-5. **表格合并的边界**：`TableCell` 的 `colspan/rowspan` 已有，但缺少复杂合并的测试覆盖。
+2. **公式图片降级**：没装 Word 的环境里公式不显示，可考虑 matplotlib 兜底。
+3. **公式编号与章节联动**：目前公式编号是全局连续，没有按章分段。
+4. **表格合并的边界**：`TableCell` 的 `colspan/rowspan` 已有，但缺少复杂合并的测试覆盖。
 
 ## 10. 交接清单（接手时逐条确认）
 

@@ -85,7 +85,7 @@
 |---|---|---|
 | B1 | **公式没有图片回退** | 需要 Word 的 `MML2OMML.XSL`（Word 自带）把 MathML 转 OMML；没装 Word 的环境里公式可能不显示 |
 | B2 | **不生成修订/批注** | 只输出最终排版 |
-| B3 | **无 `docgen init --preset`** | 没有一键生成 config 脚手架的预设库；请复制 `examples/minimal/config.toml` 改 |
+| B3 | **预设库有限** | 已支持 `docgen init --preset minimal|thesis`；学校/期刊专属模板仍需复制 `examples/` 或自建 |
 | B4 | **无 `docgen format`** | 不提供源码格式化 |
 | B5 | **无视觉回归测试** | 没有 LibreOffice headless 渲染对比；视觉问题靠人工看（见 C1） |
 | B6 | **脚注不支持链接/图片/嵌套** | `[[fn:...]]` 支持行内样式、代码、公式、`[[ref:]]`；超链接/图片/嵌套脚注/尾注报 `E5001` |

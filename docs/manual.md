@@ -892,6 +892,17 @@ docgen build in.md -c c.toml -o out.docx --no-pdf          # 覆盖 enabled=true
 
 ## 14. 常见任务配方
 
+**新建项目脚手架**
+
+```bash
+docgen init demo                    # 最小示例：config.toml + content.md
+docgen init thesis --preset thesis  # 论文骨架：封面 + 摘要 + 目录 + 绪论
+```
+
+- 默认拒绝覆盖已有文件，确需重写加 `--force`；
+- 预置内容可直接 `docgen check` / `docgen build`；
+- 论文预设含 `[vars] date`、`[blind] names`、封面样式，可继续改。
+
 **多文件合并（按参数顺序拼成一篇）**
 
 ```bash

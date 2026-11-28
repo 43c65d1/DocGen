@@ -2593,7 +2593,16 @@ def _render_inline(
         from ..bibliography import citation_text
 
         plan = state.bibliography
-        text = citation_text(node.keys, plan.numbers) if plan is not None else ""
+        text = (
+            citation_text(
+                node.keys,
+                plan.numbers,
+                labels=getattr(plan, "labels", None),
+                style=getattr(plan, "citation_style", "numeric"),
+            )
+            if plan is not None
+            else ""
+        )
         if text:
             run = paragraph.add_run(text)
             if plan is not None and getattr(plan, "citation_superscript", False):

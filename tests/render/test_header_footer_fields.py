@@ -85,3 +85,28 @@ def test_header_footer_parts_pass_schema(tmp_path: Path) -> None:
         # 页眉/页脚部件带 mc:Ignorable（兼容性属性），ECMA schema 不认它
         cleaned = re.sub(r' mc:Ignorable="[^"]*"', "", xml)
         assert validate_with_schema(cleaned) == []
+
+
+def _jc(xml: str) -> list[str]:
+    return re.findall(r'<w:jc w:val="([^"]+)"', xml)
+
+
+ODD_EVEN_ALIGN = (
+    "\n[[sections]]\n"
+    'footer.text = "第 PAGE 页"\n'
+    'footer.odd.alignment = "right"\n'
+    'footer.even.text = "第 PAGE 页"\n'
+    'footer.even.alignment = "left"\n'
+    'header.text = "页眉"\n'
+    'header.odd.alignment = "right"\n'
+    'header.even.text = "偶页眉"\n'
+    'header.even.alignment = "left"\n'
+)
+
+
+def test_odd_even_header_footer_alignment(tmp_path: Path) -> None:
+    parts = _parts(tmp_path, ODD_EVEN_ALIGN)
+    assert _jc(parts["word/footer1.xml"]) == ["right"]
+    assert _jc(parts["word/footer2.xml"]) == ["left"]
+    assert _jc(parts["word/header1.xml"]) == ["right"]
+    assert _jc(parts["word/header2.xml"]) == ["left"]

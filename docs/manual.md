@@ -772,7 +772,8 @@ page.margin = "2.5cm"    # 四周页边距（也可 margin_top 等单独写）
 ```
 
 - 封面内容按普通 DFM 渲染（标题 / 段落 / 列表 / 行内样式都可），默认从垂直居中开始排；
-- 日期 / 学校 / 版本等可变信息用构建期变量 `[[var:date]]`（见 `[vars]`），
+- 日期 / 学校 / 版本等可变信息用构建期变量 `[[var:date]]`（见 `[vars]`）；
+  封面样式行里也可直接嵌：`[日期：[[var:date]]]{.cover_line}`，
   避免每次手改封面：`docgen build --var date=2026年6月`；
 - **逐块设置**：每块独立成节，块级属性覆盖 `[cover]`：`valign=center|top`、
   `page=A4|B5|…`、`margin=3cm`、`margin_top=…`、`orientation=landscape`；

@@ -558,6 +558,7 @@ docgen build thesis.md --var date=2026年12月 --var version=1.1
 ```
 
 - 取值为字符串；值里允许出现 `=`；
+- 变量也能嵌在样式行里：`[日期：[[var:date]]]{.cover_line}`（不是直接输出标记文本）；
 - 未定义变量报 `E5001`（不会静默变空），`check` 同样校验；
 - 变量在 include 展开之后、盲审过滤之前替换；
 - 默认只来自 config，`--var` 显式覆盖，构建结果可复现。

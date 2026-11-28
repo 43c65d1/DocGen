@@ -24,7 +24,7 @@ IR（中间表示）是 DocGen 的**稳定接口**：解析器只产出 IR，渲
 | `Image` | `src: str`, `alt: str = ""` | 行内 `[[img:path]]` 或 `![alt](src)` |
 | `Break` | — | 硬换行（行尾两空格或 `\`），或段落内的 `[[pagebreak]]` |
 | `Ref` | `target: str` | `[[ref:目标]]` 交叉引用 → Word 的 `REF` 域 |
-| `Footnote` | `text: str` | `[[fn:文字]]` 行内脚注 → 引用 run + `word/footnotes.xml` 条目 |
+| `Footnote` | `content: list[InlineNode]` | `[[fn:...]]` 行内脚注 → 引用 run + `word/footnotes.xml` 条目（内容按行内节点渲染） |
 
 ## 块级节点
 

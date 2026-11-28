@@ -525,7 +525,7 @@ $$ x^2 $$
 | `\begin{equation #eq:1 number=1}` | 无框三列表格：左空 / 公式居中 / 右编号；默认只给手动编号，`[math] numbering` 可自动编号 | `number` / `[math] numbering` |
 | `[[ref:fig:1]]` | `REF` 域，显示目标编号 | 无 |
 | `[[toc]]` | `TOC` 域（Word 打开时填充）；级别由 `[toc] levels` 控制 | `[toc] levels` |
-| `[[fn:文字]]` | 脚注，编号由 Word 自动生成；`FootnoteText` 单倍行距 | `[styles.footnote] line_spacing`（倍数） |
+| `[[fn:文字]]` | 脚注，编号由 Word 自动生成；内容支持行内样式 / 代码 / 公式，超链接 / 图片 / 嵌套脚注不支持 | `[styles.footnote] line_spacing`（倍数） |
 | `[[en:文字]]` | **尾注**（文末/节末），编号由 Word 自动生成；`EndnoteText` 单倍行距 | `[styles.endnote] line_spacing`（倍数） |
 
 - **目录级别**：`[toc] levels = 3`（或 `"2-4"`）控制 TOC 域只收录到第几级标题，
@@ -538,6 +538,8 @@ $$ x^2 $$
   `heading_numbering = "decimal"` 会自动改为构建期烘焙（正文与目录编号一致）。
 - 域缓存值**已烘焙**：`SEQ` / `REF` 写的是真实编号，WPS/预览也能看到正确编号；
   `PAGE` / `TOC` 仍需查看器更新（分页相关）。
+- **脚注内容**：`[[fn:见 **粗体** 与 `代码`]]` 会按行内规则渲染；`^2^` 上标、`[[ref:...]]`、行内公式都可用。
+  超链接 / 图片 / 嵌套脚注会报 `E5001`（脚注部件没有对应关系项）。
 - **尾注**：`[[en:文字]]` 与脚注同一套机制（引用 run + `word/endnotes.xml` 部件），
   位置由 Word 的尾注设置决定（默认文末）；脚注与尾注各自独立编号。
 - 题注编号按类型独立计数（图 1、图 2、表 1…）。

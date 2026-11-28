@@ -41,6 +41,7 @@ DFM = DocGen Flavored Markdown。当前实现的是手册 §5.1 定义的子集�
 | `[[diag:右上;左下]]` | `DiagonalHeader(upper="右上", lower="左下")`（表格单元格里的斜线表头；用 `;` 分隔） |
 | `[[aux]]` | `AuxLine()`（表格**该行上方**加一条辅助横线，用于合计/小计行；标记不渲染文字） |
 | `[[cite:key1,key2]]` | `Cite(keys=("key1", "key2"))`（文献引用；文献库用 `--refs` 或 `[bibliography] file`） |
+| `[[fn:文字]]` | `Footnote(content=[...])`（脚注；内容按行内规则解析，支持样式/代码/公式） |
 | `[[en:文字]]` | `Endnote(text=...)`（尾注；条目落在文末/节末） |
 | `[[merge:2]]` / `[[merge:2,3]]` | `TableCell(colspan=2[, rowspan=3])`（仅表格单元格内；合并标记本身不渲染） |
 | `$x^2$` | `Math(latex="x^2", display=False)` |

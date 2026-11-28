@@ -241,7 +241,7 @@ $$
 
 **W4 已实现**：表格（三线表/网格/无框、重复表头、固定列宽、GFM 列对齐、合并）、
 图片尺寸与对齐（`[[img:path width=2cm align=center]]` + `[image]` 默认值）、
-脚注（`[[fn:文字]]` → 注入 `word/footnotes.xml`，正文 `w:footnoteReference` +
+脚注（`[[fn:...]]` → 注入 `word/footnotes.xml`，内容按行内节点渲染，正文 `w:footnoteReference` +
 页脚 `w:footnoteRef`，**编号由 Word 自动生成**）。
 
 **W5 已实现**：分节（`[[sections]]` → 纸张/页边距/分节符）、页码体系

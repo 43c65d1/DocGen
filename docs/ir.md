@@ -48,7 +48,7 @@ IR（中间表示）是 DocGen 的**稳定接口**：解析器只产出 IR，渲
 
 | 字段 | 说明 |
 |---|---|
-| `blocks: list[BlockNode]` | 单元格内容（段落/列表/公式/图片），禁止嵌套表格 |
+| `blocks: list[BlockNode]` | 单元格内容（段落/列表/公式/图片/嵌套表格） |
 | `colspan` / `rowspan` | 合并跨度 |
 | `is_merge_continuation` | 该格是被合并占用的位置 |
 | `diag` / `diag_parts` | 斜线表头（对角线）信息 |

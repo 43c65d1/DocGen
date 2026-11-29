@@ -43,6 +43,7 @@ __all__ = [
     "citation_text",
     "collect_citations",
     "format_reference",
+    "format_reference_author_year",
     "has_bibliography_marker",
     "load_references",
     "plan_bibliography",
@@ -76,6 +77,10 @@ class BibliographyPlan:
     title: str
     numbers: dict[str, int] = field(default_factory=dict)
     entries: tuple[str, ...] = ()
+    #: 正文引用用的「作者, 年份」标签（著者-出版年制）
+    labels: dict[str, str] = field(default_factory=dict)
+    #: 引用风格：numeric / author-year
+    citation_style: str = "numeric"
     #: 条目是否带 ``[n]`` 前缀（顺序编码制默认带）
     entry_number: bool = True
     #: 正文 ``[[cite:]]`` 上标
@@ -95,6 +100,7 @@ class BibliographySettings:
     author_truncate: int = 0
     et_al: str = ""
     western_initials: bool = False
+    citation_style: str = "numeric"
 
 
 def _bool_setting(settings: dict[str, Any], key: str, default: bool) -> bool:
@@ -124,6 +130,17 @@ def _int_setting(settings: dict[str, Any], key: str, default: int) -> int:
     return number
 
 
+def _citation_style(settings: dict[str, Any]) -> str:
+    raw = str(settings.get("citation_style", "numeric") or "numeric").strip().lower()
+    if raw in ("author-year", "author_year", "apa"):
+        return "author-year"
+    if raw == "numeric":
+        return "numeric"
+    raise DocGenError(
+        E_CONFIG, f"[bibliography] citation_style 不支持: {raw!r}（numeric / author-year）"
+    )
+
+
 def bibliography_settings(config: Config) -> BibliographySettings:
     """解析 ``[bibliography]``：条目编号 / 引用上标 / 悬挂缩进 / 作者截断。"""
     raw = config.namespace("bibliography")
@@ -135,6 +152,7 @@ def bibliography_settings(config: Config) -> BibliographySettings:
         author_truncate=_int_setting(raw, "author_truncate", 0),
         et_al=str(raw.get("et_al", "") or ""),
         western_initials=_bool_setting(raw, "western_initials", False),
+        citation_style=_citation_style(raw),
     )
 
 
@@ -281,22 +299,39 @@ def plan_bibliography(
             numbers[key] = len(numbers) + 1
 
     settings = bibliography_settings(config)
+    labels = {key: _author_year_label(references[key]) for key in numbers}
+    if settings.citation_style == "author-year":
+        ordered = sorted(numbers, key=lambda key: (labels[key].casefold(), key))
+    else:
+        ordered = list(numbers)
+    numbered = settings.entry_number and settings.citation_style == "numeric"
     entries: list[str] = []
-    for key, number in numbers.items():
-        body = format_reference(
-            references[key],
-            number,
-            truncate=settings.author_truncate,
-            et_al=settings.et_al,
-            western_initials=settings.western_initials,
-        )
-        entries.append(f"[{number}] {body}" if settings.entry_number else body)
+    for key in ordered:
+        number = numbers[key]
+        if settings.citation_style == "author-year":
+            body = format_reference_author_year(
+                references[key],
+                truncate=settings.author_truncate,
+                et_al=settings.et_al,
+                western_initials=settings.western_initials,
+            )
+        else:
+            body = format_reference(
+                references[key],
+                number,
+                truncate=settings.author_truncate,
+                et_al=settings.et_al,
+                western_initials=settings.western_initials,
+            )
+        entries.append(f"[{number}] {body}" if numbered else body)
     return BibliographyPlan(
         title=settings.title,
         numbers=numbers,
         entries=tuple(entries),
-        entry_number=settings.entry_number,
-        citation_superscript=settings.citation_superscript,
+        labels=labels,
+        citation_style=settings.citation_style,
+        entry_number=numbered,
+        citation_superscript=settings.citation_superscript and settings.citation_style == "numeric",
         hanging_chars=settings.hanging_chars,
     )
 
@@ -380,8 +415,94 @@ def validate_bibliography(
 # --------------------------------------------------------------------------
 # 引用文本
 # --------------------------------------------------------------------------
-def citation_text(keys: tuple[str, ...], numbers: dict[str, int]) -> str:
-    """``('a','b','c')`` → ``[1,2,3]``；连续 3 个及以上压成 ``[1-3]``。"""
+def _author_year_label(entry: dict[str, Any]) -> str:
+    """条目 → 正文引用标签：``张三 & 李四, 2024`` / ``张三等, 2024``。"""
+    raw = entry.get("author")
+    names = (
+        [part for part in (_text(item) for item in raw) if part]
+        if isinstance(raw, (list, tuple))
+        else [_text(raw)]
+    )
+    names = [name for name in names if name]
+    if not names:
+        author = "佚名"
+    else:
+        first = _surname(names[0])
+        if len(names) == 1:
+            author = first
+        elif len(names) == 2:
+            author = f"{first} & {_surname(names[1])}"
+        else:
+            author = f"{first}等" if _CJK_RE.search(first) else f"{first} et al."
+    year = _text(entry.get("year")) or _text(entry.get("date"))[:4] or "n.d."
+    return f"{author}, {year}"
+
+
+def _surname(name: str) -> str:
+    text = _text(name)
+    if _CJK_RE.search(text):
+        return text
+    if "," in text:
+        return text.split(",", 1)[0].strip()
+    tokens = text.split()
+    return tokens[-1] if tokens else text
+
+
+def format_reference_author_year(
+    entry: dict[str, Any],
+    *,
+    truncate: int = 0,
+    et_al: str = "",
+    western_initials: bool = False,
+) -> str:
+    """著者-出版年制条目（APA 子集）：作者. (年). 标题. 出处/出版项."""
+    kind = _text(entry.get("type")).lower() or "misc"
+    authors = _authors(
+        entry.get("author"), truncate=truncate, et_al=et_al, western_initials=western_initials
+    )
+    title = _text(entry.get("title"))
+    year = _text(entry.get("year")) or _text(entry.get("date"))[:4]
+    journal = _text(entry.get("journal"))
+    volume = _text(entry.get("volume"))
+    issue = _text(entry.get("issue"))
+    pages = _text(entry.get("pages"))
+    publisher = _text(entry.get("publisher"))
+    school = _text(entry.get("school"))
+    conference = _text(entry.get("conference")) or _text(entry.get("booktitle"))
+    url = _text(entry.get("url"))
+
+    head = f"{authors}. ({year}). {title}." if authors else f"({year}). {title}."
+    if kind in ("article", "journal"):
+        volume_part = volume + (f"({issue})" if issue else "")
+        tail = ", ".join(part for part in (journal, volume_part, pages) if part)
+        return f"{head} {tail}." if tail else head
+    if kind in ("book", "monograph"):
+        return f"{head} {publisher}." if publisher else head
+    if kind in ("conference", "proceedings"):
+        tail = ", ".join(part for part in (conference, publisher) if part)
+        return f"{head} {tail}." if tail else head
+    if kind in ("thesis", "dissertation"):
+        return f"{head} {school}." if school else head
+    if kind in ("online", "electronic"):
+        return f"{head} {url}".rstrip() if url else head
+    return f"{head} {publisher}.".strip() if publisher else head
+
+
+def citation_text(
+    keys: tuple[str, ...],
+    numbers: dict[str, int],
+    *,
+    labels: dict[str, str] | None = None,
+    style: str = "numeric",
+) -> str:
+    """``('a','b','c')`` → ``[1,2,3]``（顺序制）或 ``(张三, 2024; 李四, 2023)``。"""
+    if style == "author-year":
+        values: list[str] = []
+        for key in keys:
+            label = (labels or {}).get(key, "")
+            if label and label not in values:
+                values.append(label)
+        return "(" + "; ".join(values) + ")" if values else ""
     nums = sorted({numbers[key] for key in keys if key in numbers})
     if not nums:
         return ""

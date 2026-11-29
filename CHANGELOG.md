@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+### 新增（著者-出版年制）
+
+- `[bibliography] citation_style = "author-year"`：正文 `(张三, 2024)` / `(张三等, 2024)`，
+  文献表去编号、按作者+年份排序，条目使用 APA 子集（作者. (年). 标题. 出处.）；
+- 顺序编码制行为不变；`citation_style` 非法值报 `E5001`；
+- `tests/render/test_bibliography.py` 增加 4 项。
 ### 新增（docgen init 脚手架）
 
 - `docgen init [DIR] --preset minimal|thesis` 生成 config.toml + content.md；

@@ -87,6 +87,56 @@ def test_parse_cite_and_bibliography() -> None:
 # --------------------------------------------------------------------------
 # 编号文本
 # --------------------------------------------------------------------------
+def test_author_year_citation_text() -> None:
+    labels = {"a": "张三, 2024", "b": "李四, 2023"}
+    assert citation_text(("a",), {}, labels=labels, style="author-year") == "(张三, 2024)"
+    assert (
+        citation_text(("b", "a"), {}, labels=labels, style="author-year")
+        == "(李四, 2023; 张三, 2024)"
+    )
+    assert citation_text(("a", "a"), {}, labels=labels, style="author-year") == "(张三, 2024)"
+
+
+def test_plan_author_year_sorts_and_omits_numbers(tmp_path: Path) -> None:
+    blocks = parse_dfm("引用[[cite:wang2023,zhang2024]]。\n")
+    plan = plan_bibliography(
+        blocks,
+        _config(tmp_path, '\n[bibliography]\ncitation_style = "author-year"\n'),
+        refs=_refs(tmp_path),
+    )
+    assert plan is not None
+    assert plan.citation_style == "author-year"
+    assert plan.entry_number is False
+    assert plan.labels["zhang2024"] == "张三 & 李四, 2024"
+    assert plan.labels["wang2023"] == "王五, 2023"
+    assert not any(entry.startswith("[") for entry in plan.entries)
+    assert plan.entries[0] == (
+        "张三, 李四. (2024). 中文排版中的行首禁则研究. 排版学报, 12(3), 45-52."
+    )
+    assert plan.entries[1] == "王五. (2023). 现代文档工程. 科学出版社."
+
+
+def test_author_year_render(tmp_path: Path) -> None:
+    config = _config(tmp_path, '\n[bibliography]\ncitation_style = "author-year"\n')
+    data = render_docx_bytes(
+        parse_dfm("引用[[cite:wang2023]]。\n\n[[bibliography]]\n"),
+        config,
+        refs=_refs(tmp_path),
+    )
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        document = archive.read("word/document.xml").decode("utf-8")
+    assert "王五, 2023" in document
+    assert "张三" not in document
+    assert "[1]" not in document
+
+
+def test_invalid_citation_style(tmp_path: Path) -> None:
+    config = _config(tmp_path, '\n[bibliography]\ncitation_style = "mla"\n')
+    with pytest.raises(DocGenError) as caught:
+        bibliography_settings(config)
+    assert caught.value.code == "E5001"
+
+
 def test_citation_text_basic_and_ranges() -> None:
     numbers = {"a": 1, "b": 2, "c": 3, "d": 4, "e": 5}
     assert citation_text(("a",), numbers) == "[1]"

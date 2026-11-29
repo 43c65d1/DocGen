@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 新增（视觉回归）
+
+- `tests/visual/`：构建示例 → Word 导出 PDF → pdftoppm 首页 PNG → ImageMagick 对比基线；
+- 仅在 Windows（Word + pdftoppm + ImageMagick）运行，WSL/CI 自动 skip；
+- 基线 `tests/visual/baseline/page-1.png`；`DOCGEN_UPDATE_VISUAL=1` 可更新。
 ### 新增（多行公式 aligned）
 
 - `$$...$$` 里的 `aligned` / `align` / `gathered` 自动转成 `array` 矩阵，`&` 不再作为公式字符输出；

@@ -1,0 +1,9 @@
+config_version = "0.1"
+
+[document]
+font.name = "宋体"
+font.size = "小四"
+line_spacing = "20pt"
+
+[table]
+style = "grid"

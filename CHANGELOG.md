@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+### 新增（docgen init 脚手架）
+
+- `docgen init [DIR] --preset minimal|thesis` 生成 config.toml + content.md；
+- 默认拒绝覆盖已有文件（`--force` 覆盖），生成物可直接 check/build；
+- thesis 预设含封面、摘要、目录、绪论、`[vars] date`、`[blind] names`；
+- `tests/cli/test_init.py` 覆盖 4 项。
 ### 新增（脚注富文本）
 
 - `[[fn:...]]` 内容按行内规则解析：粗体/斜体/代码/上下标/公式/`[[ref:]]` 均可；

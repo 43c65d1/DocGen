@@ -34,6 +34,7 @@ from .diagnostics import with_diagnostics
 from .encoding import decode_text
 from .errors import E_CONFIG, E_PDF, DocGenError
 from .include import expand_includes
+from .init import PRESETS, init_project
 from .ir import BlockNode
 from .ir import Table as TableBlock
 from .normalize import normalize_text
@@ -253,6 +254,17 @@ def _resolve_format(fmt: str | None) -> str:
     return "docx"
 
 
+def _init(directory: Path, preset: str, force: bool = False) -> int:
+    """生成预设脚手架；已有文件默认拒绝覆盖。"""
+    written = init_project(directory, preset, force=force)
+    for path in written:
+        _OUTPUT.results(f"已生成 {path}")
+    _OUTPUT.results(
+        f"下一步: docgen build {directory / 'content.md'} -c {directory / 'config.toml'} -o output.docx"
+    )
+    return EXIT_OK
+
+
 def _dump_styles(config_path: Path, raw: bool = False) -> None:
     config = load_config(config_path)
     table = config.raw if raw else build_style_tree(config)
@@ -423,6 +435,7 @@ def _build_parser() -> argparse.ArgumentParser:
             "示例：\n"
             "  docgen check  examples/minimal/content.md -c examples/minimal/config.toml --strict\n"
             "  docgen build  examples/minimal/content.md -c examples/minimal/config.toml -o out.docx\n"
+            "  docgen init thesis --preset thesis\n"
             "  docgen dump-styles -c examples/minimal/config.toml\n"
             "  docgen bug-report -c examples/minimal/config.toml\n"
             "\n"
@@ -446,6 +459,22 @@ def _build_parser() -> argparse.ArgumentParser:
         "--logfile", type=Path, default=None, help="覆盖 [output] logfile（只影响文件）"
     )
     sub = parser.add_subparsers(dest="cmd", required=True, title="子命令")
+
+    init = sub.add_parser("init", help="生成 config + 示例内容")
+    init.add_argument(
+        "directory",
+        nargs="?",
+        type=Path,
+        default=Path("."),
+        help="目标目录（默认当前目录）",
+    )
+    init.add_argument(
+        "--preset",
+        choices=tuple(PRESETS),
+        default="minimal",
+        help=f"预设: {', '.join(sorted(PRESETS))}（默认 minimal）",
+    )
+    init.add_argument("--force", action="store_true", help="覆盖已存在的 config.toml / content.md")
 
     dump_ir = sub.add_parser(
         "dump-ir", help="解析 DFM 并输出 IR", description="解析 DFM 并输出 IR（JSON）"
@@ -590,7 +619,9 @@ def main(argv: list[str] | None = None) -> int:
                 input_path=_input_path(args),
                 version=version_string(),
             )
-        if args.cmd == "dump-ir":
+        if args.cmd == "init":
+            exit_code = _init(args.directory, args.preset, args.force)
+        elif args.cmd == "dump-ir":
             _dump_ir(args.input)
         elif args.cmd == "build":
             exit_code = _build(

@@ -101,6 +101,7 @@
 | B17 | **文献引用只做两种制式的常见子集** | 顺序编码制（GB/T 7714，数字）与著者-出版年制（`citation_style = "author-year"`，APA 子集：正文 `(作者, 年)`、条目按作者+年排序）。**不做** BibTeX 完整语法、CSL 全风格引擎、Word 原生 `CITATION`/`BIBLIOGRAPHY` 域；作者缩写/有效位数等细节由作者保证 |
 | B18 | **输入编码只兜底 UTF-8 / GB18030** | DFM / config / 文献库按「UTF-8（含 BOM）→ GB18030」解码（best effort，兼容 GBK/GB2312）。其它编码（Big5、Shift-JIS、无 BOM 的 UTF-16 等）会报 `E5001` 并提示另存为 UTF-8；产物 `.docx` 始终 UTF-8 |
 | B19 | **目录条目样式（TOC 1..9）不可由 config 预置** | Word 更新目录时会把内置 `TOC 1..9` 样式重置为默认值（实测：预置的字体/段距更新后丢失）。目录**级别**可用 `[toc] levels` 控制；条目样式需在 Word 里更新目录后手动调整 |
+| B20 | **多行公式是近似对齐** | `aligned` / `align` / `gathered` 会转成 `array` 矩阵（`m:m`），避免 `&` 进入公式文本；列边界对齐，但不是 TeX 的等号严格对齐 |
 
 ---
 

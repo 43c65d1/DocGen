@@ -13,6 +13,14 @@
 - `content.md` —— 正文（DFM 子集，类似 Markdown）
 - `config.toml` —— 样式表（字体、字号、颜色、标题编号、表格样式……）
 
+最省事是先生成脚手架：
+
+```bash
+docgen init demo              # 生成 demo/config.toml + demo/content.md
+cd demo && docgen build content.md -c config.toml -o out.docx
+docgen init thesis --preset thesis   # 论文骨架：封面 + 摘要 + 目录 + 绪论
+```
+
 然后：
 
 ```bash

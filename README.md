@@ -55,6 +55,10 @@ uv sync --extra dev
 ## 使用
 
 ```bash
+# 新建项目脚手架（生成 config.toml + content.md）
+docgen init demo
+docgen init thesis --preset thesis
+
 # 解析 DFM 并打印 IR（带源行号）
 docgen dump-ir tests/fixtures/minimal.md
 

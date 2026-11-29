@@ -215,7 +215,8 @@ ruff check . && ruff format --check . && mypy src tests && pytest
 
 完整清单见 [LIMITATIONS.md](LIMITATIONS.md)（含"看着像 bug 其实不是"的清单）。
 明确**不做**的：多列排版、文本框、艺术字、修订/批注、PDF 直接输出。
-明确**还没做**的：`docgen format`、视觉回归测试、公式的图片降级（matplotlib）。
+明确**还没做**的：`docgen format`、公式的图片降级（matplotlib）。
+视觉回归已在 Windows 本地提供（Word + pdftoppm + ImageMagick，WSL/CI 自动 skip）。
 
 进度与已实现范围以 `docs/word.md` 的"已实现 / 仍未实现"与 [CHANGELOG.md](CHANGELOG.md) 为准。
 
@@ -223,11 +224,9 @@ ruff check . && ruff format --check . && mypy src tests && pytest
 
 按价值排序的建议：
 
-1. **视觉回归**：现在视觉问题只能靠人工看。接 LibreOffice headless 渲染对比，
-   能把 §7 里那类"静默忽略"的问题自动挡住。
-2. **公式图片降级**：没装 Word 的环境里公式不显示，可考虑 matplotlib 兜底。
-3. **公式编号与章节联动**：目前公式编号是全局连续，没有按章分段。
-4. **表格合并的边界**：`TableCell` 的 `colspan/rowspan` 已有，但缺少复杂合并的测试覆盖。
+1. **公式图片降级**：没装 Word 的环境里公式不显示，可考虑 matplotlib 兜底。
+2. **公式编号与章节联动**：目前公式编号是全局连续，没有按章分段。
+3. **表格合并的边界**：`TableCell` 的 `colspan/rowspan` 已有，但缺少复杂合并的测试覆盖。
 
 ## 10. 交接清单（接手时逐条确认）
 

@@ -256,8 +256,8 @@ $$
 `scripts/setup.sh`（自动选可用软件源）与 `scripts/package.sh`（打源码测试版）、
 三份面向使用者的文档（QUICKSTART / LIMITATIONS / FEEDBACK）。
 
-**仍未实现**：`docgen format`、视觉回归（LibreOffice headless 对比）、
-公式图片降级（matplotlib）。
+**仍未实现**：`docgen format`、公式图片降级（matplotlib）。
+视觉回归：Windows 本地 Word→PDF→PNG 对比基线（`tests/visual/`），WSL/CI 自动 skip。
 
 **已实现**：`docgen init --preset minimal|thesis` 脚手架；内容 include（CLI 多输入 +
 `[[include:]]`，`tablegrid` 单元格内也支持）。

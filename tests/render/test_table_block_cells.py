@@ -87,6 +87,14 @@ def test_header_can_be_disabled(tmp_path: Path) -> None:
     document = _document(tmp_path, markdown)
     assert "<w:tblHeader/>" not in document
 
+    markdown = "\\begin{tablegrid}\n\\row noheader\n\\cell a\n\\cell b\n\\end{tablegrid}\n"
+    blocks = parse_dfm(markdown)
+    table = blocks[0]
+    assert isinstance(table, Table)
+    assert table.header is False
+    document = _document(tmp_path, markdown)
+    assert "<w:tblHeader/>" not in document
+
 
 def test_header_only_allowed_on_first_row(tmp_path: Path) -> None:
     markdown = "\\begin{tablegrid}\n\\row\n\\cell a\n\\row header\n\\cell b\n\\end{tablegrid}\n"
@@ -102,15 +110,27 @@ def test_stray_content_reports_syntax_error() -> None:
     assert error.value.code == "E4001"
 
 
-def test_nested_tablegrid_reports_syntax_error() -> None:
-    markdown = (
-        "\\begin{tablegrid}\n\\row\n\\cell\n"
-        "\\begin{tablegrid}\n\\row\n\\cell x\n\\end{tablegrid}\n"
-        "\\end{tablegrid}\n"
-    )
-    with pytest.raises(DocGenError) as error:
-        parse_dfm(markdown)
-    assert error.value.code == "E4001"
+NESTED = (
+    "\\begin{tablegrid}\n\\row\n\\cell 外层\n\\cell\n"
+    "\\begin{tablegrid}\n\\row\n\\cell 内层\n\\cell 值\n\\end{tablegrid}\n"
+    "\\end{tablegrid}\n"
+)
+
+
+def test_nested_tablegrid_parses() -> None:
+    table = parse_dfm(NESTED)[0]
+    assert isinstance(table, Table)
+    inner = table.cells[0][1].blocks[0]
+    assert isinstance(inner, Table)
+
+
+def test_nested_table_renders_inside_cell(tmp_path: Path) -> None:
+    document = _document(tmp_path, NESTED)
+    assert document.count("<w:tbl>") == 2
+    outer = re.search(r"<w:tbl>.*</w:tbl>", document, re.DOTALL)
+    assert outer is not None
+    assert "<w:tbl>" in outer.group(0).replace("<w:tbl>", "", 1)
+    assert "内层" in document
 
 
 def test_gfm_table_still_plain(tmp_path: Path) -> None:

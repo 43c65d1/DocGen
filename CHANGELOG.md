@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 新增（嵌套表格）
+
+- `tablegrid` 单元格内可再放 `tablegrid`，渲染为 Word 嵌套表格并按单元格宽度缩放；
+- 原「表格不能嵌套表格」的解析限制移除；`tests/render/test_table_block_cells.py` 覆盖解析与渲染；
+- 说明：嵌套层级建议不超过 2 层，复杂表格仍在 Word 里手工核对。
 ### 新增（视觉回归）
 
 - `tests/visual/`：构建示例 → Word 导出 PDF → pdftoppm 首页 PNG → ImageMagick 对比基线；

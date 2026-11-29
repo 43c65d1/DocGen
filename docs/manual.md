@@ -403,7 +403,7 @@ row_lines = true          # 或 row_lines = "dashed"
 - 标记作用于整张表，普通 GFM 表与合并单元格表都支持。
 
 **单元格里的块级内容**（列表 / 公式块 / 图片 / 代码）：GFM 表格的单元格只能有行内内容，
-需要块级内容时用结构化表格环境 `\begin{tablegrid}`（单元格内容按 DFM 解析）：
+需要块级内容时用结构化表格环境 `\begin{tablegrid}`（短名 `\begin{tgrid}`；单元格内容按 DFM 解析）：
 
 ```markdown
 \begin{tablegrid}
@@ -425,7 +425,7 @@ $$ x^2 $$
 - 单元格属性：`colspan=2` / `rowspan=2` 合并、`align=center`（在表头行里读，决定整列对齐）；
 - 行首要写字面量 `\cell` / `\row` 时写成 `\\cell` / `\\row` 转义；
 - 表题仍用 `\begin{table #tab:1}` 写在表格上方；
-- `tablegrid` 单元格里可再放 `tablegrid`（嵌套表格按单元格宽度缩放）；
+- `tablegrid` / `tgrid` 单元格里可再放 `tablegrid` / `tgrid`（嵌套表格按单元格宽度缩放）；
   出现 `\row` / `\cell` 之外的块报 `E4001`。
 
 **边界**：GFM 单元格只有行内内容（块级列表/公式块/图片不能进单元格）；

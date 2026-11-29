@@ -28,6 +28,7 @@ __all__ = [
     "find_xsl",
     "latex_to_omml",
     "math_settings",
+    "prepare_latex",
 ]
 
 #: 常见的 MML2OMML.XSL 位置（Windows 版 Office 随装；Linux/CI 通常没有）
@@ -135,6 +136,35 @@ def latex_to_omml(
     return MathResult(omml=omml, engine="xsl", latex=latex)
 
 
+#: 常见多行环境 -> array 列格式；latex2mathml 对 aligned 会输出字面 &
+_MULTILINE_ENVIRONMENTS: dict[str, str] = {
+    "aligned": "rl",
+    "aligned*": "rl",
+    "align": "rl",
+    "align*": "rl",
+    "gathered": "c",
+    "gather": "c",
+    "gather*": "c",
+}
+
+
+def prepare_latex(latex: str) -> str:
+    """把 aligned / align / gathered 转成 array，让多行公式按列排版。
+
+    latex2mathml 不认 aligned（会把 & 输出成 <mi>&</mi>）；转成 array{rl}
+    后至少能生成两列矩阵，& 不再进入公式文本。这是近似对齐：列边界对齐，
+    不是 TeX 的等号严格对齐。
+    """
+    text = latex
+    for env, columns in _MULTILINE_ENVIRONMENTS.items():
+        start = "\\begin{" + env + "}"
+        end = "\\end{" + env + "}"
+        if start in text:
+            text = text.replace(start, "\\begin{array}{" + columns + "}")
+            text = text.replace(end, "\\end{array}")
+    return text
+
+
 def _transform(latex: str, xsl_path: Path) -> str:
     """LaTeX -> MathML -> OMML（XSL 编译结果按路径缓存）。"""
     from latex2mathml.converter import convert
@@ -146,7 +176,7 @@ def _transform(latex: str, xsl_path: Path) -> str:
         transform = etree.XSLT(etree.parse(key))
         _xsl_cache[key] = transform
 
-    mathml = convert(latex)
+    mathml = convert(prepare_latex(latex))
     if not mathml:
         # latex2mathml 对非法输入会返回空串而不是抛异常，这里统一成异常
         raise ValueError(f"latex2mathml 无法转换: {latex!r}")

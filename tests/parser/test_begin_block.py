@@ -10,6 +10,7 @@ import pytest
 
 from docgen import errors
 from docgen.ir import CodeBlock, NamedBlock, Paragraph, Text
+from docgen.parser.begin_block import extract_begin_blocks
 from docgen.parser.dfm import parse_dfm
 
 
@@ -122,6 +123,13 @@ def test_mid_paragraph_begin_is_syntax_error() -> None:
         parse_dfm("\\begin{outer}\n前一行\n\\begin{inner}\n\\end{inner}\n\\end{outer}\n")
     assert caught.value.code == errors.E_SYNTAX
     assert "独占一行" in caught.value.message
+
+
+def test_math_environment_is_not_a_named_block() -> None:
+    text = "$$\n\\begin{aligned}\na &= b \\\\\nc &= d\n\\end{aligned}\n$$\n"
+    stripped, blocks = extract_begin_blocks(text)
+    assert blocks == []
+    assert "aligned" in stripped
 
 
 def test_line_numbers_after_begin_block_are_preserved() -> None:

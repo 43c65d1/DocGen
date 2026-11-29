@@ -19,6 +19,7 @@ from docgen.render.math import (
     find_xsl,
     latex_to_omml,
     math_settings,
+    prepare_latex,
 )
 
 HAS_XSL = find_xsl() is not None
@@ -184,3 +185,36 @@ def test_bad_latex_with_error_mode_raises() -> None:
     with pytest.raises(errors.DocGenError) as caught:
         latex_to_omml(r"\frac{1}{", on_fail="error")
     assert caught.value.code == errors.E_MATH_CONVERSION
+
+
+def test_prepare_latex_rewrites_aligned() -> None:
+    tex = r"\begin{aligned} a &= b \\ c &= d \end{aligned}"
+    out = prepare_latex(tex)
+    assert r"\begin{array}{rl}" in out
+    assert r"\end{array}" in out
+    assert "aligned" not in out
+    assert "&" in out
+
+
+def test_prepare_latex_rewrites_gathered() -> None:
+    tex = r"\begin{gathered} x = 1 \\ y = 2 \end{gathered}"
+    out = prepare_latex(tex)
+    assert r"\begin{array}{c}" in out
+    assert "gathered" not in out
+
+
+def test_aligned_mathml_has_no_literal_ampersand() -> None:
+    from latex2mathml.converter import convert
+
+    mathml = convert(prepare_latex(r"\begin{aligned} a &= b \\ c &= d \end{aligned}"))
+    assert "<mtable>" in mathml
+    assert "&amp;" not in mathml
+
+
+@requires_xsl
+def test_aligned_omml_is_matrix() -> None:
+    result = latex_to_omml(r"\begin{aligned} a &= b \\ c &= d \end{aligned}", engine="xsl")
+    assert result.ok
+    assert result.omml is not None
+    assert "<m:m" in result.omml
+    assert "&amp;" not in result.omml

@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 新增（tablegrid 短名）
+
+- `\begin{tgrid}` 是 `\begin{tablegrid}` 的短名，两种写法等价且可嵌套；
+- 原有 `tablegrid` 保持兼容；`tests/render/test_table_block_cells.py` 覆盖短名。
 ### 新增（嵌套表格）
 
 - `tablegrid` 单元格内可再放 `tablegrid`，渲染为 Word 嵌套表格并按单元格宽度缩放；

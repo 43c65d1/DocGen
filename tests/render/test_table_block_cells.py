@@ -133,6 +133,14 @@ def test_nested_table_renders_inside_cell(tmp_path: Path) -> None:
     assert "内层" in document
 
 
+def test_tgrid_alias(tmp_path: Path) -> None:
+    markdown = "\\begin{tgrid}\n\\row\n\\cell A\n\\cell B\n\\end{tgrid}\n"
+    table = parse_dfm(markdown)[0]
+    assert isinstance(table, Table)
+    assert table.rows[0] == ["A", "B"]
+    assert "A" in _document(tmp_path, markdown)
+
+
 def test_gfm_table_still_plain(tmp_path: Path) -> None:
     document = _document(tmp_path, "| A | B |\n|---|---|\n| 1 | 2 |\n")
     assert "A" in document and "B" in document

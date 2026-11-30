@@ -89,7 +89,7 @@
 | B4 | **无 `docgen format`** | 不提供源码格式化 |
 | B5 | **视觉回归仅 Windows 本地** | `tests/visual/` 用 Word→PDF→PNG 对比基线，需要 Word + pdftoppm + ImageMagick；WSL/CI 自动 skip，视觉验收仍以 Word 人工看为准 |
 | B6 | **脚注不支持链接/图片/嵌套** | `[[fn:...]]` 支持行内样式、代码、公式、`[[ref:]]`；超链接/图片/嵌套脚注/尾注报 `E5001` |
-| B7 | **GFM 表格单元格只能行内** | 普通 Markdown 表格单元格只支持行内内容；需要块级内容（段落/标题/列表/公式/代码/图片）时用 `tablegrid`。`tablegrid` 内禁止嵌套表格。 |
+| B7 | **GFM 表格单元格只能行内** | 普通 Markdown 表格单元格只支持行内内容；需要块级内容（段落/标题/列表/公式/代码/图片/嵌套表格）时用 `tablegrid`，嵌套表格按单元格宽度缩放。 |
 | B8 | **上标/下标字号靠 Word** | `w:vertAlign` 自带缩放；`[styles.sup]` 的字号只在显式 `[文字]{.sup}` 写法上完全可控 |
 | B9 | **图片只读本地文件** | 支持 png/jpg/jpeg/gif/svg/webp/bmp；不支持远程 URL 下载 |
 | B10 | **无多列排版、无文本框、无艺术字** | 明确不做 |

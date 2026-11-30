@@ -155,6 +155,7 @@ logfile = ""
 | `numbering.format` | 无 | `decimal` / `upperRoman` |
 | `numbering.start` | 无 | `1` |
 | `header.text` / `footer.text` | 无 | `"第 PAGE 页"` |
+| `[aliases]` | 无 | 块名别名，如 `tg = "tablegrid"`、`box = "cover"` |
 | `header.odd.text` / `header.even.text` / `header.first.text` | 无 | 奇偶页/首页不同页眉 |
 | `header.line` | 无 | `"double"`（粗上细下）/ `single` / `dotted` / `none` |
 | `header.line_size` / `line_color` | `1pt` / `000000` | 线宽 / 线色 |

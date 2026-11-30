@@ -910,6 +910,18 @@ docgen init thesis --preset thesis  # 论文骨架：封面 + 摘要 + 目录 + 
 - 预置内容可直接 `docgen check` / `docgen build`；
 - 论文预设含 `[vars] date`、`[blind] names`、封面样式，可继续改。
 
+**块名别名**
+
+```toml
+[aliases]
+box = "cover"
+grid2 = "tablegrid"
+```
+
+- `\begin{box}` / `\end{box}` 等同 `cover`，适合项目自定义短名；
+- 只映射块名，不影响行内样式；include 文件也继承；
+- 别名与内置名冲突时以别名映射为准，建议避免覆盖内置名。
+
 **多文件合并（按参数顺序拼成一篇）**
 
 ```bash

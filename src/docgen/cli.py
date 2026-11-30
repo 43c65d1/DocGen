@@ -28,6 +28,7 @@ import platform
 import sys
 from pathlib import Path
 
+from .aliases import block_aliases, use_block_aliases
 from .blind import apply_blind, blind_names, blind_settings
 from .config import Config, build_style_tree, load_config, render_table
 from .diagnostics import with_diagnostics
@@ -182,14 +183,15 @@ def _build(
     values = var_values(config, parse_var_overrides(var_overrides))
     if blind:
         blind_enabled = True
-    blocks, parsed_files = _parse_sources(
-        paths,
-        base=base,
-        blind=blind_enabled,
-        placeholder=placeholder,
-        names=names,
-        values=values,
-    )
+    with use_block_aliases(block_aliases(config)):
+        blocks, parsed_files = _parse_sources(
+            paths,
+            base=base,
+            blind=blind_enabled,
+            placeholder=placeholder,
+            names=names,
+            values=values,
+        )
     _OUTPUT.log(f"解析完成: {len(blocks)} 个块级节点（{len(paths)} 个文件）")
     target = _resolve_format(fmt)
     _warn_table_default(config, blocks)
@@ -289,7 +291,8 @@ def _check(
     values = var_values(config, parse_var_overrides(var_overrides))
     if blind:
         blind_enabled = True
-    blocks, files = expand_includes(path)
+    with use_block_aliases(block_aliases(config)):
+        blocks, files = expand_includes(path)
     blocks = apply_vars(blocks, values)
     files = [(source, apply_vars(file_blocks, values)) for source, file_blocks in files]
     blocks = apply_blind(blocks, enabled=blind_enabled, placeholder=placeholder, names=names)

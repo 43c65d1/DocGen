@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 from markdown_it import MarkdownIt
 
+from ..aliases import current_block_aliases
 from ..errors import E_SYNTAX, DocGenError
 from ..ir import (
     Anon,
@@ -95,7 +96,9 @@ def _grid_cell_head(raw: str) -> tuple[dict[str, str], str]:
     return attrs, " ".join(tokens[index:])
 
 
-def parse_table_grid(body: str, source_line: int) -> Table:
+def parse_table_grid(
+    body: str, source_line: int, *, aliases: dict[str, str] | None = None
+) -> Table:
     """解析 ``\\begin{tablegrid}`` 的**扁平命令式**内容（单元格可含块级内容）。
 
     ```markdown
@@ -134,7 +137,7 @@ def parse_table_grid(body: str, source_line: int) -> Table:
         if current_row is None or not pending_started:
             return
         text = "\n".join(pending_lines).strip("\n")
-        blocks = parse_dfm(text) if text.strip() else []
+        blocks = parse_dfm(text, aliases=aliases) if text.strip() else []
         current_row.append(
             (
                 blocks,
@@ -309,17 +312,19 @@ def _cell_blocks_text(blocks: list[BlockNode]) -> str:
     return " ".join(part for part in parts if part)
 
 
-def parse_dfm(text: str) -> list[BlockNode]:
+def parse_dfm(text: str, *, aliases: dict[str, str] | None = None) -> list[BlockNode]:
     """把 DFM 源文本解析成块级 IR 列表。
 
     先抽出 ``\\begin{...}`` 块（手册 §6.2.5 的双语法），再把剩余文本交给
     markdown-it；``\\begin`` 区域被替换成同形占位行，所以行号与源文件一致。
     """
-    prepared, begin_blocks = extract_begin_blocks(text)
+    if aliases is None:
+        aliases = current_block_aliases()
+    prepared, begin_blocks = extract_begin_blocks(text, aliases=aliases)
     md = MarkdownIt("commonmark").enable("table").enable("strikethrough")
     register_rules(md)
     tokens = md.parse(prepared)
-    return _blocks_in_range(tokens, 0, len(tokens), begin_blocks)
+    return _blocks_in_range(tokens, 0, len(tokens), begin_blocks, aliases)
 
 
 # --------------------------------------------------------------------------
@@ -539,8 +544,11 @@ def _blocks_in_range(
     start: int,
     end: int,
     begin_blocks: list[BeginBlock] | None = None,
+    aliases: dict[str, str] | None = None,
 ) -> list[BlockNode]:
     """把 ``tokens[start:end]`` 里的顶层块级 token 转成 IR。"""
+    if aliases is None:
+        aliases = current_block_aliases()
     blocks: list[BlockNode] = []
     i = start
     while i < end:
@@ -551,7 +559,7 @@ def _blocks_in_range(
         elif token.type == "paragraph_open":
             placeholder = _placeholder_index(tokens[i + 1])
             if placeholder is not None and begin_blocks is not None:
-                blocks.append(parse_begin_block(begin_blocks[placeholder]))
+                blocks.append(parse_begin_block(begin_blocks[placeholder], aliases=aliases))
             else:
                 blocks.append(_paragraph_block(token, tokens[i + 1]))
             i += 3

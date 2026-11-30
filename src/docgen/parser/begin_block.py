@@ -82,7 +82,9 @@ class Placeholder:
     index: int
 
 
-def extract_begin_blocks(text: str) -> tuple[str, list[BeginBlock]]:
+def extract_begin_blocks(
+    text: str, *, aliases: dict[str, str] | None = None
+) -> tuple[str, list[BeginBlock]]:
     """把 ``\\begin`` 块抽出来，返回 ``(替换占位后的文本, 块列表)``。
 
     文本行数与源文件一致（占位行一对一替换多行区域）。
@@ -100,7 +102,8 @@ def extract_begin_blocks(text: str) -> tuple[str, list[BeginBlock]]:
             continue
 
         raw_name = match.group(1).strip()
-        if raw_name.split(None, 1)[0] in _MATH_ENVIRONMENTS:
+        base_name = raw_name.split(None, 1)[0]
+        if base_name in _MATH_ENVIRONMENTS:
             output.append(lines[index])
             index += 1
             continue
@@ -111,6 +114,10 @@ def extract_begin_blocks(text: str) -> tuple[str, list[BeginBlock]]:
                 f"\\begin{{{raw_name}}} 必须独占一行（前面需要一个空行）",
                 line=index + 1,
             )
+        canonical = (aliases or {}).get(base_name)
+        if canonical:
+            raw_name = canonical + raw_name[len(base_name) :]
+            base_name = canonical
         name, attributes = _split_name(raw_name, index + 1)
         body_lines: list[str] = []
         depth = 1
@@ -136,7 +143,10 @@ def extract_begin_blocks(text: str) -> tuple[str, list[BeginBlock]]:
 
         closing = _END_RE.match(lines[cursor])
         assert closing is not None
-        if closing.group(1).strip() != raw_name.split(None, 1)[0]:
+        closing_name = closing.group(1).strip()
+        closing_base = closing_name.split(None, 1)[0]
+        closing_base = (aliases or {}).get(closing_base, closing_base)
+        if closing_base != base_name:
             raise DocGenError(
                 E_BEGIN_MISMATCH,
                 f"\\begin 与 \\end 名字不一致: {raw_name!r} vs {closing.group(1).strip()!r}",
@@ -205,7 +215,7 @@ def _code_language(name: str) -> str:
     return language.strip()
 
 
-def parse_begin_block(block: BeginBlock) -> BlockNode:
+def parse_begin_block(block: BeginBlock, *, aliases: dict[str, str] | None = None) -> BlockNode:
     """把一个预扫描块变成 IR 节点（命名块内容递归解析）。
 
     命名块内部的行号是**相对块首**的（内容被单独解析）；需要绝对行号时
@@ -221,11 +231,11 @@ def parse_begin_block(block: BeginBlock) -> BlockNode:
     from .dfm import parse_dfm, parse_table_grid  # 延迟导入避免循环
 
     if block.name in ("tablegrid", "tgrid"):
-        return parse_table_grid(block.body, block.source_line)
+        return parse_table_grid(block.body, block.source_line, aliases=aliases)
 
     return NamedBlock(
         name=block.name,
-        content=parse_dfm(block.body),
+        content=parse_dfm(block.body, aliases=aliases),
         attributes=block.attributes,
         label=block.attributes.get("id", ""),
         source_line=block.source_line,

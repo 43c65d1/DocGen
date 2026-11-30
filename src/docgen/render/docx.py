@@ -1867,14 +1867,27 @@ def _render_cell_table(state: _RenderState, block: Table) -> None:
 class _CellWriter:
     """把块级内容写进**单元格**：第一个块复用单元格自带的空段落。"""
 
-    __slots__ = ("cell", "first", "state")
+    __slots__ = ("cell", "first", "next_paragraph", "state")
 
     def __init__(self, state: _RenderState, cell: Any) -> None:
         self.state = state
         self.cell = cell
         self.first = True
+        self.next_paragraph: Any = None
+
+    def after_table(self, paragraph: Any) -> None:
+        """嵌套表格后预留一个段落；后续文字直接写进去，避免空行。"""
+        self.first = False
+        self.next_paragraph = paragraph
 
     def paragraph(self, style: str = "") -> Any:
+        if self.next_paragraph is not None:
+            target = self.next_paragraph
+            self.next_paragraph = None
+            drop_empty_runs(target)
+            if style:
+                target.style = style
+            return target
         if self.first:
             self.first = False
             target = self.cell.paragraphs[0]
@@ -1912,7 +1925,30 @@ def _write_cell_block(state: _RenderState, writer: _CellWriter, child: BlockNode
         paragraph = writer.paragraph()
         width = child.width or _image_setting(state, "width")
         _add_picture(state, paragraph, child.src, width=width)
-    # 其余块（表格 / 分页 / 题注等）在单元格里没有意义：忽略
+    elif isinstance(child, Table):
+        _write_cell_table(state, writer, child)
+    # 其余块（分页 / 题注等）在单元格里没有意义：忽略
+
+
+def _write_cell_table(state: _RenderState, writer: _CellWriter, block: Table) -> None:
+    """嵌套表格：先按顶层表格渲染，再把 tbl 移进单元格并按单元格宽度缩放。"""
+    before = len(state.document.tables)
+    _render_table(state, block)
+    tables = state.document.tables
+    if len(tables) <= before:
+        return
+    nested = tables[-1]
+    element = nested._tbl
+    parent = element.getparent()
+    if parent is not None:
+        parent.remove(element)
+    cell = writer.cell
+    cell._tc.append(element)
+    if cell.width is not None and len(nested.columns):
+        columns = len(nested.columns)
+        width = int(cell.width) // columns
+        set_table_width(nested, [width] * columns)
+    writer.after_table(cell.add_paragraph())
 
 
 def _write_cell_list(

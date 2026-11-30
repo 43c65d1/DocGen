@@ -80,21 +80,6 @@ _GRID_MARKER_RE = re.compile(r"^\s*\\(row|cell)\b(.*)$")
 _GRID_CELL_ATTRS = ("colspan", "rowspan", "align")
 
 
-def _contains_table(block: BlockNode) -> bool:
-    """块里是否含表格（用于禁止单元格嵌套表格）。"""
-    if isinstance(block, Table):
-        return True
-    children = getattr(block, "content", None)
-    if isinstance(children, list) and any(_contains_table(child) for child in children):
-        return True
-    items = getattr(block, "items", None)
-    if isinstance(items, list):
-        for item in items:
-            if any(_contains_table(child) for child in item.content):
-                return True
-    return False
-
-
 def _grid_cell_head(raw: str) -> tuple[dict[str, str], str]:
     """``colspan=2 align=center 文字`` -> (属性表, 首行文字)。"""
     attrs: dict[str, str] = {}
@@ -132,7 +117,7 @@ def parse_table_grid(body: str, source_line: int) -> Table:
       所以列表、公式块、代码块直接写；首行内容也能跟在标记后面（``\\cell 项目``）；
     - 单元格属性：``colspan=2`` / ``rowspan=2`` / ``align=center``；
     - 行首以 ``\\\\cell`` / ``\\\\row`` 开头表示字面量（转义）；
-    - 单元格里再放 ``tablegrid`` 报 ``E4001``（表格不能嵌套表格）。
+    - 单元格里可以再放 ``tablegrid``（Word 支持嵌套表格，渲染时按单元格宽度缩放）。
     """
     rows: list[list[tuple[list[BlockNode], int, int, str]]] = []
     row_headers: list[bool] = []
@@ -150,13 +135,6 @@ def parse_table_grid(body: str, source_line: int) -> Table:
             return
         text = "\n".join(pending_lines).strip("\n")
         blocks = parse_dfm(text) if text.strip() else []
-        for block in blocks:
-            if _contains_table(block):
-                raise DocGenError(
-                    E_SYNTAX,
-                    "表格不能嵌套表格（单元格里不能再放 tablegrid）",
-                    line=source_line,
-                )
         current_row.append(
             (
                 blocks,

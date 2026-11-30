@@ -135,7 +135,8 @@ def _expand_container(
                     type(child).__name__
                     for child in expanded
                     if not isinstance(
-                        child, (Paragraph, Heading, ListBlock, Formula, CodeBlock, ImageBlock)
+                        child,
+                        (Paragraph, Heading, ListBlock, Formula, CodeBlock, ImageBlock, Table),
                     )
                 ]
                 if bad:

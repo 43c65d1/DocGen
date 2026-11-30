@@ -85,7 +85,7 @@ print("hi")          <!-- 内部可以再出现 ``` -->
 | 表格单元格内 `[[border:all]]` / `[[border:top,bottom style=double size=1.5pt]]` | 逐单元格边框（标记不渲染文字） |
 | 表格单元格内 `[[table-width:80%]]` / `[[col-widths:3,2,5]]` | 逐表总宽 / 列宽（标记不渲染文字） |
 | `[[img:path ... wrap=square dist=0.3cm]]` | 浮动图片（文字环绕）：`wrap` 非空即浮动 |
-| `\\begin{tablegrid}` 内 `\\row` / `\\cell` | 结构化表格：单元格里可放列表/公式/图片（`colspan` / `rowspan` / `align`） |
+| `\\begin{tablegrid}` / `\\begin{tgrid}` 内 `\\row` / `\\cell` | 结构化表格（`tgrid` 短名）：单元格里可放列表/公式/图片/嵌套表（`colspan` / `rowspan` / `align`） |
 | `[[style:名称]]` | 空段落：套用 `[styles.名称]` 的段落装饰（边框/底纹/段距），不渲染文字 |
 | `[[include:相对路径]]` | 插入另一个 DFM 文件（按块拼接、可嵌套；相对路径按被包含文件解析） |
 | `\begin{subfigures}` / `\begin{subfigure #fig:a}` | 子图容器；子图内图片 + 子题注，总图题仍用 figure caption |

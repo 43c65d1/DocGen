@@ -34,6 +34,28 @@ def test_init_minimal_builds(tmp_path: Path) -> None:
     assert output.is_file()
 
 
+@pytest.mark.parametrize("preset", ["minimal", "report", "paper"])
+def test_init_presets_build(tmp_path: Path, preset: str) -> None:
+    target = tmp_path / preset
+    assert main(["init", str(target), "--preset", preset]) == 0
+    assert main(["check", str(target / "content.md"), "-c", str(target / "config.toml")]) == 0
+    output = target / "out.docx"
+    assert (
+        main(
+            [
+                "build",
+                str(target / "content.md"),
+                "-c",
+                str(target / "config.toml"),
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    assert output.is_file()
+
+
 def test_init_thesis_has_cover_and_toc(tmp_path: Path) -> None:
     target = tmp_path / "thesis"
     assert main(["init", str(target), "--preset", "thesis"]) == 0

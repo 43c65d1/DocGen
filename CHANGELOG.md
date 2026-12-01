@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 新增（config 块名别名）
+
+- `[aliases]` 把自定义块名映射到 canonical 块名（如 `tg = "tablegrid"`）；
+- 解析期生效，include 嵌套文件继承；只影响块名，不影响行内样式；
+- `tests/parser/test_aliases.py` 覆盖命名块、tablegrid、include、非法配置。
 ### 新增（脚注链接/图片）
 
 - `[[fn:...]]` 内可用 `[链接](url)` 与 `[[img:...]]`；

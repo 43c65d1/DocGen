@@ -6,7 +6,10 @@ import io
 import zipfile
 from pathlib import Path
 
+import pytest
+
 from docgen.config import Config, load_config
+from docgen.errors import DocGenError
 from docgen.ir import Paragraph, Table, Text
 from docgen.parser.dfm import parse_dfm
 from docgen.render.docx import render_docx_bytes
@@ -128,3 +131,48 @@ def test_merged_table_keeps_layout_features(tmp_path: Path) -> None:
         document = archive.read("word/document.xml").decode("utf-8")
     assert "<w:trHeight" in document
     assert "<w:vAlign" in document
+
+
+OVERLAP = (
+    "\\begin{tablegrid}\n\\row\n\\cell rowspan=3 A\n\\cell B\n\\cell rowspan=3 C\n"
+    "\\row\n\\cell colspan=2 D\n\\cell E\n"
+    "\\row\n\\cell F\n\\cell G\n\\cell H\n\\end{tablegrid}\n"
+)
+
+COMPLEX = (
+    "\\begin{tablegrid}\n\\row\n\\cell colspan=2 合并标题\n\\cell C\n"
+    "\\row\n\\cell rowspan=2 A\n\\cell B\n\\cell C2\n"
+    "\\row\n\\cell D\n\\cell E\n"
+    "\\row\n\\cell colspan=3 底部\n\\end{tablegrid}\n"
+)
+
+MERGED_NESTED = (
+    "\\begin{tablegrid}\n\\row\n\\cell colspan=2\n"
+    "\\begin{tablegrid}\n\\row\n\\cell X\n\\cell Y\n\\end{tablegrid}\n"
+    "\\end{tablegrid}\n"
+)
+
+
+def test_overlapping_spans_report_error() -> None:
+    with pytest.raises(DocGenError) as caught:
+        parse_dfm(OVERLAP)
+    assert caught.value.code == "E4001"
+    assert "重叠" in caught.value.message
+
+
+def test_multiple_row_and_column_spans(tmp_path: Path) -> None:
+    table = _table(COMPLEX)
+    assert table.cells[0][0].colspan == 2
+    assert (table.cells[1][0].rowspan, table.cells[2][0].is_merge_continuation) == (2, True)
+    assert table.cells[3][0].colspan == 3
+    document = _document(tmp_path, COMPLEX)
+    assert document.count("<w:gridSpan") >= 2
+    assert document.count("<w:vMerge") >= 2
+
+
+def test_merged_cell_can_contain_nested_table(tmp_path: Path) -> None:
+    table = _table(MERGED_NESTED)
+    assert table.cells[0][0].colspan == 2
+    document = _document(tmp_path, MERGED_NESTED)
+    assert document.count("<w:tbl>") == 2
+    assert "X" in document and "Y" in document

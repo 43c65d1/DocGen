@@ -236,7 +236,7 @@ def parse_table_grid(
     flush_row()
     if not rows:
         raise DocGenError(E_SYNTAX, "tablegrid 里没有任何行", line=source_line)
-    cells_grid = _place_cells(rows)
+    cells_grid = _place_cells(rows, source_line=source_line)
     plain = [[_cell_blocks_text(cell.blocks) for cell in row] for row in cells_grid]
     header = row_headers[0] if row_headers else False
     alignments = [entry[3] for entry in rows[0]] if header else []
@@ -257,8 +257,29 @@ def _cell_span(raw: str) -> int:
         return 1
 
 
+def _ensure_span_free(
+    occupied: list[list[bool]],
+    row_index: int,
+    column: int,
+    rowspan: int,
+    colspan: int,
+    source_line: int,
+) -> None:
+    """合并区域不能与已有单元格重叠（否则后续 grid 会被静默覆盖）。"""
+    for dr in range(rowspan):
+        for dc in range(colspan):
+            if occupied[row_index + dr][column + dc]:
+                raise DocGenError(
+                    E_SYNTAX,
+                    "表格合并区域重叠（检查 colspan/rowspan）",
+                    line=source_line,
+                )
+
+
 def _place_cells(
     rows: list[list[tuple[list[BlockNode], int, int, str]]],
+    *,
+    source_line: int = 0,
 ) -> list[list[TableCell]]:
     """把带 span 的单元格放进规整网格（其余位置写 ``is_merge_continuation``）。"""
     row_count = len(rows)
@@ -279,6 +300,7 @@ def _place_cells(
                 break
             colspan = max(1, min(colspan, column_count - column))
             rowspan = max(1, min(rowspan, row_count - row_index))
+            _ensure_span_free(occupied, row_index, column, rowspan, colspan, source_line)
             grid[row_index][column] = TableCell(blocks=blocks, colspan=colspan, rowspan=rowspan)
             for dr in range(rowspan):
                 for dc in range(colspan):
@@ -833,6 +855,7 @@ def _table_with_cells(
             blocks: list[BlockNode] = (
                 [Paragraph(content=list(nodes), source_line=source_line)] if nodes else []
             )
+            _ensure_span_free(occupied, row_index, column, rowspan, colspan, source_line)
             grid[row_index][column] = TableCell(blocks=blocks, colspan=colspan, rowspan=rowspan)
             for dr in range(rowspan):
                 for dc in range(colspan):

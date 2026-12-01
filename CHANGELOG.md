@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 修复（合并区域重叠）
+
+- `tablegrid` / GFM 合并单元格区域重叠现在报 `E4001`，不再静默覆盖相邻单元格；
+- `tests/render/test_table_merge_syntax.py` 补复杂跨行跨列、重叠检测、合并单元格内嵌套表（共 12 项）。
 ### 新增（init 预设扩充）
 
 - `docgen init --preset report|paper`：课程报告、期刊/会议短文骨架；

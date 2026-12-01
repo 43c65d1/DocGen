@@ -31,6 +31,7 @@ _W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 _W14 = "http://schemas.microsoft.com/office/word/2010/wordml"
 _R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
 _XML = "http://www.w3.org/XML/1998/namespace"
+_PKG_REL = "http://schemas.openxmlformats.org/package/2006/relationships"
 
 NSMAP = {"w": _W, "r": _R, "w14": _W14}
 
@@ -47,19 +48,39 @@ _ENDNOTE_RELATIONSHIP_TYPE = (
 )
 
 
-def build_footnotes_xml(
-    footnotes: list[list[Any]], *, style: dict[str, Any] | None = None
-) -> bytes:
+def build_footnotes_xml(footnotes: list[Any], *, style: dict[str, Any] | None = None) -> bytes:
     """生成 ``word/footnotes.xml``：分隔符条目 + 每条脚注（id 从 1 开始）。
 
     ``style`` 是可选样式属性（``[styles.footnote]``），目前用于行距。
     """
+    return _build_footnotes(footnotes, style)[0]
+
+
+def _build_footnotes(
+    footnotes: list[Any], style: dict[str, Any] | None
+) -> tuple[bytes, bytes | None]:
+    """返回 ``(footnotes.xml, footnotes.xml.rels)``；rels 只包含链接/图片关系。"""
     root = etree.Element(f"{{{_W}}}footnotes", nsmap=NSMAP)
+    renaming: dict[str, str] = {}
+    rels: list[tuple[str, str, str, bool]] = []
     for footnote_id, kind in ((-1, "separator"), (0, "continuationSeparator")):
         root.append(_separator_entry(footnote_id, kind, "footnote"))
-    for index, runs in enumerate(footnotes, start=1):
-        root.append(_footnote_entry(index, runs, style))
-    return bytes(etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True))
+    for index, note in enumerate(footnotes, start=1):
+        root.append(_footnote_entry(index, note, style, renaming, rels))
+    xml = bytes(etree.tostring(root, xml_declaration=True, encoding="UTF-8", standalone=True))
+    if not rels:
+        return xml, None
+    rels_root = etree.Element(f"{{{_PKG_REL}}}Relationships", nsmap={None: _PKG_REL})
+    for relation_id, relation_type, target, external in rels:
+        relation = etree.SubElement(rels_root, f"{{{_PKG_REL}}}Relationship")
+        relation.set("Id", relation_id)
+        relation.set("Type", relation_type)
+        relation.set("Target", target)
+        if external:
+            relation.set("TargetMode", "External")
+    return xml, bytes(
+        etree.tostring(rels_root, xml_declaration=True, encoding="UTF-8", standalone=True)
+    )
 
 
 def _separator_entry(note_id: int, kind: str, tag: str) -> etree._Element:
@@ -78,7 +99,13 @@ def _separator_entry(note_id: int, kind: str, tag: str) -> etree._Element:
     return note
 
 
-def _footnote_entry(footnote_id: int, runs: list[Any], style: dict[str, Any] | None = None) -> Any:
+def _footnote_entry(
+    footnote_id: int,
+    note: Any,
+    style: dict[str, Any] | None,
+    renaming: dict[str, str],
+    rels: list[tuple[str, str, str, bool]],
+) -> Any:
     """一条脚注：``w:footnoteRef``（编号占位）+ 行内内容。
 
     两个坑（都是实测踩到的）：
@@ -116,9 +143,34 @@ def _footnote_entry(footnote_id: int, runs: list[Any], style: dict[str, Any] | N
     space_element = etree.SubElement(space_run, f"{{{_W}}}t")
     space_element.set(f"{{{_XML}}}space", "preserve")
     space_element.text = " "
+    runs = note if isinstance(note, list) else note[0]
+    links = {} if isinstance(note, list) else note[1]
     for run in runs:
-        paragraph.append(deepcopy(run))
+        cloned = deepcopy(run)
+        _rewrite_relationships(cloned, links, renaming, rels)
+        paragraph.append(cloned)
     return footnote
+
+
+def _rewrite_relationships(
+    element: Any,
+    links: dict[str, Any],
+    renaming: dict[str, str],
+    rels: list[tuple[str, str, str, bool]],
+) -> None:
+    """把正文 part 的 r:id/r:embed/r:link 改为脚注 part 的关系 id。"""
+    prefix = f"{{{_R}}}"
+    for node in element.iter():
+        for attr, value in list(node.attrib.items()):
+            if not attr.startswith(prefix) or value not in links:
+                continue
+            new_id = renaming.get(value)
+            if new_id is None:
+                new_id = f"rId{len(renaming) + 1}"
+                renaming[value] = new_id
+                relation = links[value]
+                rels.append((new_id, relation.reltype, relation.target_ref, relation.is_external))
+            node.set(attr, new_id)
 
 
 def build_endnotes_xml(endnotes: list[str], *, style: dict[str, Any] | None = None) -> bytes:
@@ -173,7 +225,7 @@ def _footnote_spacing(style: dict[str, Any] | None) -> int | None:
         return 240
 
 
-def save_with_footnotes(document: object, output: Path, footnotes: list[list[Any]]) -> Path:
+def save_with_footnotes(document: object, output: Path, footnotes: list[Any]) -> Path:
     """存盘：先保存 python-docx 文档，再把脚注部件注入 zip。"""
     buffer = io.BytesIO()
     document.save(buffer)  # type: ignore[attr-defined]
@@ -184,18 +236,21 @@ def save_with_footnotes(document: object, output: Path, footnotes: list[list[Any
 
 
 def inject_footnotes(
-    data: bytes, footnotes: list[list[Any]], *, style: dict[str, Any] | None = None
+    data: bytes, footnotes: list[Any], *, style: dict[str, Any] | None = None
 ) -> bytes:
     """往 docx 字节里注入 ``word/footnotes.xml``、内容类型与关系项（幂等）。"""
     if not footnotes:
         return data
+    xml, rels = _build_footnotes(footnotes, style)
     return _inject_part(
         data,
         part_name="word/footnotes.xml",
         content_type=_FOOTNOTES_CONTENT_TYPE,
         relationship_type=_RELATIONSHIP_TYPE,
         target="footnotes.xml",
-        xml=build_footnotes_xml(footnotes, style=style),
+        xml=xml,
+        rels=rels,
+        rels_name="word/_rels/footnotes.xml.rels",
     )
 
 
@@ -223,6 +278,8 @@ def _inject_part(
     relationship_type: str,
     target: str,
     xml: bytes,
+    rels: bytes | None = None,
+    rels_name: str | None = None,
 ) -> bytes:
     """把 ``part_name`` 部件写进 zip，并补齐内容类型与关系项（幂等）。"""
     source = zipfile.ZipFile(io.BytesIO(data))
@@ -236,6 +293,8 @@ def _inject_part(
                 payload = _with_relationship(payload, relationship_type, target)
             target_zip.writestr(item, payload)
         target_zip.writestr(part_name, xml)
+        if rels is not None and rels_name is not None:
+            target_zip.writestr(rels_name, rels)
     source.close()
     return output.getvalue()
 

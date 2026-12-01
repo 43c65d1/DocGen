@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+### 新增（脚注链接/图片）
+
+- `[[fn:...]]` 内可用 `[链接](url)` 与 `[[img:...]]`；
+- 正文 part 的 r:id/r:embed/r:link 会复制到 `word/footnotes.xml.rels` 并重写；
+- 嵌套脚注/尾注仍报 `E5001`；
+- `tests/render/test_w4_media.py` 覆盖链接 + 图片（共 17 项）。
 ### 新增（tablegrid 短名）
 
 - `\begin{tgrid}` 是 `\begin{tablegrid}` 的短名，两种写法等价且可嵌套；

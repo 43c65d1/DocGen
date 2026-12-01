@@ -194,7 +194,7 @@ def _build_document(
     template: Path | None,
     base_dir: Path | None,
     refs: Path | None = None,
-) -> tuple[Any, list[list[Any]], _RenderState]:
+) -> tuple[Any, list[Any], _RenderState]:
     document = create_document(config, template)
     # 内容里有 [[sectionbreak]] 时按需建节，内容才能分进前面的节；
     # 否则沿用旧行为（一次建好所有节）。
@@ -334,7 +334,7 @@ class _RenderState:
         self.toc_entries: list[tuple[int, str, str, str]] = []
         self.bibliography: Any = None
         self._bookmark_id = 1000
-        self.footnotes: list[list[Any]] = []
+        self.footnotes: list[Any] = []
         self.footnote_reference_maker: Any = None
         # 可选的配置键：代码块等场景要显式指定中文字体时用
         self.default_east_asia = str(config.document.get("font.east_asia", "")) or None
@@ -1495,29 +1495,39 @@ def _render_footnote(state: _RenderState, paragraph: Any, content: list[Any]) ->
     run.font.superscript = True
 
 
-def _footnote_runs(state: _RenderState, content: list[Any]) -> list[Any]:
-    """把脚注内容渲染成一组 run/域/OMML 元素，供 footnotes 部件复用。
+def _footnote_runs(state: _RenderState, content: list[Any]) -> tuple[list[Any], dict[str, Any]]:
+    """把脚注内容渲染成一组 run/域/OMML 元素，并收集它们引用的关系项。
 
     临时段落挂在正文文档上（需要 part 关系/样式），渲染完立即移除。
+    链接/图片的关系项属于正文 part，注入脚注部件时要复制到 footnotes rels。
     """
     _check_footnote_content(content)
     scratch = state.document.add_paragraph()
     try:
         _render_inlines(state, scratch, content, None)
-        return [deepcopy(child) for child in scratch._p if not child.tag.endswith("}pPr")]
+        runs = [deepcopy(child) for child in scratch._p if not child.tag.endswith("}pPr")]
     finally:
         parent = scratch._p.getparent()
         if parent is not None:
             parent.remove(scratch._p)
+    rels: dict[str, Any] = {}
+    relation_ns = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
+    for run in runs:
+        for element in run.iter():
+            for attr, value in list(element.attrib.items()):
+                if not attr.startswith(relation_ns) or not value:
+                    continue
+                try:
+                    rels[value] = state.document.part.rels[value]
+                except KeyError:
+                    continue
+    return runs, rels
 
 
 def _check_footnote_content(nodes: list[Any]) -> None:
     for node in nodes:
-        if isinstance(node, (Link, Image, Footnote, Endnote)):
-            raise DocGenError(
-                E_CONFIG,
-                "脚注内暂不支持超链接/图片/嵌套脚注/尾注",
-            )
+        if isinstance(node, (Footnote, Endnote)):
+            raise DocGenError(E_CONFIG, "脚注内暂不支持嵌套脚注/尾注")
         if isinstance(node, Styled):
             _check_footnote_content(node.content)
 

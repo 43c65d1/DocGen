@@ -177,13 +177,19 @@ def test_footnote_rich_runs_in_part(tmp_path: Path) -> None:
     assert 'w:val="superscript"' in footnotes
 
 
-def test_footnote_link_is_rejected(tmp_path: Path) -> None:
-    from docgen.errors import E_CONFIG, DocGenError
-
-    try:
-        render_docx_bytes(parse_dfm("正文[[fn:[链接](https://example.com)]]\n"), _config(tmp_path))
-    except DocGenError as exc:
-        assert exc.code == E_CONFIG
-        assert "超链接" in str(exc)
-    else:  # pragma: no cover - 失败时给出明确信息
-        raise AssertionError("脚注内超链接应报 E_CONFIG")
+def test_footnote_link_and_image(tmp_path: Path) -> None:
+    data = render_docx_bytes(
+        parse_dfm(
+            "正文[[fn:见 [链接](https://example.com) 和 [[img:pics/photo.png width=1cm]]]]\n"
+        ),
+        _config(tmp_path),
+        base_dir=FIXTURES,
+    )
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        footnotes = archive.read("word/footnotes.xml").decode("utf-8")
+        rels = archive.read("word/_rels/footnotes.xml.rels").decode("utf-8")
+    assert "<w:hyperlink" in footnotes
+    assert "<w:drawing" in footnotes
+    assert "https://example.com" in rels
+    assert "media/" in rels
+    assert 'TargetMode="External"' in rels

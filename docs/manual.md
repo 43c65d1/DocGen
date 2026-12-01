@@ -903,7 +903,9 @@ docgen build in.md -c c.toml -o out.docx --no-pdf          # 覆盖 enabled=true
 
 ```bash
 docgen init demo                    # 最小示例：config.toml + content.md
-docgen init thesis --preset thesis  # 论文骨架：封面 + 摘要 + 目录 + 绪论
+docgen init report --preset report  # 课程报告骨架
+docgen init paper  --preset paper   # 期刊/会议短文骨架
+docgen init thesis --preset thesis  # 学位论文骨架：封面 + 摘要 + 目录 + 绪论
 ```
 
 - 默认拒绝覆盖已有文件，确需重写加 `--force`；

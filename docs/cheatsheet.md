@@ -293,7 +293,7 @@ logfile = ""
 ## 5. CLI
 
 ```bash
-docgen init   demo [--preset thesis]                        # 生成 config + 内容脚手架
+docgen init   demo [--preset minimal|report|paper|thesis]  # 生成 config + 内容脚手架
 docgen check  input.md -c config.toml [--strict] [--json]   # 校验
 docgen build  input.md -c config.toml -o out.docx           # 生成 .docx
 docgen build  input.md -c config.toml -o out.docx --pdf     # 同时转 out.pdf

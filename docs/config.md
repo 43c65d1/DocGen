@@ -602,6 +602,20 @@ names = ["张三", "李四"]  # 构建期全文替换（覆盖漏标 `[[anon:]]`
 - 条件块在**校验/编号之前**处理：被删掉的标题不占编号、目录/题注计数不受影响；
 - `docgen build --blind` / `check --blind` 优先于 `[blind] enabled`。
 
+## `[aliases]`：块名别名
+
+```toml
+[aliases]
+box = "cover"          # \begin{box} … \end{box} 等同 \begin{cover}
+grid2 = "tablegrid"    # 自定义结构化表格短名
+tg = "tablegrid"
+```
+
+- 只在 **DFM 解析期**生效：`\begin{alias}` / `\end{alias}` 映射到 canonical 块名；
+- include 的嵌套文件继承同一别名表；`check` / `build` 都会应用；
+- 只对**块名**生效；行内样式别名请用 `[inline]`，样式继承用 `based_on`；
+- 建议不要用别名覆盖内置块名（如 `cover` / `tablegrid`），以免阅读歧义。
+
 ## `[inline]`：语义名 -> 样式名映射
 
 Markdown/DFM 语法产出的是**语义名**（`**粗体**` → `strong` 等），默认**同名**，

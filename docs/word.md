@@ -259,7 +259,7 @@ $$
 **仍未实现**：`docgen format`、公式图片降级（matplotlib）。
 视觉回归：Windows 本地 Word→PDF→PNG 对比基线（`tests/visual/`），WSL/CI 自动 skip。
 
-**已实现**：`docgen init --preset minimal|report|paper|thesis` 脚手架；内容 include（CLI 多输入 +
+**已实现**：`docgen init --preset minimal|report|paper|thesis|thesis-engineering|thesis-humanities` 脚手架；内容 include（CLI 多输入 +
 `[[include:]]`，`tablegrid` 单元格内也支持）。
 完整清单见 [LIMITATIONS.md](../LIMITATIONS.md)。
 

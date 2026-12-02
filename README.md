@@ -59,7 +59,9 @@ uv sync --extra dev
 docgen init demo
 docgen init report --preset report   # 课程报告
 docgen init paper  --preset paper    # 期刊/会议短文
-docgen init thesis --preset thesis   # 学位论文
+docgen init thesis --preset thesis                # 学位论文通用骨架
+docgen init eng    --preset thesis-engineering    # 理工科：分类号/UDC/装订线/页码外侧
+docgen init hum    --preset thesis-humanities     # 文科：单页眉/居中页码
 
 # 解析 DFM 并打印 IR（带源行号）
 docgen dump-ir tests/fixtures/minimal.md

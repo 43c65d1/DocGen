@@ -530,6 +530,9 @@ $$ x^2 $$
 | `[[fn:文字]]` | 脚注，编号由 Word 自动生成；内容支持行内样式 / 代码 / 公式 / 引用 / **链接 / 图片**，嵌套脚注 / 尾注不支持 | `[styles.footnote] line_spacing`（倍数） |
 | `[[en:文字]]` | **尾注**（文末/节末），编号由 Word 自动生成；`EndnoteText` 单倍行距 | `[styles.endnote] line_spacing`（倍数） |
 
+- **编号格式/重启**：`[footnote] num_format = "lowerRoman"`、`restart = "eachPage"`（每页重新编号）
+  或 `"eachSection"`（每节重新编号）；尾注用 `[endnote]` 同名键，见 `docs/config.md`。
+
 - **目录级别**：`[toc] levels = 3`（或 `"2-4"`）控制 TOC 域只收录到第几级标题，
   默认 `1-9`；条目仍需 Word 更新域（`updateFields` 已开）。
 - **目录条目样式**：Word 内置 `TOC 1..9` 由 Word 管理（实测更新目录时会重置为内置值），

@@ -545,6 +545,23 @@ page.orientation = "portrait"  # portrait / landscape
 每个封面块独立成节，封面与声明页可各自设纸张 / 边距 / 对齐；
 只继承页面几何（纸张 / 页边距 / 分栏），不复制正文页眉页脚。
 
+## `[footnote]` / `[endnote]`：脚注与尾注编号
+
+```toml
+[footnote]
+num_format = "decimal"   # decimal / lowerRoman / upperRoman / lowerLetter / upperLetter
+restart = "continuous"   # continuous / eachSection / eachPage
+start = 1                # 起始编号（默认沿用 Word 默认 1）
+
+[endnote]
+num_format = "decimal"
+restart = "continuous"
+```
+
+- 写到 `settings.xml` 的 `w:footnotePr` / `w:endnotePr`；
+- 学位论文常要求「每页重新编号」：`restart = "eachPage"`；「每章重新编号」：`restart = "eachSection"`；
+- 不写这些表时保持 Word 默认（全篇连续）；非法值报 `E5001`。
+
 ## `[vars]`：构建期变量
 
 把封面日期、学校名、版本号这类每次构建可能变化的信息集中到 config：

@@ -89,6 +89,215 @@ _THESIS_CONTENT = """\
 ……
 """
 
+_THESIS_ENGINEERING_CONFIG = """\
+config_version = "0.1"
+
+[document]
+font.name = "宋体"
+font.latin = "Times New Roman"
+font.size = "小四"
+line_spacing = "20pt"
+heading_numbering = "chapter"
+caption_numbering = "chapter"
+
+[styles.cover_title]
+font.size = "二号"
+font.bold = true
+alignment = "center"
+space_after = "2cm"
+
+[styles.cover_line]
+font.size = "小三"
+alignment = "center"
+
+[styles.signature]
+font.size = "小四"
+alignment = "center"
+
+[styles.heading1]
+page_break_before = true
+
+[table]
+style = "three_line"
+
+[vars]
+date = "2026 年 6 月"
+
+[blind]
+placeholder = "***"
+names = ["张三", "李四"]
+
+[[sections]]
+page.size = "A4"
+page.gutter = 0.5
+header.odd.text = "{chapter}"
+header.even.text = "XX大学硕士学位论文"
+header.line = "double"
+header.font.size = "小五"
+header.distance = 1.5
+footer.text = "第 {page} 页"
+footer.odd.alignment = "right"
+footer.even.text = "第 {page} 页"
+footer.even.alignment = "left"
+footer.font.size = "小五"
+footer.distance = 1.0
+"""
+
+_THESIS_ENGINEERING_CONTENT = """\
+\\begin{cover}
+[分类号：______　　密级：______]{.cover_line}
+
+[UDC：______　　学号：______]{.cover_line}
+
+[XX大学硕士学位论文]{.cover_title}
+
+[题目：面向××的××研究]{.cover_line}
+
+[学科专业：计算机科学与技术]{.cover_line}
+
+\\begin{if-public}
+[作者：张三　　导师：李四]{.cover_line}
+\\end{if-public}
+
+[日期：[[var:date]]]{.cover_line}
+\\end{cover}
+
+\\begin{cover valign=top}
+[独创性声明]{.cover_title}
+
+本人郑重声明：所呈交的学位论文是本人在导师指导下独立完成的研究成果。
+
+\\begin{if-public}
+[作者签名：______　　日期：______]{.signature}
+
+[导师签名：______　　日期：______]{.signature}
+\\end{if-public}
+
+\\begin{if-blind}
+（盲审版不附签名信息）
+\\end{if-blind}
+\\end{cover}
+
+# 摘要 {-}
+
+摘要正文。**关键词**：关键词一；关键词二。
+
+[[toc]]
+
+# 绪论
+
+正文。
+
+## 研究背景
+
+……
+
+# 结论
+
+……
+
+# 参考文献
+
+[[bibliography]]
+
+\\begin{if-public}
+# 致谢
+
+感谢导师李四。
+\\end{if-public}
+"""
+
+_THESIS_HUMANITIES_CONFIG = """\
+config_version = "0.1"
+
+[document]
+font.name = "宋体"
+font.latin = "Times New Roman"
+font.size = "小四"
+line_spacing = "20pt"
+heading_numbering = "chapter"
+
+[styles.cover_title]
+font.size = "二号"
+font.bold = true
+alignment = "center"
+space_after = "2cm"
+
+[styles.cover_line]
+font.size = "小三"
+alignment = "center"
+
+[styles.signature]
+font.size = "小四"
+alignment = "center"
+
+[styles.heading1]
+page_break_before = true
+
+[vars]
+date = "2026 年 6 月"
+
+[blind]
+placeholder = "***"
+names = ["张三", "李四"]
+
+[[sections]]
+page.size = "A4"
+page.gutter = 0.5
+header.text = "XX大学硕士学位论文"
+header.line = "single"
+header.font.size = "小五"
+footer.text = "第 {page} 页 共 {pages} 页"
+footer.font.size = "小五"
+footer.distance = 1.0
+"""
+
+_THESIS_HUMANITIES_CONTENT = """\
+\\begin{cover}
+[分类号：______　　学号：______]{.cover_line}
+
+[XX大学硕士学位论文]{.cover_title}
+
+[题目：××研究]{.cover_line}
+
+[学科专业：中国语言文学]{.cover_line}
+
+\\begin{if-public}
+[作者：张三　　导师：李四]{.cover_line}
+\\end{if-public}
+
+[日期：[[var:date]]]{.cover_line}
+\\end{cover}
+
+# 摘要 {-}
+
+摘要正文。**关键词**：关键词一；关键词二。
+
+[[toc]]
+
+# 绪论
+
+正文。
+
+## 研究综述
+
+……
+
+# 结论
+
+……
+
+# 参考文献
+
+[[bibliography]]
+
+\\begin{if-public}
+# 致谢
+
+感谢导师李四。
+\\end{if-public}
+"""
+
 _REPORT_CONFIG = """\
 config_version = "0.1"
 
@@ -195,6 +404,14 @@ PRESETS: dict[str, dict[str, str]] = {
     "report": {"config.toml": _REPORT_CONFIG, "content.md": _REPORT_CONTENT},
     "paper": {"config.toml": _PAPER_CONFIG, "content.md": _PAPER_CONTENT},
     "thesis": {"config.toml": _THESIS_CONFIG, "content.md": _THESIS_CONTENT},
+    "thesis-engineering": {
+        "config.toml": _THESIS_ENGINEERING_CONFIG,
+        "content.md": _THESIS_ENGINEERING_CONTENT,
+    },
+    "thesis-humanities": {
+        "config.toml": _THESIS_HUMANITIES_CONFIG,
+        "content.md": _THESIS_HUMANITIES_CONTENT,
+    },
 }
 
 

@@ -87,6 +87,27 @@ def test_parse_cite_and_bibliography() -> None:
 # --------------------------------------------------------------------------
 # 编号文本
 # --------------------------------------------------------------------------
+def test_author_year_same_year_suffixes(tmp_path: Path) -> None:
+    refs = tmp_path / "refs2.toml"
+    refs.write_text(
+        REFS
+        + '\n[zhang2024b]\ntype = "book"\nauthor = ["张三", "李四"]\n'
+        + 'title = "第二本书"\npublisher = "某出版社"\nyear = "2024"\n',
+        encoding="utf-8",
+    )
+    blocks = parse_dfm("引用[[cite:zhang2024,zhang2024b]]。\n")
+    plan = plan_bibliography(
+        blocks,
+        _config(tmp_path, '\n[bibliography]\ncitation_style = "author-year"\n'),
+        refs=refs,
+    )
+    assert plan is not None
+    assert plan.labels["zhang2024"].endswith("2024a")
+    assert plan.labels["zhang2024b"].endswith("2024b")
+    assert any("(2024a)" in entry for entry in plan.entries)
+    assert any("(2024b)" in entry for entry in plan.entries)
+
+
 def test_author_year_citation_text() -> None:
     labels = {"a": "张三, 2024", "b": "李四, 2023"}
     assert citation_text(("a",), {}, labels=labels, style="author-year") == "(张三, 2024)"

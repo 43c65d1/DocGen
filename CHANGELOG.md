@@ -6,6 +6,10 @@
 
 ## [Unreleased]
 
+### 新增（著者-年制同作者同年）
+
+- 同作者同年多篇自动生成 `2024a` / `2024b` 后缀，正文标签与文献表同步；
+- `tests/render/test_bibliography.py` 增加 1 项（共 33 项）。
 ### 新增（公式图片兜底）
 
 - `[math] fallback = "image"`：OMML 不可用或转换失败时用 matplotlib mathtext 渲染 PNG；

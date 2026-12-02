@@ -300,7 +300,11 @@ def plan_bibliography(
 
     settings = bibliography_settings(config)
     labels = {key: _author_year_label(references[key]) for key in numbers}
+    suffixes: dict[str, str] = {}
     if settings.citation_style == "author-year":
+        suffixes = _year_suffixes(list(numbers), labels)
+        for key, suffix in suffixes.items():
+            labels[key] += suffix
         ordered = sorted(numbers, key=lambda key: (labels[key].casefold(), key))
     else:
         ordered = list(numbers)
@@ -314,6 +318,7 @@ def plan_bibliography(
                 truncate=settings.author_truncate,
                 et_al=settings.et_al,
                 western_initials=settings.western_initials,
+                year_suffix=suffixes.get(key, ""),
             )
         else:
             body = format_reference(
@@ -448,12 +453,29 @@ def _surname(name: str) -> str:
     return tokens[-1] if tokens else text
 
 
+def _year_suffixes(keys: list[str], labels: dict[str, str]) -> dict[str, str]:
+    """同作者同年多篇 → ``2024a`` / ``2024b``（按引用顺序）。"""
+    groups: dict[str, list[str]] = {}
+    for key in keys:
+        label = labels[key]
+        author, _, year = label.rpartition(", ")
+        groups.setdefault(f"{author}\x00{year}", []).append(key)
+    suffixes: dict[str, str] = {}
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        for index, key in enumerate(members):
+            suffixes[key] = chr(ord("a") + index) if index < 26 else f"{index + 1}"
+    return suffixes
+
+
 def format_reference_author_year(
     entry: dict[str, Any],
     *,
     truncate: int = 0,
     et_al: str = "",
     western_initials: bool = False,
+    year_suffix: str = "",
 ) -> str:
     """著者-出版年制条目（APA 子集）：作者. (年). 标题. 出处/出版项."""
     kind = _text(entry.get("type")).lower() or "misc"
@@ -461,7 +483,7 @@ def format_reference_author_year(
         entry.get("author"), truncate=truncate, et_al=et_al, western_initials=western_initials
     )
     title = _text(entry.get("title"))
-    year = _text(entry.get("year")) or _text(entry.get("date"))[:4]
+    year = (_text(entry.get("year")) or _text(entry.get("date"))[:4]) + year_suffix
     journal = _text(entry.get("journal"))
     volume = _text(entry.get("volume"))
     issue = _text(entry.get("issue"))

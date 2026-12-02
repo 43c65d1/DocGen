@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 新增（init 预设扩充）
+
+- `docgen init --preset report|paper`：课程报告、期刊/会议短文骨架；
+- 现有 `minimal|thesis` 不变；新增预设均通过 check/build；
+- `tests/cli/test_init.py` 覆盖 report/paper。
 ### 新增（config 块名别名）
 
 - `[aliases]` 把自定义块名映射到 canonical 块名（如 `tg = "tablegrid"`）；

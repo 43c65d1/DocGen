@@ -89,8 +89,111 @@ _THESIS_CONTENT = """\
 ……
 """
 
+_REPORT_CONFIG = """\
+config_version = "0.1"
+
+[document]
+font.name = "宋体"
+font.latin = "Times New Roman"
+font.size = "小四"
+line_spacing = "20pt"
+heading_numbering = "decimal"
+
+[styles.cover_title]
+font.size = "二号"
+font.bold = true
+alignment = "center"
+space_after = "1.5cm"
+
+[styles.cover_line]
+font.size = "小三"
+alignment = "center"
+"""
+
+_REPORT_CONTENT = """\
+\\begin{cover}
+[课程报告]{.cover_title}
+
+[题目：……]{.cover_line}
+
+[姓名：……　　学号：……]{.cover_line}
+
+[2026 年 6 月]{.cover_line}
+\\end{cover}
+
+# 摘要 {-}
+
+摘要正文。**关键词**：关键词一；关键词二。
+
+# 引言
+
+正文。
+
+## 研究背景
+
+……
+
+# 结论
+
+……
+
+# 参考文献
+
+[1] ……
+"""
+
+_PAPER_CONFIG = """\
+config_version = "0.1"
+
+[document]
+font.name = "宋体"
+font.latin = "Times New Roman"
+font.size = "小四"
+line_spacing = "20pt"
+heading_numbering = false
+
+[styles.title]
+font.size = "三号"
+font.bold = true
+alignment = "center"
+space_after = "0.5cm"
+
+[styles.authors]
+font.size = "小四"
+alignment = "center"
+space_after = "1cm"
+"""
+
+_PAPER_CONTENT = """\
+# 论文题目
+
+[作者一，作者二]{.authors}
+
+# 摘要
+
+摘要正文。**关键词**：关键词一；关键词二。
+
+# 1 引言
+
+正文。
+
+# 2 方法
+
+……
+
+# 3 结论
+
+……
+
+# 参考文献
+
+[1] ……
+"""
+
 PRESETS: dict[str, dict[str, str]] = {
     "minimal": {"config.toml": _MINIMAL_CONFIG, "content.md": _MINIMAL_CONTENT},
+    "report": {"config.toml": _REPORT_CONFIG, "content.md": _REPORT_CONTENT},
+    "paper": {"config.toml": _PAPER_CONFIG, "content.md": _PAPER_CONTENT},
     "thesis": {"config.toml": _THESIS_CONFIG, "content.md": _THESIS_CONTENT},
 }
 

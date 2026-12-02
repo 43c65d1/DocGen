@@ -426,6 +426,7 @@ $$ x^2 $$
 - 行首要写字面量 `\cell` / `\row` 时写成 `\\cell` / `\\row` 转义；
 - 表题仍用 `\begin{table #tab:1}` 写在表格上方；
 - `tablegrid` / `tgrid` 单元格里可再放 `tablegrid` / `tgrid`（嵌套表格按单元格宽度缩放）；
+- `colspan` / `rowspan` 合并区域不能重叠，重叠报 `E4001`；
   出现 `\row` / `\cell` 之外的块报 `E4001`。
 
 **边界**：GFM 单元格只有行内内容（块级列表/公式块/图片不能进单元格）；

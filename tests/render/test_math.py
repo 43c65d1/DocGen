@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 from typing import ClassVar
 
@@ -20,9 +21,14 @@ from docgen.render.math import (
     latex_to_omml,
     math_settings,
     prepare_latex,
+    render_mathtext_png,
 )
 
 HAS_XSL = find_xsl() is not None
+HAS_MPL = importlib.util.find_spec("matplotlib") is not None
+requires_mpl = pytest.mark.skipif(
+    not HAS_MPL, reason="未安装 matplotlib（pip install docgen[math-image]）"
+)
 requires_xsl = pytest.mark.skipif(not HAS_XSL, reason="本机没有 MML2OMML.XSL（Office/LibreOffice）")
 
 #: 覆盖常见排版的公式测试集（手册要求 30~50 条）
@@ -218,3 +224,33 @@ def test_aligned_omml_is_matrix() -> None:
     assert result.omml is not None
     assert "<m:m" in result.omml
     assert "&amp;" not in result.omml
+
+
+@requires_mpl
+def test_mathtext_png_renders() -> None:
+    data = render_mathtext_png(r"\frac{a+b}{c}")
+    assert data is not None
+    assert data[:8] == b"\x89PNG\r\n\x1a\n"
+
+
+@requires_mpl
+def test_fallback_image_engine_in_docx(tmp_path: Path) -> None:
+    import io
+    import zipfile
+
+    from docgen.config import load_config
+    from docgen.parser.dfm import parse_dfm
+    from docgen.render.docx import render_docx_bytes
+
+    config_path = tmp_path / "c.toml"
+    config_path.write_text(
+        'config_version = "0.1"\n\n[math]\nengine = "plain"\nfallback = "image"\n',
+        encoding="utf-8",
+    )
+    data = render_docx_bytes(
+        parse_dfm("正文 $x^2$ 结束。\n"), load_config(config_path), base_dir=tmp_path
+    )
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        assert any(name.startswith("word/media/") for name in archive.namelist())
+        document = archive.read("word/document.xml").decode("utf-8")
+    assert "<w:drawing" in document

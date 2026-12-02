@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 新增（公式图片兜底）
+
+- `[math] fallback = "image"`：OMML 不可用或转换失败时用 matplotlib mathtext 渲染 PNG；
+- 依赖可选：未安装 matplotlib 时退回 LaTeX 文本，不影响构建；
+- `tests/render/test_math.py` 增加 2 项。
 ### 修复（合并区域重叠）
 
 - `tablegrid` / GFM 合并单元格区域重叠现在报 `E4001`，不再静默覆盖相邻单元格；

@@ -7,6 +7,7 @@
 
 - ``engine``：``auto``（默认，按可用性挑）| ``xsl`` | ``plain``
 - ``on_fail``：``error``（报 ``E5002``）| ``plain``（降级成 LaTeX 文本，默认）
+- ``fallback = "image"``：OMML 不可用/失败时用 matplotlib 渲染 PNG 兜底
 - ``xsl``：显式指定 XSL 路径；也可用环境变量 ``DOCGEN_MML2OMML``
 
 设计取舍：引擎可插拔、失败可观测。XSL 不是随处都有（Linux CI 通常没有），
@@ -29,6 +30,7 @@ __all__ = [
     "latex_to_omml",
     "math_settings",
     "prepare_latex",
+    "render_mathtext_png",
 ]
 
 #: 常见的 MML2OMML.XSL 位置（Windows 版 Office 随装；Linux/CI 通常没有）
@@ -86,6 +88,42 @@ def available_engines(xsl_path: str | Path | None = None) -> list[str]:
     return engines
 
 
+def render_mathtext_png(latex: str, *, fontsize: int = 12, dpi: int = 200) -> bytes | None:
+    """matplotlib mathtext 把 LaTeX 渲染成透明 PNG；不可用时返回 None。
+
+    只作为 OMML 不可用时的**图片兜底**（``[math] fallback = "image"``）：
+    公式在 Word 里不再可编辑，但至少能显示。
+    """
+    try:
+        import importlib
+        import io
+
+        # 可选依赖：用 importlib 导入，避免在没装 matplotlib 的环境里触发 mypy 报错
+        matplotlib = importlib.import_module("matplotlib")
+        matplotlib.use("Agg", force=True)
+        pyplot = importlib.import_module("matplotlib.pyplot")
+        plt = pyplot
+    except Exception:  # noqa: BLE001 - 可选依赖，缺了就走文本兜底
+        return None
+    fig = plt.figure(figsize=(0.01, 0.01), dpi=dpi)
+    try:
+        fig.text(0, 0, "$" + prepare_latex(latex).strip() + "$", fontsize=fontsize)
+        buffer = io.BytesIO()
+        fig.savefig(
+            buffer,
+            format="png",
+            dpi=dpi,
+            bbox_inches="tight",
+            pad_inches=0.02,
+            transparent=True,
+        )
+        return buffer.getvalue()
+    except Exception:  # noqa: BLE001 - mathtext 语法错误等，交给调用方降级
+        return None
+    finally:
+        plt.close(fig)
+
+
 def math_settings(config: Any) -> tuple[str, str, str | None]:
     """从 config 读 ``[math]``：返回 ``(engine, on_fail, xsl)``。"""
     table = getattr(config, "raw", {}).get("math", {})
@@ -93,6 +131,9 @@ def math_settings(config: Any) -> tuple[str, str, str | None]:
         table = {}
     engine = str(table.get("engine", "auto")).lower()
     on_fail = str(table.get("on_fail", "plain")).lower()
+    fallback = str(table.get("fallback", "plain")).lower()
+    if fallback in ("image", "png"):
+        on_fail = "image"
     xsl = table.get("xsl")
     return engine, on_fail, str(xsl) if xsl else None
 

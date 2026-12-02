@@ -700,6 +700,30 @@ def _render_code_block(state: _RenderState, block: CodeBlock) -> None:
             set_paragraph_border(paragraph, edge, color=border)
 
 
+def _math_fallback(state: _RenderState, paragraph: Any, latex: str) -> bool:
+    """公式转 OMML 失败时的兜底：``[math] fallback = "image"`` 画 PNG，否则 LaTeX 文本。
+
+    返回 ``True`` 表示已写入（图片或文本），调用方不需要再处理。
+    """
+    if state.math_on_fail == "image":
+        from .math import render_mathtext_png
+
+        data = render_mathtext_png(latex)
+        if data is not None:
+            from io import BytesIO
+
+            from docx.shared import Cm
+
+            try:
+                paragraph.add_run().add_picture(BytesIO(data), height=Cm(0.6))
+            except Exception:  # noqa: BLE001 - 图片写入失败退回文本
+                data = None
+            if data is not None:
+                return True
+    paragraph.add_run(latex).font.italic = True
+    return True
+
+
 def _render_formula(state: _RenderState, block: Formula) -> None:
     """块级公式：编号模式走三列表格；否则 LaTeX → OMML 居中段落。"""
     number = state.equation_numbers.get(id(block))
@@ -716,7 +740,7 @@ def _render_formula(state: _RenderState, block: Formula) -> None:
     if result.ok and make_math_paragraph(paragraph, result.omml or ""):
         return
     set_paragraph_indent(paragraph, first_line_chars=0)
-    paragraph.add_run(block.latex.strip()).font.italic = True
+    _math_fallback(state, paragraph, block.latex.strip())
 
 
 def _render_image_block(
@@ -1299,7 +1323,7 @@ def _fill_formula_cell(state: _RenderState, cell: Any, formula: Formula) -> None
     )
     if result.ok and make_math_paragraph(paragraph, result.omml or "", align="center"):
         return
-    paragraph.add_run(formula.latex.strip()).font.italic = True
+    _math_fallback(state, paragraph, formula.latex.strip())
 
 
 def _render_caption(
@@ -1990,7 +2014,7 @@ def _write_cell_formula(state: _RenderState, paragraph: Any, block: Formula) -> 
     )
     if result.ok and make_math_paragraph(paragraph, result.omml or ""):
         return
-    paragraph.add_run(block.latex.strip()).font.italic = True
+    _math_fallback(state, paragraph, block.latex.strip())
 
 
 def _write_cell_code(state: _RenderState, paragraph: Any, block: CodeBlock) -> None:
@@ -2974,7 +2998,7 @@ def _render_math_inline(state: _RenderState, paragraph: Any, latex: str) -> None
     )
     if result.ok and append_omml(paragraph, result.omml or ""):
         return
-    paragraph.add_run(latex).font.italic = True
+    _math_fallback(state, paragraph, latex)
 
 
 def _code_properties(state: _RenderState, language: str) -> dict[str, Any]:

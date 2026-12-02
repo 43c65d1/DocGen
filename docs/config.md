@@ -504,7 +504,8 @@ width = "45%"      # 子图图片宽度；空 = n 张平分正文宽的 90%
 ```toml
 [math]
 engine = "auto"       # auto / xsl / plain
-on_fail = "plain"     # plain = 降级文本；error = 报 E5002
+on_fail = "plain"          # error（报 E5002）/ plain（降级为 LaTeX 文本）
+fallback = "plain"         # plain / image（matplotlib 渲染 PNG，公式不可编辑）
 xsl = ""              # MML2OMML.XSL 路径；也可用 DOCGEN_MML2OMML
 numbering = "none"    # none / auto / chapter（公式自动编号）
 number_display_math = false  # true = 独立 $$…$$ 也编号（需 numbering=auto/chapter）

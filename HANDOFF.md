@@ -215,7 +215,7 @@ ruff check . && ruff format --check . && mypy src tests && pytest
 
 完整清单见 [LIMITATIONS.md](LIMITATIONS.md)（含"看着像 bug 其实不是"的清单）。
 明确**不做**的：文本框、艺术字、修订/批注、PDF 直接输出。
-明确**还没做**的：`docgen format`、公式的图片降级（matplotlib）。
+明确**还没做**的：`docgen format`。
 视觉回归已在 Windows 本地提供（Word + pdftoppm + ImageMagick，WSL/CI 自动 skip）。
 
 进度与已实现范围以 `docs/word.md` 的"已实现 / 仍未实现"与 [CHANGELOG.md](CHANGELOG.md) 为准。

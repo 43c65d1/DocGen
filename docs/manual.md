@@ -645,6 +645,9 @@ $$ x^2 $$
 
 ## 10. 公式：`[math]`
 
+> OMML 不可用（没有 Word / MML2OMML.XSL）时，`[math] fallback = "image"` 会改用
+> matplotlib mathtext 把公式渲染成 PNG 插入，保证在任意查看器里可见（代价：公式不可编辑）。
+
 > 多行公式可用 `aligned` / `align` / `gathered`（写在 `$$...$$` 里）：
 > 构建时转成 `array` 两列/一列矩阵，`&` 不会出现在正文；这是**近似对齐**
 > （列边界对齐，不是 TeX 的等号严格对齐），见 LIMITATIONS B20。

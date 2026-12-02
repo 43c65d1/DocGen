@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 新增（脚注/尾注编号设置）
+
+- `[footnote]` / `[endnote]`：`num_format`、`start`、`restart`（`continuous` / `eachSection` / `eachPage`）；
+- 写入 `settings.xml` 的 `w:footnotePr` / `w:endnotePr`，按 schema 顺序插入；
+- `tests/render/test_note_numbering.py` 6 项。
 ### 新增（学校风格论文预设）
 
 - `--preset thesis-engineering`：封面分类号/UDC/密级/学号、声明页签名栏、

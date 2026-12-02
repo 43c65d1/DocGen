@@ -239,6 +239,9 @@ def _build_document(
         # 没写 [[bibliography]]：参考文献表追加到文末
         _render_bibliography(state)
     sections.finish()
+    from .notes import apply_note_settings
+
+    apply_note_settings(document, config)
     _ensure_update_fields(document)
     _normalise_root(document)
     return document, state.footnotes, state

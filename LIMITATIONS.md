@@ -83,7 +83,7 @@
 
 | # | 限制 | 说明 |
 |---|---|---|
-| B1 | **公式没有图片回退** | 需要 Word 的 `MML2OMML.XSL`（Word 自带）把 MathML 转 OMML；没装 Word 的环境里公式可能不显示 |
+| B1 | **公式图片回退需可选依赖** | 默认仍走 OMML（需 Word 的 `MML2OMML.XSL`）；`[math] fallback = "image"` 时用 matplotlib mathtext 渲染 PNG（需安装 matplotlib，公式不可编辑） |
 | B2 | **不生成修订/批注** | 只输出最终排版 |
 | B3 | **预设库有限** | 已支持 `docgen init --preset minimal|report|paper|thesis`；学校/期刊专属模板仍需复制 `examples/` 或自建 |
 | B4 | **无 `docgen format`** | 不提供源码格式化 |

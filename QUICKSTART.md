@@ -55,6 +55,8 @@ scripts\setup.cmd --dev
 
 只跑不开发的话去掉 `--dev`（它只是多装 pytest / ruff / mypy）。
 
+公式图片兜底是可选依赖：`pip install "docgen[math-image]"`（安装 matplotlib）。
+
 脚本会**依次尝试几个来源**（镜像直连 → PyPI 直连 → 本地代理 + PyPI → 代理 + 镜像），
 用真实同步验证，哪个通用哪个，成功后会告诉你是从哪个源装的。
 

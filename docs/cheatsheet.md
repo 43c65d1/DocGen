@@ -261,6 +261,7 @@ logfile = ""
 | `[[en:文字]]` | 尾注（文末/节末，编号自动） |
 | `[footnote] restart = "eachPage"` | 脚注编号格式/重启（`eachSection` / `eachPage`） |
 | `[list] entry_style = "名"` | 插图/附表清单条目套用 `[styles.名]` |
+| `[pdf] font_check` | `off` / `warn` / `error`：转 PDF 后检查未嵌入字体 |
 | `[[diag:年份;项目]]` | **表格单元格**里的斜线表头（用 `;` 分隔，不能用 `\|`） |
 | `[[cite:key1,key2]]` | 文献引用（顺序编码制，需文献库 `--refs` / `[bibliography] file`） |
 | `[[bibliography]]` | 参考文献表位置（不写则自动追加到文末） |

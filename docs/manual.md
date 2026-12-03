@@ -859,7 +859,11 @@ docx 是唯一真源；PDF 是**后处理**（先出 docx，再交给外部引�
 enabled = true          # build 时自动转（默认 false）
 engine = "auto"         # auto / word / libreoffice
 timeout = 120           # 秒
+font_check = "warn"     # off / warn / error：生成后用 pdffonts 检查未嵌入字体
 ```
+
+- **字体嵌入检查**：`font_check = "warn"`（默认）在转换后扫描 PDF，未嵌入字体时打印 warn；
+  `"error"` 报 `E5005`，`"off"` 跳过；没有 `pdffonts` 时静默跳过。
 
 命令行（优先级最高）：
 

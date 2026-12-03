@@ -525,7 +525,11 @@ number_display_math = false  # true = 独立 $$…$$ 也编号（需 numbering=a
 figures = "插图清单"
 tables = "附表清单"
 heading_level = 1      # 1–9；用 Heading N 样式但取消编号
+entry_style = "list_entry"  # 条目段落/字体套用 [styles.list_entry]（可选）
 ```
+
+- `entry_style` 指向 `[styles.*]`：条目段落与其中的 run 都套用该样式
+  （字体/字号/对齐/缩进/段距），未定义时报 `E5001`；不写则沿用正文样式。
 
 条目由题注自动生成（编号 + 题注文字 + `PAGEREF` 页码域）；页码依赖查看器更新。
 

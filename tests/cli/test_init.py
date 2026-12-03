@@ -34,7 +34,9 @@ def test_init_minimal_builds(tmp_path: Path) -> None:
     assert output.is_file()
 
 
-@pytest.mark.parametrize("preset", ["minimal", "report", "paper"])
+@pytest.mark.parametrize(
+    "preset", ["minimal", "report", "paper", "thesis-engineering", "thesis-humanities"]
+)
 def test_init_presets_build(tmp_path: Path, preset: str) -> None:
     target = tmp_path / preset
     assert main(["init", str(target), "--preset", preset]) == 0
@@ -75,6 +77,39 @@ def test_init_refuses_existing_without_force(
     assert main(["init", str(target)]) == 2
     assert "已存在文件" in "".join(capsys.readouterr())
     assert (target / "content.md").read_text(encoding="utf-8") == "旧内容\n"
+
+
+def test_engineering_preset_has_gutter_and_odd_even_footer(tmp_path: Path) -> None:
+    target = tmp_path / "eng"
+    assert main(["init", str(target), "--preset", "thesis-engineering"]) == 0
+    config = (target / "config.toml").read_text(encoding="utf-8")
+    assert "page.gutter = 0.5" in config
+    assert "footer.odd.alignment" in config
+    output = target / "out.docx"
+    assert (
+        main(
+            [
+                "build",
+                str(target / "content.md"),
+                "-c",
+                str(target / "config.toml"),
+                "-o",
+                str(output),
+            ]
+        )
+        == 0
+    )
+    import zipfile
+
+    with zipfile.ZipFile(output) as archive:
+        names = archive.namelist()
+        document = archive.read("word/document.xml").decode("utf-8")
+        footer_odd = archive.read("word/footer1.xml").decode("utf-8")
+        footer_even = archive.read("word/footer2.xml").decode("utf-8")
+    assert "word/header1.xml" in names and "word/header2.xml" in names
+    assert "w:pageBreakBefore" in document
+    assert 'w:val="right"' in footer_odd
+    assert 'w:val="left"' in footer_even
 
 
 def test_init_force_overwrites(tmp_path: Path) -> None:

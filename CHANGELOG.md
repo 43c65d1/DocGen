@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 新增（插图/附表清单条目样式）
+
+- `[list] entry_style` 指向 `[styles.*]`，清单条目的段落与 run 都套用该样式；
+- 未定义样式报 `E5001`；不写时沿用正文样式；
+- `tests/render/test_caption_lists.py` 增加 2 项（共 13 项）。
 ### 新增（脚注/尾注编号设置）
 
 - `[footnote]` / `[endnote]`：`num_format`、`start`、`restart`（`continuous` / `eachSection` / `eachPage`）；

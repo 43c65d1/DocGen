@@ -2723,6 +2723,13 @@ def _render_caption_list(state: _RenderState, block: CaptionList) -> None:
         raise DocGenError(E_CONFIG, f"[list] heading_level 需要整数: {level!r}") from None
     if not 1 <= level_int <= 9:
         raise DocGenError(E_CONFIG, f"[list] heading_level 需要在 1–9: {level!r}")
+    entry_style = str(settings.get("entry_style", "") or "").strip()
+    entry_properties: dict[str, Any] = {}
+    if entry_style:
+        raw_properties = state.styles.get(entry_style)
+        if not isinstance(raw_properties, dict):
+            raise DocGenError(E_CONFIG, f"[list] entry_style 未定义: {entry_style!r}")
+        entry_properties = raw_properties
 
     heading = state.document.add_paragraph(style=f"Heading {level_int}")
     set_paragraph_numbering_none(heading)
@@ -2749,6 +2756,10 @@ def _render_caption_list(state: _RenderState, block: CaptionList) -> None:
         paragraph.add_run(line)
         paragraph.add_run().add_tab()
         append_field(paragraph, f"PAGEREF {caption.label} \\h", "1")
+        if entry_properties:
+            _apply_paragraph_properties(paragraph, entry_properties)
+            for run in paragraph.runs:
+                _apply_run_style(state, run, entry_properties)
 
 
 def _render_link(

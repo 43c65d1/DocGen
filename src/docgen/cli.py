@@ -233,13 +233,23 @@ def _pdf_wanted(config: Config, *, pdf: bool, no_pdf: bool) -> bool:
 
 
 def _write_pdf(output: Path, config: Config, *, engine: str | None) -> None:
-    from .pdf import convert, pdf_settings
+    from .pdf import check_font_embedding, convert, pdf_font_check, pdf_settings
 
     _, configured_engine, timeout = pdf_settings(config)
     chosen = engine or configured_engine
     pdf_path = output.with_suffix(".pdf")
     result = convert(output, pdf_path, engine=chosen, timeout=timeout)
     _OUTPUT.results(f"已生成 {result.path}（PDF，引擎 {result.engine}）")
+    mode = pdf_font_check(config)
+    if mode == "off":
+        return
+    missing = check_font_embedding(result.path, mode=mode)
+    if missing:
+        _OUTPUT.warn(
+            "PDF 有未嵌入字体（换机器/打印机可能显示异常）："
+            + "、".join(sorted(set(missing)))
+            + '（可用 [pdf] font_check = "off" 关闭检查）'
+        )
 
 
 def _resolve_format(fmt: str | None) -> str:

@@ -20,7 +20,9 @@ docgen init demo              # 生成 demo/config.toml + demo/content.md
 cd demo && docgen build content.md -c config.toml -o out.docx
 docgen init report --preset report   # 课程报告骨架
 docgen init paper  --preset paper    # 期刊/会议短文骨架
-docgen init thesis --preset thesis   # 学位论文骨架：封面 + 摘要 + 目录 + 绪论
+docgen init thesis --preset thesis                # 学位论文骨架：封面 + 摘要 + 目录 + 绪论
+docgen init eng    --preset thesis-engineering    # 理工科：分类号/UDC/装订线/页码外侧
+docgen init hum    --preset thesis-humanities     # 文科：单页眉/居中页码
 ```
 
 然后：

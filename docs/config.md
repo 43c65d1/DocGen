@@ -410,6 +410,7 @@ docx 是唯一真源；PDF 是后处理（先出 docx，再交外部引擎转）
 enabled = false         # true = build 时自动转（也可用 --pdf）
 engine = "auto"         # auto / word / libreoffice
 timeout = 120           # 秒
+font_check = "warn"     # off / warn / error：生成后用 pdffonts 检查未嵌入字体
 ```
 
 | 引擎 | 依赖 | 说明 |

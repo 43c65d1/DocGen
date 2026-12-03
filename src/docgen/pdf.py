@@ -31,13 +31,18 @@ from .errors import E_CONFIG, E_PDF, DocGenError
 
 __all__ = [
     "ENGINES",
+    "FONT_CHECKS",
     "PdfResult",
     "available_engines",
     "build_word_script",
+    "check_font_embedding",
     "convert",
+    "pdf_font_check",
     "pdf_settings",
+    "pdffonts_path",
     "resolve_engine",
     "soffice_path",
+    "unembedded_fonts",
     "word_available",
 ]
 
@@ -169,6 +174,16 @@ def _as_bool(value: Any, label: str) -> bool:
     raise DocGenError(E_CONFIG, f"{label} 需要 true/false，收到 {value!r}")
 
 
+def pdf_font_check(config: Any) -> str:
+    """读 ``[pdf] font_check``：off / warn（默认）/ error。"""
+    raw = str(config.namespace("pdf").get("font_check", "warn") or "warn").strip().lower()
+    if raw not in FONT_CHECKS:
+        raise DocGenError(
+            E_CONFIG, f"[pdf] font_check 不支持: {raw!r}（可用：{' / '.join(FONT_CHECKS)}）"
+        )
+    return raw
+
+
 def pdf_settings(config: Any) -> tuple[bool, str, float]:
     """读 ``[pdf]`` 段：``(enabled, engine, timeout)``。
 
@@ -202,6 +217,67 @@ def pdf_settings(config: Any) -> tuple[bool, str, float]:
 # --------------------------------------------------------------------------
 # 转换
 # --------------------------------------------------------------------------
+#: 字体检查策略：off / warn / error
+FONT_CHECKS = ("off", "warn", "error")
+
+
+def pdffonts_path() -> str | None:
+    """找 poppler 的 pdffonts（PDF 字体清单工具）；没有则返回 None。"""
+    configured = os.environ.get("DOCGEN_PDFFONTS", "").strip()
+    if configured and Path(configured).is_file():
+        return configured
+    return shutil.which("pdffonts")
+
+
+def unembedded_fonts(pdf: Path, *, timeout: float = 30.0) -> list[str] | None:
+    """返回未嵌入的字体名；工具不可用或解析失败时返回 None（表示未知）。
+
+    pdffonts 输出列：name type encoding emb sub uni object ID，第四列是 emb（yes/no）。
+    """
+    executable = pdffonts_path()
+    if executable is None:
+        return None
+    try:
+        result = subprocess.run(
+            [executable, str(pdf)],
+            capture_output=True,
+            check=False,
+            timeout=timeout,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if result.returncode != 0:
+        return None
+    output = result.stdout.decode("utf-8", errors="replace")
+    lines = [line for line in output.splitlines() if line.strip()]
+    missing: list[str] = []
+    for line in lines[2:]:  # 前两行是表头与分隔线
+        columns = line.split()
+        if len(columns) < 4:
+            continue
+        if columns[3].lower() == "no":
+            missing.append(columns[0])
+    return missing
+
+
+def check_font_embedding(pdf: Path, *, mode: str = "warn") -> list[str]:
+    """按 ``[pdf] font_check`` 处理未嵌入字体：off 跳过，error 抛 E5005。"""
+    if mode not in FONT_CHECKS:
+        raise DocGenError(
+            E_CONFIG,
+            f"[pdf] font_check 不支持: {mode!r}（可用：{' / '.join(FONT_CHECKS)}）",
+        )
+    if mode == "off":
+        return []
+    missing = unembedded_fonts(pdf)
+    if not missing:
+        return []
+    detail = "、".join(sorted(set(missing)))
+    if mode == "error":
+        raise DocGenError(E_PDF, f"PDF 有未嵌入字体，换机器可能显示异常: {detail}")
+    return missing
+
+
 def convert(
     docx: Path,
     pdf: Path | None = None,

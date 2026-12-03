@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 新增（PDF 字体嵌入检查）
+
+- `[pdf] font_check = "off" | "warn" | "error"`（默认 warn）；
+- 转换后用 `pdffonts` 检查未嵌入字体：warn 打印告警，error 报 `E5005`，无工具时静默跳过；
+- `tests/render/test_pdf_fonts.py` 8 项。
 ### 新增（插图/附表清单条目样式）
 
 - `[list] entry_style` 指向 `[styles.*]`，清单条目的段落与 run 都套用该样式；

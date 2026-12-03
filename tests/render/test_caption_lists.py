@@ -53,6 +53,28 @@ def _document(tmp_path: Path, extra: str = "", markdown: str = DOC) -> str:
         return archive.read("word/document.xml").decode("utf-8")
 
 
+LIST_ENTRY = (
+    '\nentry_style = "list_entry"\n\n[styles.list_entry]\nfont.size = "五号"\nalignment = "left"\n'
+)
+
+
+def test_entry_style_applies_to_list_entries(tmp_path: Path) -> None:
+    document = _document(tmp_path, LIST_ENTRY)
+    paragraphs = re.findall(r"<w:p(?: [^>]*)?>.*?</w:p>", document, re.DOTALL)
+    entries = [p for p in paragraphs if "图 1" in p or "表 1" in p]
+    assert entries
+    for paragraph in entries:
+        assert '<w:sz w:val="21"/>' in paragraph
+        assert '<w:jc w:val="left"/>' in paragraph
+
+
+def test_unknown_entry_style_reports_error(tmp_path: Path) -> None:
+    with pytest.raises(DocGenError) as caught:
+        _document(tmp_path, '\nentry_style = "missing"\n')
+    assert caught.value.code == "E5001"
+    assert "entry_style" in caught.value.message
+
+
 def _texts(document: str) -> list[str]:
     paragraphs = re.findall(r"<w:p(?: [^>]*)?>.*?</w:p>", document, re.DOTALL)
     return [

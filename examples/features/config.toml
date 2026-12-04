@@ -158,3 +158,16 @@ numbering.format = "decimal"
 numbering.start = 1
 header.text = "DocGen 特性矩阵"
 footer.text = "第 PAGE 页"
+
+# ── 构建期变量（[[var:name]]）────────────────────────────────
+# 只在这里定义默认值；命令行 --var 覆盖优先。未定义的变量在 check 时报错。
+[vars]
+date = "2026年12月"
+school = "示例大学"
+
+# ── 文献库（[[cite:key]] / [[bibliography]]）────────────────
+# 文献库是独立 TOML；路径相对输入文件所在目录（也可用 --refs 覆盖）。
+[bibliography]
+file = "references.toml"
+title = "参考文献"
+entry_number = true

@@ -1,0 +1,22 @@
+# 特性矩阵的文献库（[[cite:key]] 用 key 引用，见 docs/manual.md 的「文献引用」）。
+# 编号按正文首次出现顺序分配，构建期烘焙成 "[1]" 这样的真实编号。
+
+[demo2024]
+type = "article"
+author = ["张三", "李四"]
+title = "中文排版中的行首禁则与标点挤压"
+journal = "排版学报"
+year = "2024"
+volume = "12"
+issue = "3"
+pages = "45-52"
+
+[demo2023]
+type = "article"
+author = ["王五"]
+title = "结构化文档生成中的表格合并模型"
+journal = "文档工程"
+year = "2023"
+volume = "8"
+issue = "1"
+pages = "12-20"

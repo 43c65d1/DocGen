@@ -1140,6 +1140,19 @@ footer.text = "第 PAGE 页"
 space_before = "1 line"
 space_after = "6pt"
 ```
+**统计字数与图表数量**
+
+```bash
+docgen stats content.md -c config.toml          # 人读：汉字 / 西文词 / 字符
+docgen stats content.md -c config.toml --json   # 机器读
+```
+
+- 统计发生在 include 展开与变量替换之后；`--blind` 先按盲审规则过滤再统计；
+- 汉字按 CJK 表意文字计，西文按字母/数字串计（`CSI`、`2024` 各算一个词）；
+- 字符（不含空白）含标点与行内代码，**不含**代码块与公式源码；
+- 图表与注记按 IR 节点计：块级图 / 行内图、表（含嵌套表）、块级 / 行内公式、
+  脚注、尾注、文献引用处数与 key 数。
+
 ---
 
 ## 15. 排查：特性「写了没生效」

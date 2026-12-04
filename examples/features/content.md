@@ -150,4 +150,128 @@ $$
 
 [[pagebreak]]
 
-最后一页：验证分页符、页眉「DocGen 特性矩阵」与页脚「第 N 页」。
+这一页：验证分页符、页眉「DocGen 特性矩阵」与页脚「第 N 页」。
+
+## 目录与清单
+
+`[[toc]]` 是 TOC 域（页码要 Word 更新域，见 docs/word.md）；
+`[[list:figures]]` / `[[list:tables]]` 按题注生成插图 / 附表清单，页码是 PAGEREF 域。
+三者都是**独立一行**的标记。
+
+[[toc]]
+
+[[list:figures]]
+
+[[list:tables]]
+
+## 表格：横向合并
+
+表题写在表格**上方**，`[[list:tables]]` 才收录得到；
+`[[merge:2]]` 让该格横跨两列，被跨过的格子写空即可（标记本身不渲染文字）。
+
+\begin{table #tab:merge}
+横向合并单元格
+\end{table}
+
+| 合并演示 | 右列 |
+| --- | --- |
+| 横跨两列 [[merge:2]] |  |
+| 普通行 | 普通行 |
+
+## 表格：纵向合并
+
+`[[merge:1,2]]` = 跨 1 列 2 行；第二行的第一个格子留空作为延续格。
+
+| 纵向合并 [[merge:1,2]] | 右列一 |
+| --- | --- |
+|  | 右列二 |
+
+## 表格：斜线表头与逐格边框
+
+`[[diag:年度;条目]]` 只写在**单元格内**（`;` 分隔两半，不能用 `|`）；
+`[[border:all]]` 给该格加全框线。两个标记都不渲染文字。
+
+\begin{table #tab:diag}
+斜线表头与逐格边框
+\end{table}
+
+| [[diag:年度;条目]] | 2023 | 2024 |
+| --- | --- | --- |
+| [[border:all]] 甲 | 1 | 2 |
+| 乙 | 3 | 4 |
+
+## 表格：结构化表格与嵌套
+
+`\begin{tgrid}`（`tablegrid` 的短名）用 `\row` / `\cell` 描述结构：
+单元格可写 `colspan` / `rowspan` / `align`，也能直接嵌一层表（按单元格宽度缩放）。
+
+\begin{tgrid}
+\row header
+\cell 结构表头
+\cell 说明
+\row
+\cell colspan=2 跨两列的一行
+\row
+\cell
+\begin{tgrid}
+\row
+\cell 内层 A
+\cell 内层 B
+\end{tgrid}
+\cell 外层右格
+\end{tgrid}
+
+\begin{tgrid}
+\row
+\cell [[table-width:80%]] 这张表总宽 80%
+\cell 右格
+\end{tgrid}
+
+## 子图
+
+`\begin{subfigures}` 里每个 `\begin{subfigure #fig:xxx}` 各带一个子题注
+（`（a）` / `（b）` 自动生成）；总图题仍用 `\begin{caption}`，写在容器后面。
+
+\begin{subfigures}
+\begin{subfigure #fig:sub-a}
+[[img:pics/photo.png width=3cm]]
+
+子图甲
+\end{subfigure}
+\begin{subfigure #fig:sub-b}
+[[img:pics/photo.png width=3cm]]
+
+子图乙
+\end{subfigure}
+\end{subfigures}
+
+\begin{caption #fig:subs}
+子图并排（总图题由 SEQ 生成）
+\end{caption}
+
+\begin{note}
+注：实线为实测值，虚线为拟合值。图注字号跟题注、左对齐、无首行缩进。
+\end{note}
+
+## 浮动图片（文字环绕）
+
+`wrap` 非空即为浮动定位（`wp:anchor`）：下面这段文字会绕排到图片左侧。
+图片宽 3cm、右对齐、四周留白 0.3cm。
+
+[[img:pics/photo.png width=3cm wrap=square align=right dist=0.3cm]]
+
+## 构建期变量
+
+日期：[[var:date]]；单位：[[var:school]]。取值来自 config 的 `[vars]`，
+可用 `--var name=value` 覆盖（覆盖值优先）。
+
+## 尾注
+
+正文带尾注[[en:尾注：来源说明，落在文末]]，与脚注区分（脚注在页底）。
+
+## 文献引用与参考文献表
+
+如文献所述[[cite:demo2024]]，另见[[cite:demo2023,demo2024]]。编号按**首次出现顺序**分配，
+`[[bibliography]]` 指定文献表位置（不写则自动追加到文末）。
+
+[[bibliography]]

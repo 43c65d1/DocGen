@@ -38,6 +38,16 @@ docgen build examples/features/content.md -c examples/features/config.toml -o ex
 | 题注 / 引用 | `\begin{caption}` / `[[ref:]]` | 图 1 / 式 (1) | `SEQ` / `REF` 域 + 书签 |
 | 脚注 | `[[fn:…]]` | 页底脚注 | `word/footnotes.xml` |
 | 分节 / 页码 / 页眉页脚 | `[[sections]]` | 两节、罗马→阿拉伯、页眉页脚 | `w:sectPr` / `w:pgNumType` / header-footer 部件 |
+| 目录 / 清单 | `[[toc]]` / `[[list:figures]]` | 目录、插图 / 附表清单 | `TOC` 域 / `PAGEREF` 域 |
+| 合并单元格 | `[[merge:2]]` / `[[merge:1,2]]` | 跨列 / 跨行 | `w:gridSpan` / `w:vMerge` |
+| 结构化表格 | `\begin{tgrid}` + `colspan` / `rowspan` | 单元格内可放列表 / 公式 / 图片 / 嵌套表 | 单元格内嵌套 `<w:tbl>` |
+| 斜线表头 | `[[diag:年度;条目]]` | 单元格对角斜线 | `w:tl2br` 边框 |
+| 子图 | `\begin{subfigures}` | 并排子图 + （a）/（b） | 同段多个 `w:drawing` |
+| 图注 / 表注 | `\begin{note}` | 题注下方小字注 | 独立段落 + 注样式 |
+| 浮动图片 | `[[img:… wrap=square]]` | 文字绕排 | `<wp:anchor>` |
+| 构建期变量 | `[[var:date]]` + `[vars]` | 出现 `2026年12月` | 渲染前替换（与 `build` 一致） |
+| 尾注 | `[[en:…]]` | 文末尾注 | `word/endnotes.xml` |
+| 文献引用 | `[[cite:demo2024]]` + `[[bibliography]]` | `[1]` 与文献表条目 | 构建期烘焙的编号与条目 |
 
 ## 重要：Markdown 语法用的是「内置样式名」
 
@@ -56,17 +66,16 @@ docgen build examples/features/content.md -c examples/features/config.toml -o ex
 （`config 是唯一真源`）。只在 config 里写 `[styles.feature_bold]` 而正文用
 `**粗体**`，就是典型的「写了配置却没生效」。
 
-## 两个后端的键名差异
+## 键名只有点号嵌套一种写法
 
-同一份 config 服务两个后端，各自读自己认识的键：
+| 写法 | 结果 |
+|---|---|
+| `font.bold` / `font.color` / `font.name` | 生效（点号嵌套键） |
+| `font_weight` / `color` / `font_family` | **静默不生效**（早期 HTML 后端的扁平键） |
 
-| 后端 | 键名风格 | 例 |
-|---|---|---|
-| Word | 点号键（嵌套） | `font.bold` / `font.color` / `font.name` |
-| HTML | 扁平键 | `font_weight` / `color` / `font_family` |
-
-所以本示例的样式**两种键都写**。只写 `font.bold` 时 HTML 侧不会加粗；
-只写 `font_weight` 时 Word 侧不会加粗。
+HTML 参照后端已移除，现在只产出 Word。扁平键既不报错也不生效，
+是「改了 config 却没反应」最常见的原因；`docgen dump-styles -c config.toml`
+能看到实际读到的值。
 
 ## 本示例额外演示的三项（后续需求）
 

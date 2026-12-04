@@ -21,6 +21,7 @@ from docgen.parser.dfm import parse_dfm
 from docgen.render.docx import render_docx_bytes
 from docgen.render.math import find_xsl
 from docgen.render.ooxml_check import validate_parts, validate_with_schema
+from docgen.vars import apply_vars, var_values
 
 #: 数学若要产出 OMML，需要 Office 的 ``MML2OMML.XSL``。
 #: **没有它时引擎按设计降级为纯文本**（见 `render/math.py` 的设计取舍），
@@ -39,7 +40,9 @@ def parts() -> dict[str, bytes]:
     """把整份特性矩阵渲染一次，供所有断言复用。"""
     config = load_config(FIXTURES / "config.toml")
     markdown = (FIXTURES / "content.md").read_text(encoding="utf-8")
-    data = render_docx_bytes(parse_dfm(markdown), config, base_dir=FIXTURES)
+    # 与 `docgen build` 一致：先展开构建期变量（[[var:...]]），再渲染。
+    blocks = apply_vars(parse_dfm(markdown), var_values(config))
+    data = render_docx_bytes(blocks, config, base_dir=FIXTURES)
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         return {name: archive.read(name) for name in archive.namelist()}
 
@@ -251,6 +254,67 @@ def test_image_embedded_with_width(parts: dict[str, bytes]) -> None:
 
 def test_page_break(parts: dict[str, bytes]) -> None:
     assert 'w:type="page"' in parts["word/document.xml"].decode("utf-8")
+
+
+# --------------------------------------------------------------------------
+# 块级特性补充：目录 / 清单 / 合并 / 嵌套表 / 斜线表头 / 子图 / 图注 / 浮动图
+# --------------------------------------------------------------------------
+def test_toc_field_present(xml: str) -> None:
+    assert 'TOC \\o "1-9"' in xml
+
+
+def test_caption_lists_rendered(xml: str) -> None:
+    """插图 / 附表清单按题注生成，页码是 PAGEREF 域。"""
+    assert "插图清单" in xml and "附表清单" in xml
+    assert "PAGEREF" in xml
+
+
+def test_grid_merge_spans(xml: str) -> None:
+    """``[[merge:2]]`` → gridSpan；``[[merge:1,2]]`` → vMerge。"""
+    assert "w:gridSpan" in xml
+    assert "w:vMerge" in xml
+
+
+def test_nested_table_inside_cell(xml: str) -> None:
+    assert re.search(r"<w:tc>.*?<w:tbl>", xml, re.DOTALL) is not None
+
+
+def test_diagonal_header_and_cell_border(xml: str) -> None:
+    assert "年度" in xml and "条目" in xml
+    assert "tl2br" in xml
+    assert "<w:tcBorders>" in xml
+
+
+def test_subfigures_with_captions(xml: str) -> None:
+    assert "子图甲" in xml and "子图乙" in xml
+    assert "（a）" in xml and "（b）" in xml
+
+
+def test_figure_note_rendered(xml: str) -> None:
+    assert "实线为实测值" in xml
+
+
+def test_floating_image_is_anchor(xml: str) -> None:
+    assert "<wp:anchor" in xml
+
+
+def test_table_width_marker_not_rendered(xml: str) -> None:
+    assert "这张表总宽 80%" in xml
+    assert "[[table-width:" not in xml
+
+
+def test_vars_substituted(xml: str) -> None:
+    assert "2026年12月" in xml and "示例大学" in xml
+
+
+def test_endnotes_part(parts: dict[str, bytes]) -> None:
+    assert "word/endnotes.xml" in parts
+    assert "尾注：来源说明" in parts["word/endnotes.xml"].decode("utf-8")
+
+
+def test_citation_numbers_and_reference_entries(xml: str) -> None:
+    assert "[1]" in xml and "[2]" in xml
+    assert "参考文献" in xml and "排版学报" in xml
 
 
 # --------------------------------------------------------------------------

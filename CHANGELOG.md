@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+### 变更（特性矩阵示例扩充）
+
+- `examples/features/` 补齐目录与清单、合并单元格、结构化表格与嵌套表、斜线表头、
+  子图、图注、浮动图片、构建期变量、尾注、文献引用与参考文献表，并新增 `references.toml`；
+- `tests/integration/test_feature_matrix.py` 增加 12 项断言；渲染前先展开 `[[var:...]]`，
+  与 `docgen build` 走同一条路径；
+- `examples/features/README.md` 删除已移除的 HTML 后端键名说明，改为「只有点号嵌套键」。
+
 ### 新增（PDF 字体嵌入检查）
 
 - `[pdf] font_check = "off" | "warn" | "error"`（默认 warn）；

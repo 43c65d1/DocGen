@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+### 新增（字数与图表统计）
+
+- `docgen stats INPUT [-c CONFIG] [--json] [--blind] [--var NAME=VALUE]`：统计汉字 / 西文词 /
+  字符（不含空白）、块与段落、标题分级、列表项、代码块行数、图（块级 / 行内）、表、
+  公式（块级 / 行内）、脚注、尾注、文献引用（处数 / key 数）；
+- 统计前展开 include、替换 `[[var:]]`，`--blind` 按盲审规则过滤；
+- `tests/cli/test_stats.py` 6 项。
+
 ### 新增（图片裁剪）
 
 - `[[img:... crop=...]]` / `[image] crop`：按**原图每边**的百分比裁剪（写进 `a:srcRect`，

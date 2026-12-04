@@ -6,6 +6,13 @@
 
 ## [Unreleased]
 
+### 修复（嵌套表格宽度单位错误）
+
+- 嵌套表的总宽与列宽按单元格宽度（缇）写入；此前把 python-docx 的 EMU 直接当缇，
+  写出 635 倍宽的 `w:tblW`（如 2880360）：Word 仍能打开，但导出 PDF 报
+  「无法准备用于导出的文档」；
+- 新增 `units.emu_to_twips()`；`tests/render/test_table_block_cells.py` 增加 1 项回归。
+
 ### 新增（字数与图表统计）
 
 - `docgen stats INPUT [-c CONFIG] [--json] [--blind] [--var NAME=VALUE]`：统计汉字 / 西文词 /

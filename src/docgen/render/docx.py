@@ -2029,8 +2029,12 @@ def _write_cell_table(state: _RenderState, writer: _CellWriter, block: Table) ->
     cell = writer.cell
     cell._tc.append(element)
     if cell.width is not None and len(nested.columns):
+        from ..units import emu_to_twips
+
         columns = len(nested.columns)
-        width = int(cell.width) // columns
+        # ``cell.width`` 是 EMU，表格宽度要缇：直接整除会写出 635 倍宽的表格，
+        # Word 打开正常、导出 PDF 报「无法准备用于导出的文档」。
+        width = max(1, emu_to_twips(int(cell.width)) // columns)
         set_table_width(nested, [width] * columns)
     writer.after_table(cell.add_paragraph())
 

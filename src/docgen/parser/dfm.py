@@ -648,6 +648,7 @@ def _paragraph_block(open_token: Token, inline_token: Token | None) -> BlockNode
             wrap=_image_attribute(children, "wrap"),
             dist=_image_attribute(children, "dist"),
             vpos=_image_attribute(children, "vpos"),
+            crop=_image_attribute(children, "crop"),
             source_line=source_line,
         )
     return Paragraph(content=content, source_line=source_line)

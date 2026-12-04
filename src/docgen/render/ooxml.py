@@ -75,6 +75,7 @@ __all__ = [
     "set_paragraph_numbering_none",
     "set_paragraph_shading",
     "set_paragraph_spacing",
+    "set_picture_crop",
     "set_row_cant_split",
     "set_row_height",
     "set_run_color",
@@ -1144,6 +1145,40 @@ def set_floating_picture(
         anchor.append(wrap_element)
 
     drawing.replace(inline, anchor)
+    return True
+
+
+def set_picture_crop(
+    paragraph: Any,
+    *,
+    left: int = 0,
+    top: int = 0,
+    right: int = 0,
+    bottom: int = 0,
+) -> bool:
+    """给段落里的图片加 ``a:srcRect``（按百分比裁剪）。
+
+    四个值是**原图对应边被裁掉的比例**，单位 1/1000 百分比（10% → 10000）。
+    ``a:srcRect`` 在 ``CT_BlipFillProperties`` 里位于 ``a:blip`` 之后、``a:stretch``
+    之前——顺序错了 Word 会忽略裁剪（与其它属性容器一样是 schema 强制顺序）。
+
+    返回是否找到图片（图片缺失时段落里没有 ``pic:blipFill``）。
+    """
+    blip_fill = next(paragraph._p.iter(qn("pic:blipFill")), None)
+    if blip_fill is None:
+        return False
+    rect = blip_fill.find(qn("a:srcRect"))
+    if rect is None:
+        rect = OxmlElement("a:srcRect")
+        blip = blip_fill.find(qn("a:blip"))
+        if blip is not None:
+            blip.addnext(rect)
+        else:  # pragma: no cover - 合法图片一定有 a:blip
+            blip_fill.insert(0, rect)
+    rect.set("l", str(int(left)))
+    rect.set("t", str(int(top)))
+    rect.set("r", str(int(right)))
+    rect.set("b", str(int(bottom)))
     return True
 
 

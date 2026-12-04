@@ -102,6 +102,7 @@ from .ooxml import (
     set_paragraph_numbering_none,
     set_paragraph_shading,
     set_paragraph_spacing,
+    set_picture_crop,
     set_row_cant_split,
     set_row_height,
     set_run_border,
@@ -760,6 +761,7 @@ def _render_image_block(
     """
     paragraph = state.document.add_paragraph()
     width = block.width or _image_setting(state, "width")
+    crop = _image_crop(state, block)
     floating = _image_float(state, block)
     if floating is None:
         align = block.align or _image_setting(state, "align")
@@ -770,10 +772,10 @@ def _render_image_block(
             value = _image_setting(state, key)
             if value:
                 _apply_space(paragraph, edge, value)
-        _add_picture(state, paragraph, block.src, width=width)
+        _add_picture(state, paragraph, block.src, width=width, crop=crop)
     else:
         # 浮动图片：位置由锚点（positionH/positionV）决定，段距与段落对齐不再生效
-        _add_picture(state, paragraph, block.src, width=width)
+        _add_picture(state, paragraph, block.src, width=width, crop=crop)
         set_floating_picture(
             paragraph,
             wrap=floating["wrap"],
@@ -839,8 +841,52 @@ def _image_setting(state: _RenderState, key: str) -> str:
     return ""
 
 
-def _add_picture(state: _RenderState, paragraph: Any, src: str, width: str = "") -> None:
-    """图片：相对路径按源文件所在目录解析；``width`` 支持 ``2cm`` / ``1in`` / ``120px``。"""
+def _image_crop(state: _RenderState, block: ImageBlock) -> tuple[int, int, int, int] | None:
+    """``crop=``：按百分比裁剪，返回 ``(left, top, right, bottom)``（1/1000 百分比）。
+
+    写法与 CSS 简写一致：一个值 = 四边相同，四个值 = 上 / 右 / 下 / 左。
+    裁剪在缩放之前生效，所以 ``width=`` 指的是**裁剪后**的显示宽度。
+    """
+    text = (block.crop or _image_setting(state, "crop")).strip()
+    if not text:
+        return None
+    parts = [part.strip().rstrip("%").strip() for part in text.split(",")]
+    if len(parts) not in (1, 4):
+        raise DocGenError(
+            E_CONFIG,
+            f"[image] crop 需要 1 个或 4 个百分比: {text!r}"
+            "（如 crop=10 或 crop=10,5,10,5，顺序为上右下左）",
+        )
+    if len(parts) == 1:
+        parts = parts * 4
+    values: list[int] = []
+    for part in parts:
+        try:
+            percent = float(part)
+        except ValueError:
+            raise DocGenError(
+                E_CONFIG, f"[image] crop 无法识别: {part!r}（用百分比数字，如 10 或 10%）"
+            ) from None
+        if not 0.0 <= percent <= 100.0:
+            raise DocGenError(E_CONFIG, f"[image] crop 每边需在 0–100 之间: {part!r}")
+        values.append(round(percent * 1000))
+    top, right, bottom, left = values
+    if left + right >= 100000 or top + bottom >= 100000:
+        raise DocGenError(E_CONFIG, f"[image] crop 相对两边之和需小于 100%: {text!r}")
+    return (left, top, right, bottom)
+
+
+def _add_picture(
+    state: _RenderState,
+    paragraph: Any,
+    src: str,
+    width: str = "",
+    crop: tuple[int, int, int, int] | None = None,
+) -> None:
+    """图片：相对路径按源文件所在目录解析；``width`` 支持 ``2cm`` / ``1in`` / ``120px``。
+
+    ``crop`` 是 ``(left, top, right, bottom)``（1/1000 百分比），非空时写进 ``a:srcRect``。
+    """
     candidate = Path(src)
     if not candidate.is_absolute() and state.base_dir is not None:
         candidate = state.base_dir / src
@@ -848,12 +894,13 @@ def _add_picture(state: _RenderState, paragraph: Any, src: str, width: str = "")
         paragraph.add_run(f"[图片缺失: {src}]")
         return
     run = paragraph.add_run()
-    if width:
-        length = length_from_text(width)
-        if length is not None:
-            run.add_picture(str(candidate), width=length)
-            return
-    run.add_picture(str(candidate))
+    length = length_from_text(width) if width else None
+    if length is not None:
+        run.add_picture(str(candidate), width=length)
+    else:
+        run.add_picture(str(candidate))
+    if crop is not None:
+        set_picture_crop(paragraph, left=crop[0], top=crop[1], right=crop[2], bottom=crop[3])
 
 
 _PARA_BORDER_STYLES = frozenset(

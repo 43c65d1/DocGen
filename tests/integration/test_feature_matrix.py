@@ -303,6 +303,13 @@ def test_table_width_marker_not_rendered(xml: str) -> None:
     assert "[[table-width:" not in xml
 
 
+def test_image_crop_writes_src_rect(xml: str) -> None:
+    """``crop=0,10,0,10``（上右下左）→ 左右各 10%（10000）。"""
+    rect = re.search(r'<a:srcRect l="(\d+)" t="(\d+)" r="(\d+)" b="(\d+)"', xml)
+    assert rect is not None
+    assert rect.groups() == ("10000", "0", "10000", "0")
+
+
 def test_vars_substituted(xml: str) -> None:
     assert "2026年12月" in xml and "示例大学" in xml
 

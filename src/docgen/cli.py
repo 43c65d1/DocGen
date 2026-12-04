@@ -42,6 +42,7 @@ from .normalize import normalize_text
 from .output import DEFAULT_FILE_LEVEL, SECRET_HINTS, Output
 from .parser.dfm import parse_dfm
 from .render.docx import render_docx
+from .stats import collect_stats, format_report
 from .validate import ContentError, validate_content
 from .vars import apply_vars, parse_var_overrides, var_values
 
@@ -281,6 +282,34 @@ def _dump_styles(config_path: Path, raw: bool = False) -> None:
     config = load_config(config_path)
     table = config.raw if raw else build_style_tree(config)
     _OUTPUT.results(render_table(table).rstrip("\n"))
+
+
+def _stats(
+    path: Path,
+    config_path: Path | None,
+    as_json: bool = False,
+    blind: bool = False,
+    var_overrides: tuple[str, ...] = (),
+) -> int:
+    """统计字数与图表数量；口径见 :mod:`docgen.stats`。"""
+    _OUTPUT.log(f"读取源文件: {path}")
+    config = load_config(config_path or (path.parent / "config.toml"))
+    _apply_output_config(config)
+    blind_enabled, placeholder = blind_settings(config)
+    names = blind_names(config)
+    values = var_values(config, parse_var_overrides(var_overrides))
+    if blind:
+        blind_enabled = True
+    with use_block_aliases(block_aliases(config)):
+        blocks, _files = expand_includes(path)
+    blocks = apply_vars(blocks, values)
+    blocks = apply_blind(blocks, enabled=blind_enabled, placeholder=placeholder, names=names)
+    stats = collect_stats(blocks)
+    if as_json:
+        _OUTPUT.results(json.dumps(stats.as_dict(), ensure_ascii=False, indent=2))
+    else:
+        _OUTPUT.results(format_report(stats))
+    return EXIT_OK
 
 
 def _check(
@@ -585,6 +614,21 @@ def _build_parser() -> argparse.ArgumentParser:
         help="文献库 TOML（校验 [[cite:...]] 用；也可在 config 写 [bibliography] file）",
     )
 
+    stats = sub.add_parser("stats", help="统计字数与图表数量")
+    stats.add_argument("input", type=Path, help="DFM 源文件（Markdown 子集）")
+    stats.add_argument(
+        "-c", "--config", type=Path, default=None, help="config.toml（缺省用内置默认样式）"
+    )
+    stats.add_argument("--blind", action="store_true", help="盲审模式：先按条件内容过滤再统计")
+    stats.add_argument(
+        "--var",
+        action="append",
+        default=[],
+        metavar="NAME=VALUE",
+        help="构建期变量，可重复：--var date=2026年6月",
+    )
+    stats.add_argument("--json", action="store_true", dest="as_json", help="以 JSON 输出结果")
+
     bug = sub.add_parser("bug-report", help="打包环境与 config 摘要，便于报错反馈")
     bug.add_argument(
         "--output",
@@ -658,6 +702,14 @@ def main(argv: list[str] | None = None) -> int:
                 args.as_json,
                 args.strict,
                 refs=args.refs,
+                blind=args.blind,
+                var_overrides=tuple(args.var),
+            )
+        elif args.cmd == "stats":
+            exit_code = _stats(
+                args.input,
+                args.config,
+                args.as_json,
                 blind=args.blind,
                 var_overrides=tuple(args.var),
             )

@@ -533,6 +533,45 @@ def test_hanging_indent_render(tmp_path: Path) -> None:
     assert 'w:hanging="480"' in document
 
 
+def test_citation_text_round_bracket() -> None:
+    numbers = {"a": 1, "b": 2, "c": 3}
+    assert citation_text(("a", "b", "c"), numbers, bracket="round") == "(1-3)"
+
+
+def test_citation_text_without_bracket() -> None:
+    numbers = {"a": 1, "b": 2}
+    assert citation_text(("a", "b"), numbers, bracket="none") == "1,2"
+
+
+def test_citation_bracket_round_render(tmp_path: Path) -> None:
+    document = _render(
+        tmp_path,
+        "引用[[cite:zhang2024]]。\n",
+        _refs(tmp_path),
+        extra='\n[bibliography]\ncitation_bracket = "round"\n',
+    )
+    assert "(1)" in document.split("参考文献")[0]
+
+
+def test_citation_bracket_none_with_superscript(tmp_path: Path) -> None:
+    document = _render(
+        tmp_path,
+        "引用[[cite:zhang2024]]。\n",
+        _refs(tmp_path),
+        extra='\n[bibliography]\ncitation_bracket = "none"\ncitation_superscript = true\n',
+    )
+    body = document.split("参考文献")[0]
+    assert "<w:t>1</w:t>" in body
+    assert "[1]" not in body
+    assert 'w:vertAlign w:val="superscript"' in body
+
+
+def test_citation_bracket_invalid(tmp_path: Path) -> None:
+    with pytest.raises(DocGenError) as caught:
+        bibliography_settings(_config(tmp_path, '\n[bibliography]\ncitation_bracket = "curly"\n'))
+    assert caught.value.code == "E5001"
+
+
 def test_bibliography_settings_validation(tmp_path: Path) -> None:
     for extra in (
         "\n[bibliography]\nhanging_chars = -1\n",

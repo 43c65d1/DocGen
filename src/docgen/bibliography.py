@@ -81,6 +81,8 @@ class BibliographyPlan:
     labels: dict[str, str] = field(default_factory=dict)
     #: 引用风格：numeric / author-year
     citation_style: str = "numeric"
+    #: 正文引用编号的括号：square / round / none
+    citation_bracket: str = "square"
     #: 条目是否带 ``[n]`` 前缀（顺序编码制默认带）
     entry_number: bool = True
     #: 正文 ``[[cite:]]`` 上标
@@ -101,6 +103,7 @@ class BibliographySettings:
     et_al: str = ""
     western_initials: bool = False
     citation_style: str = "numeric"
+    citation_bracket: str = "square"
 
 
 def _bool_setting(settings: dict[str, Any], key: str, default: bool) -> bool:
@@ -141,8 +144,26 @@ def _citation_style(settings: dict[str, Any]) -> str:
     )
 
 
+#: 正文引用编号的括号写法
+CITATION_BRACKETS = ("square", "round", "none")
+
+_BRACKET_ALIASES = {"[]": "square", "()": "round", "": "none", "off": "none"}
+
+
+def _citation_bracket(settings: dict[str, Any]) -> str:
+    raw = str(settings.get("citation_bracket", "square") or "square").strip().lower()
+    if raw in CITATION_BRACKETS:
+        return raw
+    alias = _BRACKET_ALIASES.get(raw)
+    if alias is not None:
+        return alias
+    raise DocGenError(
+        E_CONFIG, f"[bibliography] citation_bracket 不支持: {raw!r}（square / round / none）"
+    )
+
+
 def bibliography_settings(config: Config) -> BibliographySettings:
-    """解析 ``[bibliography]``：条目编号 / 引用上标 / 悬挂缩进 / 作者截断。"""
+    """解析 ``[bibliography]``：条目编号 / 引用上标与括号 / 悬挂缩进 / 作者截断。"""
     raw = config.namespace("bibliography")
     return BibliographySettings(
         title=str(raw.get("title", "参考文献") or "参考文献"),
@@ -153,6 +174,7 @@ def bibliography_settings(config: Config) -> BibliographySettings:
         et_al=str(raw.get("et_al", "") or ""),
         western_initials=_bool_setting(raw, "western_initials", False),
         citation_style=_citation_style(raw),
+        citation_bracket=_citation_bracket(raw),
     )
 
 
@@ -335,6 +357,7 @@ def plan_bibliography(
         entries=tuple(entries),
         labels=labels,
         citation_style=settings.citation_style,
+        citation_bracket=settings.citation_bracket,
         entry_number=numbered,
         citation_superscript=settings.citation_superscript and settings.citation_style == "numeric",
         hanging_chars=settings.hanging_chars,
@@ -516,8 +539,9 @@ def citation_text(
     *,
     labels: dict[str, str] | None = None,
     style: str = "numeric",
+    bracket: str = "square",
 ) -> str:
-    """``('a','b','c')`` → ``[1,2,3]``（顺序制）或 ``(张三, 2024; 李四, 2023)``。"""
+    """``('a','b','c')`` → ``[1,2,3]`` / ``(1,2,3)`` / ``1,2,3``，或 ``(张三, 2024)``。"""
     if style == "author-year":
         values: list[str] = []
         for key in keys:
@@ -540,7 +564,10 @@ def citation_text(
             pieces.append(f"{run[0]}-{run[-1]}")
         else:
             pieces.extend(str(item) for item in run)
-    return "[" + ",".join(pieces) + "]"
+    if bracket == "none":
+        return ",".join(pieces)
+    opening, closing = ("(", ")") if bracket == "round" else ("[", "]")
+    return opening + ",".join(pieces) + closing
 
 
 # --------------------------------------------------------------------------

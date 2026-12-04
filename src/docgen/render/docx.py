@@ -2723,6 +2723,7 @@ def _render_inline(
                 plan.numbers,
                 labels=getattr(plan, "labels", None),
                 style=getattr(plan, "citation_style", "numeric"),
+                bracket=getattr(plan, "citation_bracket", "square"),
             )
             if plan is not None
             else ""

@@ -1124,3 +1124,22 @@ footer.text = "第 PAGE 页"
 space_before = "1 line"
 space_after = "6pt"
 ```
+---
+
+## 15. 排查：特性「写了没生效」
+
+先定点，再改配置。`examples/features/` 是**一行一个特性**的矩阵示例，
+每行都带一个肉眼可辨、机器可断言的信号值；对应断言在
+`tests/integration/test_feature_matrix.py`。
+
+```bash
+docgen check examples/features/content.md -c examples/features/config.toml --strict
+docgen build examples/features/content.md -c examples/features/config.toml -o features.docx
+```
+
+产物里哪一项不对，就定位到哪一层：
+
+- **格式没变** → `docgen dump-styles -c config.toml` 看实际读到的键值
+  （扁平键不生效，见 LIMITATIONS A5）；
+- **结构不对** → `docgen dump-ir content.md` 看解析结果（标记是否被识别成对应节点）；
+- **都没问题** → 换 Word 打开：LibreOffice 预览会忽略右页边距（LIMITATIONS C1）。

@@ -299,6 +299,7 @@ logfile = ""
 ```bash
 docgen init   demo [--preset minimal|report|paper|thesis|thesis-engineering|thesis-humanities]
 docgen check  input.md -c config.toml [--strict] [--json]   # 校验
+docgen stats  input.md -c config.toml [--json]              # 字数与图表统计
 docgen build  input.md -c config.toml -o out.docx           # 生成 .docx
 docgen build  input.md -c config.toml -o out.docx --pdf     # 同时转 out.pdf
 docgen build  input.md -c config.toml -o out.docx --refs references.toml  # 文献引用

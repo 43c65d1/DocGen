@@ -234,6 +234,7 @@ logfile = ""
 |---|---|
 | `[[img:path width=3cm align=center]]` | 图片（独占一行时是块级图） |
 | `[[img:path wrap=square align=right dist=0.3cm]]` | 浮动图片 + 文字环绕（`square`/`top-bottom`/`behind`/`front`） |
+| `[[img:path crop=10]]` / `crop=0,8,0,8` | 图片裁剪（百分比；一个值 = 四边相同，四个值 = 上右下左） |
 | `[[pagebreak]]` | 分页 |
 | `[[sectionbreak]]` | 切到下一个 `[[sections]]` 配置的新节 |
 | `\begin{cover}` … `\end{cover}` | 封面/声明页单独成页（默认页面垂直居中；`[cover] valign = "top"` 改分页） |

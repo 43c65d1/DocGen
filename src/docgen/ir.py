@@ -322,6 +322,7 @@ class ImageBlock(Block):
     wrap: str = ""
     dist: str = ""
     vpos: str = ""
+    crop: str = ""
 
 
 @dataclass(frozen=True, slots=True)

@@ -260,6 +260,13 @@ $$
 
 [[img:pics/photo.png width=3cm wrap=square align=right dist=0.3cm]]
 
+## 图片裁剪
+
+`crop=` 按**原图每边被裁掉的百分比**裁剪：一个值 = 四边相同，四个值 = 上右下左。
+下面这张左、右各裁 10%，上下不留白（`crop=0,10,0,10`）。
+
+[[img:pics/photo.png width=3cm crop=0,10,0,10]]
+
 ## 构建期变量
 
 日期：[[var:date]]；单位：[[var:school]]。取值来自 config 的 `[vars]`，

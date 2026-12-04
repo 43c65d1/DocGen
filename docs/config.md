@@ -182,11 +182,13 @@ space_after = "6pt"
 wrap = ""            # 非空 = 浮动图片：square / top-bottom / behind / front
 dist = "0.32cm"      # 浮动图片四周留白
 vpos = "0"           # 浮动图片相对段落的垂直偏移（可为负）
+crop = ""            # 裁剪默认值：上右下左百分比（标记 crop= 优先）
 ```
 
 `space_before` / `space_after` 直接作用于图片所在段落（表格没有段距属性，见上）。
 浮动图片的语义见 [manual.md](manual.md) 的「浮动图片 / 文字环绕」；单张图片用
-`[[img:... wrap= align= dist= vpos=]]` 覆盖。
+`[[img:... wrap= align= dist= vpos= crop=]]` 覆盖。`crop` 是百分比：一个值 = 四边相同，
+四个值 = 上 / 右 / 下 / 左（见 [manual.md](manual.md) 的「图片裁剪」）。
 
 
 ### 表格文字：`[table.text]` / `header_bold`

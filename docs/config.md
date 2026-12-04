@@ -438,6 +438,7 @@ entry_number = true        # 条目带 [n] 前缀（默认 true）
 hanging_chars = 2          # 悬挂缩进（字符数，默认 0）
 citation_style = "numeric" # numeric（[1]）/ author-year（(张三, 2024)）
 citation_superscript = false  # 正文引用上标（默认 false；author-year 下强制关闭）
+citation_bracket = "square"   # 正文编号括号：square [1] / round (1) / none 1
 author_truncate = 3        # 作者超过 N 名截断（默认 0 = 不截断）
 et_al = ""                 # 截断后缀；空 = 中文「等」/ 西文「et al.」
 western_initials = false   # true = 西文作者转「姓大写 + 名缩写」

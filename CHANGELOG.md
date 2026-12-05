@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+### 新增（引用编号括号）
+
+- `[bibliography] citation_bracket = "square" | "round" | "none"`（默认 `square`）：
+  正文 `[[cite:...]]` 编号写作 `[1,2]` / `(1,2)` / `1,2`，区间压缩规则不变；
+- 与 `citation_superscript` 组合即常见期刊制式（`none` + 上标 = 纯上标数字）；
+- 文献表条目前缀不受影响（始终 `[n]`）；非法值报 `E5001`；
+- `tests/render/test_bibliography.py` 增加 5 项（共 38 项）。
+
 ### 修复（嵌套表格宽度单位错误）
 
 - 嵌套表的总宽与列宽按单元格宽度（缇）写入；此前把 python-docx 的 EMU 直接当缇，

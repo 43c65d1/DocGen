@@ -11,12 +11,23 @@ from typing import Any
 
 from .errors import E_CONFIG, DocGenError
 
-__all__ = ["CN_FONT_SIZES", "to_points"]
+__all__ = ["CN_FONT_SIZES", "EMU_PER_TWIP", "emu_to_twips", "to_points"]
 
 #: em / rem 的换算基准（正文 12pt）
 BASE_POINTS = 12.0
 #: px -> pt 的换算（96 DPI 屏幕像素）
 PX_TO_POINTS = 0.75
+
+#: EMU 与缇（twip）的换算：1 缇 = 635 EMU。
+#: python-docx 的长度对象内部是 EMU，而 OOXML 的表格宽度用缇；两者混用会把表格
+#: 写成 635 倍宽——Word 能打开，但导出 PDF 会报「无法准备用于导出的文档」。
+EMU_PER_TWIP = 635
+
+
+def emu_to_twips(value: int) -> int:
+    """EMU → 缇（四舍五入）。"""
+    return round(value / EMU_PER_TWIP)
+
 
 #: 中文字号（号数制）-> 磅值。
 #:

@@ -103,6 +103,18 @@ def test_header_only_allowed_on_first_row(tmp_path: Path) -> None:
     assert error.value.code == "E4001"
 
 
+def test_nested_table_width_uses_twips(tmp_path: Path) -> None:
+    """嵌套表宽度必须是**缇**：``cell.width`` 是 EMU，当成缇会宽 635 倍。
+
+    635 倍宽的表格 Word 能打开，但导出 PDF 报「无法准备用于导出的文档」（实测）。
+    """
+    document = _document(tmp_path, NESTED)
+    widths = [int(value) for value in re.findall(r'<w:tblW w:type="dxa" w:w="(\d+)"', document)]
+    assert widths, "没有写 tblW"
+    # A4 正文宽约 9000 缇；EMU 当成缇会写出 2880360 这种量级
+    assert max(widths) <= 20000, widths
+
+
 def test_stray_content_reports_syntax_error() -> None:
     markdown = "\\begin{tablegrid}\n普通段落\n\\end{tablegrid}\n"
     with pytest.raises(DocGenError) as error:

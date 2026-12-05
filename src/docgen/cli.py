@@ -5,6 +5,7 @@
 - ``0`` 成功
 - ``1`` 内容错误（``DocGenError``）
 - ``2`` 配置 / 文件错误（文件不存在、非法编码、未实现的子命令）
+- ``130`` 被 Ctrl+C 中断（``build --watch`` 主要靠它退出）
 
 依赖方向：``cli -> parser -> ir``，CLI 不直接碰渲染细节。
 
@@ -26,9 +27,11 @@ import json
 import os
 import platform
 import sys
+from datetime import datetime
 from pathlib import Path
 
 from .aliases import block_aliases, use_block_aliases
+from .bibliography import resolve_refs_path
 from .blind import apply_blind, blind_names, blind_settings
 from .config import Config, build_style_tree, load_config, render_table
 from .diagnostics import with_diagnostics
@@ -45,6 +48,7 @@ from .render.docx import render_docx
 from .stats import collect_stats, format_report
 from .validate import ContentError, validate_content
 from .vars import apply_vars, parse_var_overrides, var_values
+from .watch import DEFAULT_INTERVAL, BuildOutcome, watch
 
 EXIT_OK = 0
 EXIT_CONTENT_ERROR = 1
@@ -165,7 +169,7 @@ def _build(
     no_pdf: bool = False,
     pdf_engine: str | None = None,
     refs: Path | None = None,
-) -> int:
+) -> BuildOutcome:
     """DFM + config -> docx，可选再转 PDF。
 
     ``--pdf`` / ``[pdf] enabled = true`` 会在 docx 生成后调用
@@ -174,10 +178,16 @@ def _build(
 
     ``--refs`` 指定文献库（``[[cite:...]]`` 用），也可在 config 里写
     ``[bibliography] file``。
+
+    返回 :class:`docgen.watch.BuildOutcome`：除退出码外还带**本次构建读到的
+    文件**（config、文献库、include），``--watch`` 用它决定监视哪些文件。
+    输出文件被占用（Word 打开）时返回 ``retryable=True`` 而不抛错——单次构建
+    下调用方照样按退出码 2 处理，轮询时则可以自动重试。
     """
     base = paths[0].parent
-    config = load_config(config_path or (base / "config.toml"))
-    _OUTPUT.log(f"加载 config: {config_path or (base / 'config.toml')}")
+    config_file = config_path or (base / "config.toml")
+    config = load_config(config_file)
+    _OUTPUT.log(f"加载 config: {config_file}")
     _apply_output_config(config)
     blind_enabled, placeholder = blind_settings(config)
     names = blind_names(config)
@@ -193,6 +203,11 @@ def _build(
             names=names,
             values=values,
         )
+    sources: list[Path] = [config_file]
+    sources.extend(source for source, _ in parsed_files)
+    refs_file = resolve_refs_path(config, base, refs)
+    if refs_file is not None:
+        sources.append(refs_file)
     _OUTPUT.log(f"解析完成: {len(blocks)} 个块级节点（{len(paths)} 个文件）")
     target = _resolve_format(fmt)
     _warn_table_default(config, blocks)
@@ -206,11 +221,22 @@ def _build(
     if errors:
         for err in errors:
             _OUTPUT.error(str(err))
-        return EXIT_CONTENT_ERROR
+        return BuildOutcome(EXIT_CONTENT_ERROR, tuple(sources))
     _OUTPUT.log("内容校验通过")
 
     try:
         render_docx(blocks, config, output, base_dir=base, refs=refs)
+    except PermissionError as exc:
+        # 输出文件被占用（Word 打开）：交给调用方决定是重试还是报错退出
+        return BuildOutcome(
+            EXIT_CONFIG_ERROR,
+            tuple(sources),
+            retryable=True,
+            message=(
+                f"输出文件被占用，无法写入: {output}（{exc}）；"
+                "关闭占用它的程序（如 Word）后会自动重试"
+            ),
+        )
     except OSError as exc:
         raise DocGenError(E_CONFIG, f"无法写入输出文件: {output}: {exc}") from None
     _OUTPUT.log(f"渲染完成: {output}")
@@ -218,7 +244,7 @@ def _build(
 
     if _pdf_wanted(config, pdf=pdf, no_pdf=no_pdf):
         _write_pdf(output, config, engine=pdf_engine)
-    return EXIT_OK
+    return BuildOutcome(EXIT_OK, tuple(sources))
 
 
 def _pdf_wanted(config: Config, *, pdf: bool, no_pdf: bool) -> bool:
@@ -251,6 +277,68 @@ def _write_pdf(output: Path, config: Config, *, engine: str | None) -> None:
             + "、".join(sorted(set(missing)))
             + '（可用 [pdf] font_check = "off" 关闭检查）'
         )
+
+
+def _watch_event(message: str) -> None:
+    """``--watch`` 的事件（变化 / 失败 / 恢复）带墙钟时间，便于判断哪次输出最新。"""
+    _OUTPUT.log(f"{datetime.now():%H:%M:%S}  {message}")
+
+
+def _build_watched(
+    paths: list[Path],
+    output: Path,
+    config_path: Path | None,
+    fmt: str | None,
+    *,
+    interval: float,
+    blind: bool = False,
+    var_overrides: tuple[str, ...] = (),
+    pdf: bool = False,
+    no_pdf: bool = False,
+    pdf_engine: str | None = None,
+    refs: Path | None = None,
+) -> int:
+    """``--watch``：先构建一次，之后按 mtime 轮询重建，直到 Ctrl+C（退出码 130）。
+
+    监视集 = 输入文件 + config + 文献库 + 本次构建读到的 include。构建失败
+    **不退出**（内容错误等用户改、输出被占用按退避重试）——一次拼写错误就
+    把监视器关掉，等于没有监视。
+    """
+    if interval <= 0:
+        raise DocGenError(E_CONFIG, f"--watch-interval 必须大于 0，收到 {interval}")
+    config_file = config_path or (paths[0].parent / "config.toml")
+
+    def build() -> BuildOutcome:
+        try:
+            return _build(
+                paths,
+                output,
+                config_path,
+                fmt,
+                blind=blind,
+                var_overrides=var_overrides,
+                pdf=pdf,
+                no_pdf=no_pdf,
+                pdf_engine=pdf_engine,
+                refs=refs,
+            )
+        except DocGenError as exc:
+            # 监视期间不退出：config 缺失、PDF 引擎报错都等用户改完文件再试
+            _OUTPUT.error(str(exc))
+            if exc.code == E_CONFIG:
+                code = EXIT_CONFIG_ERROR
+            elif exc.code == E_PDF:
+                code = EXIT_ENV_ERROR
+            else:
+                code = EXIT_CONTENT_ERROR
+            return BuildOutcome(code)
+
+    _OUTPUT.results(f"监视中：{len(paths)} 个输入文件（间隔 {interval:g}s，Ctrl+C 退出）")
+    try:
+        return watch([*paths, config_file], build, interval=interval, on_event=_watch_event)
+    except KeyboardInterrupt:
+        _OUTPUT.results("监视已停止")
+        return 130
 
 
 def _resolve_format(fmt: str | None) -> str:
@@ -477,6 +565,7 @@ def _build_parser() -> argparse.ArgumentParser:
             "示例：\n"
             "  docgen check  examples/minimal/content.md -c examples/minimal/config.toml --strict\n"
             "  docgen build  examples/minimal/content.md -c examples/minimal/config.toml -o out.docx\n"
+            "  docgen build  in.md -c config.toml -o out.docx --watch   # 保存即重建\n"
             "  docgen init thesis --preset thesis\n"
             "  docgen dump-styles -c examples/minimal/config.toml\n"
             "  docgen bug-report -c examples/minimal/config.toml\n"
@@ -581,6 +670,18 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help="文献库 TOML（[[cite:...]] 用；也可在 config 写 [bibliography] file）",
     )
+    build.add_argument(
+        "--watch",
+        action="store_true",
+        help="构建后继续监视，输入文件 / config / include 变化时自动重建（Ctrl+C 退出）",
+    )
+    build.add_argument(
+        "--watch-interval",
+        type=float,
+        default=DEFAULT_INTERVAL,
+        metavar="SECONDS",
+        help=f"监视轮询间隔（秒，缺省 {DEFAULT_INTERVAL:g}）",
+    )
 
     dump_styles = sub.add_parser("dump-styles", help="输出展开后的样式表")
     dump_styles.add_argument("-c", "--config", type=Path, required=True, help="config.toml（必需）")
@@ -681,18 +782,36 @@ def main(argv: list[str] | None = None) -> int:
         elif args.cmd == "dump-ir":
             _dump_ir(args.input)
         elif args.cmd == "build":
-            exit_code = _build(
-                args.input,
-                args.output,
-                args.config,
-                args.fmt,
-                blind=args.blind,
-                var_overrides=tuple(args.var),
-                pdf=args.pdf,
-                no_pdf=args.no_pdf,
-                pdf_engine=args.pdf_engine,
-                refs=args.refs,
-            )
+            if args.watch:
+                exit_code = _build_watched(
+                    args.input,
+                    args.output,
+                    args.config,
+                    args.fmt,
+                    interval=args.watch_interval,
+                    blind=args.blind,
+                    var_overrides=tuple(args.var),
+                    pdf=args.pdf,
+                    no_pdf=args.no_pdf,
+                    pdf_engine=args.pdf_engine,
+                    refs=args.refs,
+                )
+            else:
+                result = _build(
+                    args.input,
+                    args.output,
+                    args.config,
+                    args.fmt,
+                    blind=args.blind,
+                    var_overrides=tuple(args.var),
+                    pdf=args.pdf,
+                    no_pdf=args.no_pdf,
+                    pdf_engine=args.pdf_engine,
+                    refs=args.refs,
+                )
+                if result.message:
+                    _OUTPUT.error(result.message)
+                exit_code = result.exit_code
         elif args.cmd == "dump-styles":
             _dump_styles(args.config, args.raw)
         elif args.cmd == "check":

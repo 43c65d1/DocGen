@@ -152,7 +152,9 @@ class Output:
         """
         if self.level == "none":
             return
-        print(message, file=self.stdout)
+        # flush：``build --watch`` 是长驻进程，输出重定向到文件/管道时
+        # 结果不能一直堵在缓冲区里（否则进度要等进程退出才可见）
+        print(message, file=self.stdout, flush=True)
 
     # ---- 文件 ---------------------------------------------------------
     def _write_file(self, line: str) -> None:

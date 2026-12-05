@@ -621,6 +621,7 @@ $$ x^2 $$
 | `entry_number` | `true` | 条目带 `[n]` 前缀（顺序编码制）；`false` 关闭 |
 | `hanging_chars` | `0` | 条目**悬挂缩进**（字符数），如 `2` = 2 字符 |
 | `citation_superscript` | `false` | 正文 `[[cite:...]]` 显示为**上标** |
+| `citation_bracket` | `square` | 编号括号：`square` `[1]` / `round` `(1)` / `none` `1`（区间压缩不变） |
 | `author_truncate` | `0` | `>0` 时作者超过 N 名截断；`3` = GB/T 常用「前 3 名」 |
 | `et_al` | 自动 | 截断后缀；不写时中文用「等」、西文用「et al.」 |
 | `western_initials` | `false` | `true` = 西文作者转「姓前名后 + 名缩写」；中文姓名不动 |

@@ -304,6 +304,7 @@ docgen stats  input.md -c config.toml [--json]              # 字数与图表统
 docgen build  input.md -c config.toml -o out.docx           # 生成 .docx
 docgen build  input.md -c config.toml -o out.docx --pdf     # 同时转 out.pdf
 docgen build  input.md -c config.toml -o out.docx --refs references.toml  # 文献引用
+docgen build  input.md -c config.toml -o out.docx --watch   # 保存即重建（Ctrl+C 退出）
 docgen check  input.md -c config.toml --refs references.toml              # 校验文献
 docgen dump-ir input.md                                     # 看解析出的 IR（排查语法）
 docgen dump-styles -c config.toml                           # 看展开后的样式（排查样式）
@@ -313,6 +314,9 @@ docgen -V | --version                                       # 版本号
 
 `--pdf` 的配套：`--pdf-engine auto|word|libreoffice`（缺省 `auto`，优先 Word）、
 `--no-pdf`（覆盖 `[pdf] enabled = true`）。
+
+`--watch` 的配套：`--watch-interval 秒`（缺省 0.5）控制轮询间隔；监视输入 / config /
+文献库 / 已解析到的 include，输出被 Word 占用时按退避自动重试。
 
 全局开关放在子命令**前**：`-q` / `-v` / `--logfile FILE`。
 退出码：`0` 成功 / `1` 内容错误 / `2` 用法或 config 错误 / `3` 环境错误（PDF 转换失败）/ `130` 中断。

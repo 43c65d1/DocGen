@@ -967,6 +967,18 @@ docgen build 01-cover.md 02-abstract.md 03-chapter1.md -c config.toml -o thesis.
 - 解析错误带原文件名与行号；单文件用法不变。
 - 需要把片段插到正文某个位置、或多处复用时，用 `[[include:相对路径]]`（见下）。
 
+**写作时自动重建（`--watch`）**
+
+```bash
+docgen build thesis.md -c config.toml -o thesis.docx --watch
+```
+
+- 先构建一次，之后按 mtime 轮询（`--watch-interval`，缺省 0.5s），有变化即重建；
+- 监视集：输入文件、config、文献库（`--refs` / `[bibliography] file`）、本次构建解析到的 include；
+- 内容错误不退出，改完保存即重建；输出 docx 被 Word 占用时按 0.5s → 10s 退避重试，
+  关掉 Word 后自动恢复并提示一次；
+- `Ctrl+C` 退出（退出码 `130`）。
+
 **盲审版（封面 / 声明页 / 致谢 / 成果列表）**
 
 完整可构建示例：`examples/blind-package/`（`thesis.md` + `config.toml`）。

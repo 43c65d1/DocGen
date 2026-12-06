@@ -65,6 +65,7 @@ from ..ir import (
     Toc,
     Var,
 )
+from ..media import EMU_PER_INCH, read_image_info
 from ..numbering import CAPTION_KINDS, caption_kind
 from .math import latex_to_omml, math_settings
 from .ooxml import (
@@ -123,6 +124,9 @@ DEFAULT_MONO_FONT = "Consolas"
 
 #: 行内代码的默认底纹（与代码块的 F5F5F5 略区分；config 可覆盖或置空关闭）
 DEFAULT_INLINE_CODE_FILL = "F2F2F2"
+
+#: ``[image] dpi`` 缺省值：Word 对没有分辨率信息的图片按 96 DPI 插入（屏幕口径）
+DEFAULT_IMAGE_DPI = 96
 
 
 def render_docx(
@@ -876,6 +880,41 @@ def _image_crop(state: _RenderState, block: ImageBlock) -> tuple[int, int, int, 
     return (left, top, right, bottom)
 
 
+def _image_default_dpi(state: _RenderState) -> int:
+    """``[image] dpi``：只用于**没有内嵌分辨率**的图片（PNG/JPEG 自己带 DPI 时以文件为准）。
+
+    直接读 ``[image]`` 原表：``_image_setting`` 把 ``0`` 当「没写」，而这里要报错。
+    """
+    settings = state.config.extra.get("image")
+    raw = settings.get("dpi") if isinstance(settings, dict) else None
+    text = str(raw).strip() if raw is not None else ""
+    if not text:
+        return DEFAULT_IMAGE_DPI
+    try:
+        value = int(text)
+    except ValueError:
+        value = 0
+    if value <= 0:
+        raise DocGenError(E_CONFIG, f"[image] dpi 需要正整数: {text!r}")
+    return value
+
+
+def _picture_native_size(path: Path, fallback_dpi: int) -> tuple[int, int] | None:
+    """按内嵌 DPI 换算物理尺寸（EMU）；PNG / JPEG 之外的格式返回 ``None``。
+
+    返回 ``None`` 时调用方沿用 python-docx 的默认尺寸（GIF/BMP/TIFF 没有解析 DPI，
+    SVG/WebP 也走这条兜底路径）。
+    """
+    info = read_image_info(path)
+    if info is None:
+        return None
+    horz, vert = info.dpi if info.dpi is not None else (fallback_dpi, fallback_dpi)
+    return (
+        round(info.px_width * EMU_PER_INCH / horz),
+        round(info.px_height * EMU_PER_INCH / vert),
+    )
+
+
 def _add_picture(
     state: _RenderState,
     paragraph: Any,
@@ -885,7 +924,9 @@ def _add_picture(
 ) -> None:
     """图片：相对路径按源文件所在目录解析；``width`` 支持 ``2cm`` / ``1in`` / ``120px``。
 
-    ``crop`` 是 ``(left, top, right, bottom)``（1/1000 百分比），非空时写进 ``a:srcRect``。
+    ``width`` 缺省时按图片内嵌 DPI 算物理尺寸（分辨率缺失用 ``[image] dpi``，默认 96，
+    与 Word 插入同口径）；``crop`` 是 ``(left, top, right, bottom)``（1/1000 百分比），
+    非空时写进 ``a:srcRect``。
     """
     candidate = Path(src)
     if not candidate.is_absolute() and state.base_dir is not None:
@@ -898,7 +939,11 @@ def _add_picture(
     if length is not None:
         run.add_picture(str(candidate), width=length)
     else:
-        run.add_picture(str(candidate))
+        native = _picture_native_size(candidate, _image_default_dpi(state))
+        if native is None:
+            run.add_picture(str(candidate))
+        else:
+            run.add_picture(str(candidate), width=native[0], height=native[1])
     if crop is not None:
         set_picture_crop(paragraph, left=crop[0], top=crop[1], right=crop[2], bottom=crop[3])
 

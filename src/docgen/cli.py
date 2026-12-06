@@ -37,6 +37,7 @@ from .config import Config, build_style_tree, load_config, render_table
 from .diagnostics import with_diagnostics
 from .encoding import decode_text
 from .errors import E_CONFIG, E_PDF, DocGenError
+from .fixers import apply_fixes
 from .include import expand_includes
 from .init import PRESETS, init_project
 from .ir import BlockNode
@@ -408,8 +409,19 @@ def _check(
     refs: Path | None = None,
     blind: bool = False,
     var_overrides: tuple[str, ...] = (),
+    fix: bool = False,
 ) -> int:
     _OUTPUT.log(f"读取源文件: {path}")
+    if fix and as_json:
+        raise DocGenError(E_CONFIG, "--fix 与 --json 不能同时使用（--json 的 stdout 只允许 JSON）")
+    if fix:
+        applied = apply_fixes(path)
+        for item in applied:
+            _OUTPUT.results(
+                f"已修正 {item.file}:{item.line}: {item.reason}: {item.before} -> {item.after}"
+            )
+        if not applied:
+            _OUTPUT.log("没有可自动修正的路径")
     config = load_config(config_path or (path.parent / "config.toml"))
     _OUTPUT.log(f"加载 config: {config_path or (path.parent / 'config.toml')}")
     _apply_output_config(config)
@@ -704,6 +716,11 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     check.add_argument("--json", action="store_true", dest="as_json", help="以 JSON 输出结果")
     check.add_argument(
+        "--fix",
+        action="store_true",
+        help="自动修正可证明安全的路径问题（分隔符、./ 前缀、大小写），再校验；与 --json 互斥",
+    )
+    check.add_argument(
         "--strict",
         action="store_true",
         help="同时报告诊断问题（未闭合标记 E3001、未知语言 E2001、围栏未配对 E4001）",
@@ -823,6 +840,7 @@ def main(argv: list[str] | None = None) -> int:
                 refs=args.refs,
                 blind=args.blind,
                 var_overrides=tuple(args.var),
+                fix=args.fix,
             )
         elif args.cmd == "stats":
             exit_code = _stats(

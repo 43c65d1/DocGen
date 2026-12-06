@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+### 新增（`docgen check --fix`）
+
+- `docgen check INPUT -c CONFIG --fix`：只自动修正「改完仍指向同一个已存在文件」的路径问题——
+  反斜杠分隔符、`./` 前缀与重复分隔符、大小写不匹配（按磁盘实际目录项逐段匹配）；
+- 不修正文、题注、标题编号、样式名、引用标签、未知语言与未闭合标记（需要人判断）；
+  找不到文件的路径不猜；只处理主输入文件，include 目标请单独跑；
+- 写回保留 BOM 与 CRLF，编码统一为 UTF-8；`--fix` 与 `--json` 互斥；
+- 新增 `docgen.fixers`（`plan_fixes` / `apply_fixes` / `normalize_path`）；
+- `tests/cli/test_check_fix.py` 12 项。
+
 ### 新增（图片按内嵌 DPI 计算缺省尺寸）
 
 - `[[img:...]]` / `[image]` 不给 `width` 时，按图片**内嵌 DPI** 换算物理尺寸（PNG 的

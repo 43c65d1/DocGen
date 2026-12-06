@@ -176,6 +176,7 @@ keep_together = true       # 段内不跨页
 ```toml
 [image]
 width = "4cm"        # 默认宽度（标记 width= 优先）
+dpi = 96             # 图片没有内嵌 DPI 时的兜底（不覆盖自带 DPI）
 align = "center"     # 默认对齐；浮动图片时是水平位置
 space_before = "6pt"
 space_after = "6pt"
@@ -186,6 +187,8 @@ crop = ""            # 裁剪默认值：上右下左百分比（标记 crop= �
 ```
 
 `space_before` / `space_after` 直接作用于图片所在段落（表格没有段距属性，见上）。
+不给 `width` 时按图片内嵌 DPI 换算物理尺寸（PNG / JPEG）；`dpi` 只在文件里没有
+分辨率信息时生效（Word 插图的屏幕口径 96）。
 浮动图片的语义见 [manual.md](manual.md) 的「浮动图片 / 文字环绕」；单张图片用
 `[[img:... wrap= align= dist= vpos= crop=]]` 覆盖。`crop` 是百分比：一个值 = 四边相同，
 四个值 = 上 / 右 / 下 / 左（见 [manual.md](manual.md) 的「图片裁剪」）。

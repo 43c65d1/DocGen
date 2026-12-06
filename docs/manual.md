@@ -436,13 +436,18 @@ $$ x^2 $$
 
 | 字段 | 默认 | 说明 |
 |---|---|---|
-| `width` | 图片原始尺寸 | `"4cm"` / `"120px"` / `"2in"` |
+| `width` | 按内嵌 DPI 换算 | `"4cm"` / `"120px"` / `"2in"` |
+| `dpi` | `96` | 图片**没有**内嵌分辨率时的兜底 DPI（不覆盖图片自带 DPI） |
 | `align` | 无（左对齐） | `left` / `center` / `right` |
 | `space_before` / `space_after` | 无 | 图片段落的段前/段后 |
 | `wrap` | 无（inline 独占一行） | `square` 四周型 / `top-bottom` 上下型 / `behind` 衬于文字下方 / `front` 浮于文字上方 |
 | `dist` | `0.32cm` | 浮动图片四周留白（带单位） |
 | `vpos` | `0` | 浮动图片相对所在段落的垂直偏移（可负，带单位） |
 | `crop` | 无 | 裁剪：原图每边裁掉的百分比（见下） |
+
+缺省宽度的算法：PNG 读 `pHYs`、JPEG 读 JFIF / Exif 的 DPI，按「像素数 ÷ DPI」
+换算成物理尺寸（与 Word「插入图片」同口径；没有分辨率信息时用 `[image] dpi`）。
+GIF / BMP / TIFF / SVG / WebP 不做这项换算，这些格式建议显式写 `width`。
 
 单张图片可覆盖默认：`[[img:pics/a.png width=3cm align=center]]`。
 

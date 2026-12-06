@@ -6,6 +6,18 @@
 
 ## [Unreleased]
 
+### 新增（图片按内嵌 DPI 计算缺省尺寸）
+
+- `[[img:...]]` / `[image]` 不给 `width` 时，按图片**内嵌 DPI** 换算物理尺寸（PNG 的
+  `pHYs`、JPEG 的 JFIF / Exif 分辨率），不再沿用 python-docx 的 72 DPI 假设——同一张
+  300dpi 的图会比原来小约 1/3，与 Word「插入图片」的口径一致；
+- 文件里没有分辨率信息时按 96 DPI（屏幕口径）；`[image] dpi = 96` 只改这个兜底值，
+  不覆盖图片自带的 DPI；
+- 新增 `docgen.media`（`parse_image_info` / `read_image_info`）：只解析 PNG / JPEG 头部，
+  不引第三方图像库；GIF / BMP / TIFF / SVG / WebP 保持原行为（建议显式写 `width`）；
+- 显式 `width=` 不受影响（仍按给定宽度等比缩放）；
+- `tests/render/test_image_dpi.py` 12 项。
+
 ### 新增（`docgen build --watch`）
 
 - `docgen build ... --watch`：先构建一次，之后按 mtime 轮询（`--watch-interval`，

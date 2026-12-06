@@ -281,7 +281,7 @@ def _write_pdf(output: Path, config: Config, *, engine: str | None) -> None:
 
 def _watch_event(message: str) -> None:
     """``--watch`` 的事件（变化 / 失败 / 恢复）带墙钟时间，便于判断哪次输出最新。"""
-    _OUTPUT.log(f"{datetime.now():%H:%M:%S}  {message}")
+    _OUTPUT.log(f"{datetime.now().astimezone():%H:%M:%S}  {message}")
 
 
 def _build_watched(

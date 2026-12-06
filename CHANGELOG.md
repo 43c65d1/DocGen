@@ -6,6 +6,18 @@
 
 ## [Unreleased]
 
+### 新增（`docgen build --watch`）
+
+- `docgen build ... --watch`：先构建一次，之后按 mtime 轮询（`--watch-interval`，
+  缺省 0.5s），输入文件 / config / 文献库 / 本次构建解析到的 include 变化时自动重建；
+- 内容或 config 错误**不退出**（改完保存即重建），输出 docx 被 Word 等程序占用时按
+  0.5s → 10s 退避自动重试，解除占用后恢复并提示一次；Ctrl+C 以 130 退出；
+- 只监视**文件**、不监视目录：源文件常与 `output.docx` 同目录，按目录 mtime 重建会自激；
+- 新增 `docgen.watch`（`snapshot` / `changed_paths` / `watch`）；`_build` 返回
+  `BuildOutcome`（带本次读到的文件与「可重试」标记），单次构建的退出码不变；
+- 结果输出改为 flush，长驻监视重定向到文件或管道时也能及时看到进度；
+- `tests/cli/test_watch.py` 14 项。
+
 ### 新增（引用编号括号）
 
 - `[bibliography] citation_bracket = "square" | "round" | "none"`（默认 `square`）：

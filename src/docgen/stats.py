@@ -37,7 +37,7 @@ from .ir import (
     Text,
 )
 
-__all__ = ["DocumentStats", "collect_stats", "format_report"]
+__all__ = ["DocumentStats", "collect_stats", "format_report", "walk_nodes"]
 
 _HAN = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
 _WORD = re.compile(r"[A-Za-z0-9]+")
@@ -92,27 +92,30 @@ class DocumentStats:
         }
 
 
-def _walk(value: Any) -> Iterator[Any]:
-    """遍历 IR：节点是 dataclass，字段里嵌着子节点（块 / 行内 / 列表）。"""
+def walk_nodes(value: Any) -> Iterator[Any]:
+    """遍历 IR：节点是 dataclass，字段里嵌着子节点（块 / 行内 / 列表）。
+
+    调用方也可用它收集图片、标签等任意节点（含表格单元格与嵌套块里的节点）。
+    """
     if value is None or isinstance(value, (str, bytes, int, float, bool)):
         return
     if isinstance(value, (list, tuple)):
         for item in value:
-            yield from _walk(item)
+            yield from walk_nodes(item)
         return
     if isinstance(value, dict):
         for item in value.values():
-            yield from _walk(item)
+            yield from walk_nodes(item)
         return
     if dataclasses.is_dataclass(value) and not isinstance(value, type):
         yield value
         for field in dataclasses.fields(value):
-            yield from _walk(getattr(value, field.name))
+            yield from walk_nodes(getattr(value, field.name))
 
 
 def collect_stats(blocks: list[BlockNode]) -> DocumentStats:
     """统计块级节点树（调用方负责先展开 include / 变量 / 盲审）。"""
-    nodes = list(_walk(blocks))
+    nodes = list(walk_nodes(blocks))
     levels = Counter(node.level for node in nodes if isinstance(node, Heading))
     letters = "".join(
         node.content for node in nodes if isinstance(node, (Text, Code)) and node.content

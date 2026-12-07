@@ -41,13 +41,14 @@ from .errors import E_CONFIG, E_OFFICE, E_PDF, DocGenError
 from .fixers import apply_fixes
 from .include import expand_includes
 from .init import PRESETS, init_project
-from .ir import BlockNode
+from .ir import BlockNode, ImageBlock
+from .ir import Image as ImageNode
 from .ir import Table as TableBlock
 from .normalize import normalize_text
 from .output import DEFAULT_FILE_LEVEL, SECRET_HINTS, Output
 from .parser.dfm import parse_dfm
 from .render.docx import render_docx
-from .stats import collect_stats, format_report
+from .stats import collect_stats, format_report, walk_nodes
 from .validate import ContentError, validate_content
 from .vars import apply_vars, parse_var_overrides, var_values
 from .watch import DEFAULT_INTERVAL, BuildOutcome, watch
@@ -147,6 +148,26 @@ def _has_table(blocks: list[BlockNode]) -> bool:
     return False
 
 
+def _image_sources(blocks: list[BlockNode], base: Path) -> list[Path]:
+    """正文引用的本地图片（行内图、表格与嵌套块里的图都算）。
+
+    include 展开时图片路径已改写成相对主输入目录，所以统一按 ``base`` 解析。
+    路径暂时不存在的也收进监视集：图片后来被创建时同样要触发重建。
+    """
+    found: list[Path] = []
+    for node in walk_nodes(blocks):
+        if not isinstance(node, (ImageNode, ImageBlock)):
+            continue
+        src = node.src.strip()
+        if not src or "://" in src or src.startswith("data:"):
+            continue
+        path = Path(src)
+        if path.is_absolute():
+            continue
+        found.append(base / path)
+    return found
+
+
 def _warn_table_default(config: Config, blocks: list[BlockNode]) -> None:
     """config 未声明 ``[table] style`` 且内容含表格 → 每次构建提示一次（warn 级）。
 
@@ -211,6 +232,7 @@ def _build(
         )
     sources: list[Path] = [config_file]
     sources.extend(source for source, _ in parsed_files)
+    sources.extend(_image_sources(blocks, base))
     refs_file = resolve_refs_path(config, base, refs)
     if refs_file is not None:
         sources.append(refs_file)

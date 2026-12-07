@@ -6,6 +6,18 @@
 
 ## [Unreleased]
 
+### 新增（`build --bake-fields` 预填域缓存值）
+
+- 渲染后用 Word COM 打开一次：重新分页 → 更新正文域 → 更新目录 → 更新页眉页脚，
+  保存回 docx，把真实页码写进 `PAGE` / `PAGEREF` / `TOC` / 插图与附表清单的缓存值；
+- 面向不更新域的查看器（WPS 预览、Office 预览、网页版）；Word 本身仍按
+  `updateFields` 重算，结果一致；
+- 需要 Windows + Microsoft Word；没有 Word 报新错误码 `E5006`（退出码 3），docx 保留；
+- 与 `--pdf` 可组合（先烘焙再转 PDF）；`--watch` 下每次重建都会启动一次 Word；
+- 新增 `docgen.bake`（`build_refresh_script` / `refresh_fields`）；`pdf.py` 的
+  PowerShell 辅助函数改为公开（`powershell_path` / `ps_quote` / `tail_text`）；
+- `tests/cli/test_bake_fields.py` 8 项。
+
 ### 新增（`docgen check --fix`）
 
 - `docgen check INPUT -c CONFIG --fix`：只自动修正「改完仍指向同一个已存在文件」的路径问题——

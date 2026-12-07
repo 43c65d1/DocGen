@@ -31,12 +31,13 @@ from datetime import datetime
 from pathlib import Path
 
 from .aliases import block_aliases, use_block_aliases
+from .bake import refresh_fields
 from .bibliography import resolve_refs_path
 from .blind import apply_blind, blind_names, blind_settings
 from .config import Config, build_style_tree, load_config, render_table
 from .diagnostics import with_diagnostics
 from .encoding import decode_text
-from .errors import E_CONFIG, E_PDF, DocGenError
+from .errors import E_CONFIG, E_OFFICE, E_PDF, DocGenError
 from .fixers import apply_fixes
 from .include import expand_includes
 from .init import PRESETS, init_project
@@ -170,12 +171,16 @@ def _build(
     no_pdf: bool = False,
     pdf_engine: str | None = None,
     refs: Path | None = None,
+    bake_fields: bool = False,
 ) -> BuildOutcome:
     """DFM + config -> docx，可选再转 PDF。
 
     ``--pdf`` / ``[pdf] enabled = true`` 会在 docx 生成后调用
     :func:`docgen.pdf.convert`；``--no-pdf`` 优先级最高。
     PDF 失败时 docx **保留**，错误码 ``E5005``（退出码 3）。
+
+    ``--bake-fields`` 在渲染后用 Word 刷新域缓存值（目录 / 页码 / 清单），
+    需要 Windows + Microsoft Word；失败错误码 ``E5006``（退出码 3），docx 保留。
 
     ``--refs`` 指定文献库（``[[cite:...]]`` 用），也可在 config 里写
     ``[bibliography] file``。
@@ -243,6 +248,10 @@ def _build(
     _OUTPUT.log(f"渲染完成: {output}")
     _OUTPUT.results(f"已生成 {output}（{target}，{len(blocks)} 个块级节点）")
 
+    if bake_fields:
+        refresh_fields(output)
+        _OUTPUT.results(f"已刷新域缓存值: {output}（目录 / 页码 / 清单）")
+
     if _pdf_wanted(config, pdf=pdf, no_pdf=no_pdf):
         _write_pdf(output, config, engine=pdf_engine)
     return BuildOutcome(EXIT_OK, tuple(sources))
@@ -298,6 +307,7 @@ def _build_watched(
     no_pdf: bool = False,
     pdf_engine: str | None = None,
     refs: Path | None = None,
+    bake_fields: bool = False,
 ) -> int:
     """``--watch``：先构建一次，之后按 mtime 轮询重建，直到 Ctrl+C（退出码 130）。
 
@@ -322,13 +332,14 @@ def _build_watched(
                 no_pdf=no_pdf,
                 pdf_engine=pdf_engine,
                 refs=refs,
+                bake_fields=bake_fields,
             )
         except DocGenError as exc:
             # 监视期间不退出：config 缺失、PDF 引擎报错都等用户改完文件再试
             _OUTPUT.error(str(exc))
             if exc.code == E_CONFIG:
                 code = EXIT_CONFIG_ERROR
-            elif exc.code == E_PDF:
+            elif exc.code in (E_PDF, E_OFFICE):
                 code = EXIT_ENV_ERROR
             else:
                 code = EXIT_CONTENT_ERROR
@@ -683,6 +694,12 @@ def _build_parser() -> argparse.ArgumentParser:
         help="文献库 TOML（[[cite:...]] 用；也可在 config 写 [bibliography] file）",
     )
     build.add_argument(
+        "--bake-fields",
+        action="store_true",
+        help="构建后用 Word 刷新域缓存值（目录 / 页码 / 清单），供不更新域的查看器显示；"
+        "需 Windows + Microsoft Word",
+    )
+    build.add_argument(
         "--watch",
         action="store_true",
         help="构建后继续监视，输入文件 / config / include 变化时自动重建（Ctrl+C 退出）",
@@ -812,6 +829,7 @@ def main(argv: list[str] | None = None) -> int:
                     no_pdf=args.no_pdf,
                     pdf_engine=args.pdf_engine,
                     refs=args.refs,
+                    bake_fields=args.bake_fields,
                 )
             else:
                 result = _build(
@@ -825,6 +843,7 @@ def main(argv: list[str] | None = None) -> int:
                     no_pdf=args.no_pdf,
                     pdf_engine=args.pdf_engine,
                     refs=args.refs,
+                    bake_fields=args.bake_fields,
                 )
                 if result.message:
                     _OUTPUT.error(result.message)
@@ -856,7 +875,7 @@ def main(argv: list[str] | None = None) -> int:
         _OUTPUT.error(str(err))
         if err.code == E_CONFIG:
             exit_code = EXIT_CONFIG_ERROR
-        elif err.code == E_PDF:
+        elif err.code in (E_PDF, E_OFFICE):
             exit_code = EXIT_ENV_ERROR
         else:
             exit_code = EXIT_CONTENT_ERROR

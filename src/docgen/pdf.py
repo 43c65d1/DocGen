@@ -40,8 +40,11 @@ __all__ = [
     "pdf_font_check",
     "pdf_settings",
     "pdffonts_path",
+    "powershell_path",
+    "ps_quote",
     "resolve_engine",
     "soffice_path",
+    "tail_text",
     "unembedded_fonts",
     "word_available",
 ]
@@ -314,11 +317,12 @@ def convert(
     return PdfResult(path=target, engine=chosen)
 
 
-def _powershell() -> str:
+def powershell_path() -> str:
+    """PowerShell 可执行文件：优先 pwsh 7，退回 Windows PowerShell 5.1。"""
     return shutil.which("pwsh") or shutil.which("powershell") or "powershell"
 
 
-def _ps_quote(value: str | Path) -> str:
+def ps_quote(value: str | Path) -> str:
     """PowerShell 单引号字符串转义：内部单引号写两遍。"""
     return "'" + str(value).replace("'", "''") + "'"
 
@@ -331,8 +335,8 @@ def build_word_script(source: Path, target: Path) -> str:
         "$word.Visible = $false\n"
         "$word.DisplayAlerts = 0\n"
         "try {\n"
-        f"    $doc = $word.Documents.Open({_ps_quote(source)}, $false, $true)\n"
-        f"    $doc.ExportAsFixedFormat({_ps_quote(target)}, {WD_EXPORT_FORMAT_PDF})\n"
+        f"    $doc = $word.Documents.Open({ps_quote(source)}, $false, $true)\n"
+        f"    $doc.ExportAsFixedFormat({ps_quote(target)}, {WD_EXPORT_FORMAT_PDF})\n"
         "    $doc.Close($false)\n"
         "} finally {\n"
         "    $word.Quit()\n"
@@ -352,7 +356,7 @@ def _convert_with_word(source: Path, target: Path, timeout: float) -> None:
         try:
             result = subprocess.run(
                 [
-                    _powershell(),
+                    powershell_path(),
                     "-NoProfile",
                     "-NonInteractive",
                     "-ExecutionPolicy",
@@ -367,7 +371,7 @@ def _convert_with_word(source: Path, target: Path, timeout: float) -> None:
         except subprocess.TimeoutExpired:
             raise DocGenError(E_PDF, f"Word 转 PDF 超时（>{timeout:g} 秒）") from None
     if result.returncode != 0:
-        detail = _tail(result.stderr or result.stdout)
+        detail = tail_text(result.stderr or result.stdout)
         raise DocGenError(E_PDF, f"Word 转 PDF 失败：{detail}")
 
 
@@ -400,12 +404,12 @@ def _convert_with_libreoffice(source: Path, target: Path, timeout: float) -> Non
             raise DocGenError(E_PDF, f"LibreOffice 转 PDF 超时（>{timeout:g} 秒）") from None
         produced = outdir / f"{source.stem}.pdf"
         if not produced.is_file():
-            detail = _tail(result.stdout + result.stderr)
+            detail = tail_text(result.stdout + result.stderr)
             raise DocGenError(E_PDF, f"LibreOffice 转 PDF 失败：{detail}")
         shutil.move(str(produced), str(target))
 
 
-def _tail(raw: bytes) -> str:
+def tail_text(raw: bytes) -> str:
     text = raw.decode("utf-8", "replace").strip()
     lines = [line for line in text.splitlines() if line.strip()]
     return " | ".join(lines[-3:])[:400] or "（无输出）"

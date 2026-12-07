@@ -306,7 +306,7 @@ docgen stats  input.md -c config.toml [--json]              # 字数与图表统
 docgen build  input.md -c config.toml -o out.docx           # 生成 .docx
 docgen build  input.md -c config.toml -o out.docx --pdf     # 同时转 out.pdf
 docgen build  input.md -c config.toml -o out.docx --refs references.toml  # 文献引用
-docgen build  input.md -c config.toml -o out.docx --watch   # 保存即重建（Ctrl+C 退出）
+docgen build  input.md -c config.toml -o out.docx --watch   # 保存 / 改图即重建（Ctrl+C 退出）
 docgen build  input.md -c config.toml -o out.docx --bake-fields  # 用 Word 预填页码（需 Word）
 docgen check  input.md -c config.toml --refs references.toml              # 校验文献
 docgen dump-ir input.md                                     # 看解析出的 IR（排查语法）

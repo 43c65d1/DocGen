@@ -115,6 +115,55 @@ def test_fix_conflicts_with_json(tmp_path: Path, capsys: pytest.CaptureFixture[s
     assert "--fix" in capsys.readouterr().err
 
 
+def test_fix_include_target_file(tmp_path: Path) -> None:
+    """include 目标文件里的路径同样要修：每个文件按自己所在目录解析。"""
+    parts = tmp_path / "parts"
+    (parts / "pics").mkdir(parents=True)
+    shutil.copy(FIXTURES / "pics" / "photo.png", parts / "pics" / "photo.png")
+    intro = parts / "intro.md"
+    intro.write_text("[[img:pics\\photo.png]]\n", encoding="utf-8")
+    source, config = _project(tmp_path, "[[include:parts\\intro.md]]\n")
+    assert _run(source, config, "--fix") == 0
+    assert "[[include:parts/intro.md]]" in source.read_text(encoding="utf-8")
+    assert "[[img:pics/photo.png]]" in intro.read_text(encoding="utf-8")
+
+
+def test_clean_include_is_not_rewritten(tmp_path: Path) -> None:
+    parts = tmp_path / "parts"
+    parts.mkdir()
+    intro = parts / "intro.md"
+    intro.write_text("片段。\n", encoding="utf-8")
+    before = intro.read_bytes()
+    source, config = _project(tmp_path, "[[include:parts/intro.md]]\n")
+    assert _run(source, config, "--fix") == 0
+    assert intro.read_bytes() == before
+
+
+def test_missing_image_in_include_is_not_guessed(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    parts = tmp_path / "parts"
+    parts.mkdir()
+    intro = parts / "intro.md"
+    original = "[[img:missing\\photo.png]]\n"
+    intro.write_text(original, encoding="utf-8")
+    source, config = _project(tmp_path, "[[include:parts/intro.md]]\n")
+    assert _run(source, config, "--fix") == 1
+    assert intro.read_text(encoding="utf-8") == original
+    assert "图片不存在" in capsys.readouterr().err
+
+
+def test_broken_include_keeps_main_fix(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """include 打不开时：主文件里能证明的修正照常写回，错误由正常校验报出（退出码 2）。"""
+    body = "[[include:parts\\missing.md]]\n\n[[img:pics\\photo.png]]\n"
+    source, config = _project(tmp_path, body)
+    assert _run(source, config, "--fix") == 2
+    text = source.read_text(encoding="utf-8")
+    assert "[[img:pics/photo.png]]" in text
+    assert "[[include:parts\\missing.md]]" in text  # 目标不存在：不猜
+    assert "include 文件不存在" in capsys.readouterr().err
+
+
 def test_remaining_errors_still_reported(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

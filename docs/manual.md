@@ -927,6 +927,7 @@ docgen build in.md -c c.toml -o out.docx --no-pdf          # 覆盖 enabled=true
 | `E5003` | 分节配置错误 |
 | `E5004` | 编号 / 交叉引用目标不存在 |
 | `E5005` | PDF 转换失败（无可用引擎 / 外部工具报错 / 超时） |
+| `E5006` | Word 自动化失败（刷新域缓存值：无 Word / 报错 / 超时） |
 
 `docgen check --strict` 会把 `E3001` / `E2001` / `E4001` 一并报出。
 
@@ -1003,6 +1004,20 @@ docgen check thesis.md -c config.toml --fix
 - 找不到文件的路径不动（不替你猜位置）；
 - `--fix` 与 `--json` 互斥；修完继续正常校验，仍有问题退出码 `1`；
 - 写回保留 BOM 与换行风格，编码统一为 UTF-8（与内部约定一致）。
+
+**让不更新域的查看器显示页码（`--bake-fields`）**
+
+```bash
+docgen build thesis.md -c config.toml -o thesis.docx --bake-fields
+```
+
+- Word 打开时会按 `updateFields` 自己更新目录与页码；WPS 预览、Office 预览、网页版
+  等**不更新域**，只认域里缓存的数字——默认显示占位值（页码 1）。
+- 这个开关在渲染后用 Word 打开一次：重新分页 → 更新正文域 → 更新目录 → 更新页眉页脚，
+  保存回 docx；之后任何查看器都能看到真实页码，Word 打开仍会再算一遍，结果一致。
+- 需要 Windows + Microsoft Word；没有 Word 报 `E5006`（退出码 3），docx 保留。
+- 会启动 Word，比普通构建慢；`--watch` 每次重建都会跑一遍。
+- 与 `--pdf` 可组合：先烘焙再转 PDF。
 
 **盲审版（封面 / 声明页 / 致谢 / 成果列表）**
 

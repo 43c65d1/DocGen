@@ -174,8 +174,8 @@ uv run docgen build content.md -c config.toml -o out.docx
 | `docgen dump-styles -c <cfg>` | 打印展开后的样式表（继承/`@ref` 都解析完），**排查样式没生效第一步** |
 | `docgen bug-report --output r.txt` | 打包环境 + config 摘要，反馈问题时附上这个文件 |
 
-写作时不想反复手敲命令：在 `build` 后加 `--watch`，保存源文件（或 config / include /
-文献库）即自动重建；输出被 Word 占用时关闭后自动重试，`Ctrl+C` 退出（退出码 `130`）。
+写作时不想反复手敲命令：在 `build` 后加 `--watch`，保存源文件（或 config / include / 文献库 /
+图片）即自动重建；输出被 Word 占用时关闭后自动重试，`Ctrl+C` 退出（退出码 `130`）。
 轮询间隔用 `--watch-interval 1` 调大。
 
 **退出码**：`0` 成功 / `1` 内容错误 / `2` 配置或文件错误。

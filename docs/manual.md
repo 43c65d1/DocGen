@@ -980,7 +980,8 @@ docgen build thesis.md -c config.toml -o thesis.docx --watch
 ```
 
 - 先构建一次，之后按 mtime 轮询（`--watch-interval`，缺省 0.5s），有变化即重建；
-- 监视集：输入文件、config、文献库（`--refs` / `[bibliography] file`）、本次构建解析到的 include；
+- 监视集：输入文件、config、文献库（`--refs` / `[bibliography] file`）、本次构建解析到的 include、
+  正文引用的本地图片（改图直接触发重建；还不存在的图片创建时也触发）；
 - 内容错误不退出，改完保存即重建；输出 docx 被 Word 占用时按 0.5s → 10s 退避重试，
   关掉 Word 后自动恢复并提示一次；
 - `Ctrl+C` 退出（退出码 `130`）。

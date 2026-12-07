@@ -89,6 +89,9 @@ docgen build input.md -c config.toml -o output.docx --pdf
 # 文献引用（[[cite:...]] + TOML 文献库；也可在 config 写 [bibliography] file）
 docgen build input.md -c config.toml -o output.docx --refs references.toml
 
+# 用 Word 预填域缓存值（目录 / 页码 / 清单；不更新域的查看器也能看到数字）
+docgen build input.md -c config.toml -o output.docx --bake-fields
+
 # 输出控制（全局开关放在子命令前）：只影响终端，不影响 [output] logfile
 docgen -q build input.md -c config.toml -o out.docx          # 终端只出 err
 docgen -v build input.md -c config.toml -o out.docx          # 终端出 log 级

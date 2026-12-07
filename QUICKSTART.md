@@ -169,7 +169,7 @@ uv run docgen build content.md -c config.toml -o out.docx
 | 命令 | 用途 |
 |---|---|
 | `docgen check <in.md> -c <cfg>` | 校验内容与 config（样式引用、图片路径）。`--strict` 追加诊断；`--json` 输出结构化错误；`--fix` 自动修可证明安全的路径问题 |
-| `docgen build <in.md> -c <cfg> -o <out>` | 生成 `.docx`（Word 文档，可继续编辑） |
+| `docgen build <in.md> -c <cfg> -o <out>` | 生成 `.docx`（Word 文档，可继续编辑）；`--bake-fields` 用 Word 预填目录/页码（需 Word） |
 | `docgen dump-ir <in.md>` | 打印解析出的 IR（带源行号），**排查解析问题第一步** |
 | `docgen dump-styles -c <cfg>` | 打印展开后的样式表（继承/`@ref` 都解析完），**排查样式没生效第一步** |
 | `docgen bug-report --output r.txt` | 打包环境 + config 摘要，反馈问题时附上这个文件 |

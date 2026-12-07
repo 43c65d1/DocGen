@@ -74,6 +74,7 @@ docgen dump-styles -c tests/fixtures/minimal.toml --raw   # 合并后的原始�
 docgen check input.md -c config.toml
 docgen check input.md -c config.toml --strict   # 追加诊断：E3001 未闭合、E2001 未知语言
 docgen check input.md -c config.toml --json
+docgen check input.md -c config.toml --fix      # 自动修正路径（分隔符 / 大小写；不动正文）
 docgen stats input.md -c config.toml           # 字数 / 图表 / 注记统计（加 --json 输出机器可读）
 
 # 生成 Word 文档（样式值全部来自 config）

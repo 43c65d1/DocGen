@@ -984,6 +984,26 @@ docgen build thesis.md -c config.toml -o thesis.docx --watch
   关掉 Word 后自动恢复并提示一次；
 - `Ctrl+C` 退出（退出码 `130`）。
 
+**修正常见的路径问题（`check --fix`）**
+
+```bash
+docgen check thesis.md -c config.toml --fix
+```
+
+只改「修正后仍指向同一个已存在文件」的路径，渲染结果不变：
+
+| 修正 | 例 |
+|---|---|
+| 分隔符 `\` → `/` | `[[img:pics\a.png]]` → `[[img:pics/a.png]]` |
+| 冗余前缀 / 重复分隔符 | `./pics/a.png`、`pics//a.png` → `pics/a.png` |
+| 大小写按磁盘实际名字 | `Pics/Photo.PNG` → `pics/photo.png` |
+
+- 只处理主输入文件；include 目标里的问题对它单独跑；
+- **不修**正文、题注、标题编号、样式名、引用标签、未知语言、未闭合标记——这些要人判断；
+- 找不到文件的路径不动（不替你猜位置）；
+- `--fix` 与 `--json` 互斥；修完继续正常校验，仍有问题退出码 `1`；
+- 写回保留 BOM 与换行风格，编码统一为 UTF-8（与内部约定一致）。
+
 **盲审版（封面 / 声明页 / 致谢 / 成果列表）**
 
 完整可构建示例：`examples/blind-package/`（`thesis.md` + `config.toml`）。

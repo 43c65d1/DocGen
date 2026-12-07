@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import shutil
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from docgen import cli
 from docgen.watch import BuildOutcome, changed_paths, snapshot, watch
 
 CONFIG = 'config_version = "0.1"\n'
+FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
 
 class FakeClock:
@@ -358,3 +360,39 @@ def test_build_reports_refs_override_as_source(tmp_path: Path) -> None:
     refs = _write(tmp_path / "refs.toml", "")
     outcome = cli._build([source], tmp_path / "out.docx", config, None, refs=refs)
     assert str(refs.resolve()) in {str(path.resolve()) for path in outcome.sources}
+
+
+def test_build_reports_image_sources(tmp_path: Path) -> None:
+    """块级图与行内图都要进监视集：改图后不重新保存正文也能重建。"""
+    config = _write(tmp_path / "config.toml", CONFIG)
+    (tmp_path / "pics").mkdir()
+    image = tmp_path / "pics" / "photo.png"
+    shutil.copy(FIXTURES / "pics" / "photo.png", image)
+    source = _write(
+        tmp_path / "content.md",
+        "[[img:pics/photo.png]]\n\n前文 [[img:pics/photo.png]] 后文。\n",
+    )
+    outcome = cli._build([source], tmp_path / "out.docx", config, None)
+    assert str(image.resolve()) in {str(path.resolve()) for path in outcome.sources}
+
+
+def test_build_reports_missing_image_for_watch(tmp_path: Path) -> None:
+    """图片还不存在也要监视：创建它就该触发重建（而不是等用户再保存正文）。"""
+    config = _write(tmp_path / "config.toml", CONFIG)
+    source = _write(tmp_path / "content.md", "[[img:pics/later.png]]\n")
+    outcome = cli._build([source], tmp_path / "out.docx", config, None)
+    expected = str((tmp_path / "pics" / "later.png").resolve())
+    assert expected in {str(path.resolve()) for path in outcome.sources}
+    assert outcome.exit_code == 1  # 缺图仍是内容错误
+
+
+def test_build_reports_image_inside_include(tmp_path: Path) -> None:
+    """include 里的图片路径会改写成相对主输入目录，监视集要点到真实文件。"""
+    config = _write(tmp_path / "config.toml", CONFIG)
+    (tmp_path / "parts" / "pics").mkdir(parents=True)
+    image = tmp_path / "parts" / "pics" / "photo.png"
+    shutil.copy(FIXTURES / "pics" / "photo.png", image)
+    (tmp_path / "parts" / "intro.md").write_text("[[img:pics/photo.png]]\n", encoding="utf-8")
+    source = _write(tmp_path / "content.md", "# 标题\n\n[[include:parts/intro.md]]\n")
+    outcome = cli._build([source], tmp_path / "out.docx", config, None)
+    assert str(image.resolve()) in {str(path.resolve()) for path in outcome.sources}

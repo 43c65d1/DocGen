@@ -1000,7 +1000,7 @@ docgen check thesis.md -c config.toml --fix
 | 冗余前缀 / 重复分隔符 | `./pics/a.png`、`pics//a.png` → `pics/a.png` |
 | 大小写按磁盘实际名字 | `Pics/Photo.PNG` → `pics/photo.png` |
 
-- 只处理主输入文件；include 目标里的问题对它单独跑；
+- 同时修正 include 目标文件：每个文件按**自己所在目录**解析；主文件先修（让 include 路径先合法），再逐个修目标；
 - **不修**正文、题注、标题编号、样式名、引用标签、未知语言、未闭合标记——这些要人判断；
 - 找不到文件的路径不动（不替你猜位置）；
 - `--fix` 与 `--json` 互斥；修完继续正常校验，仍有问题退出码 `1`；

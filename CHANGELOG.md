@@ -6,6 +6,11 @@
 
 ## [Unreleased]
 
+### 测试（`check --fix` 换行保留）
+
+- 补三种写回断言：LF 保持 LF、混合换行按行保留、末尾无换行保持无换行（`test_check_fix.py` 16 → 19 项）；
+- CHANGELOG / manual 措辞澄清为「保留原换行风格」——实现一直如此，旧措辞易被读成「统一成 CRLF」。
+
 ### 新增（诊断：图注/表注位置可疑 `E4002`）
 
 - `docgen check --strict` 新增 `E4002`：`\begin{note}` 不在图题（`caption`）/ 子图（`subfigure`）内、
@@ -49,7 +54,8 @@
   反斜杠分隔符、`./` 前缀与重复分隔符、大小写不匹配（按磁盘实际目录项逐段匹配）；
 - 不修正文、题注、标题编号、样式名、引用标签、未知语言与未闭合标记（需要人判断）；
   找不到文件的路径不猜；
-- 写回保留 BOM 与 CRLF，编码统一为 UTF-8；`--fix` 与 `--json` 互斥；
+- 写回保留 BOM 与原换行风格（LF / CRLF / 混合、末尾有无换行都不动），编码统一为 UTF-8；
+  `--fix` 与 `--json` 互斥；
 - 新增 `docgen.fixers`（`plan_fixes` / `apply_fixes` / `normalize_path`）；
 - `tests/cli/test_check_fix.py` 12 项。
 

@@ -100,6 +100,31 @@ def test_crlf_is_preserved(tmp_path: Path) -> None:
     assert b"\n" not in data.replace(b"\r\n", b"")
 
 
+def test_lf_is_preserved(tmp_path: Path) -> None:
+    """LF 文件不会因为写回被改成 CRLF。"""
+    source, config = _project(tmp_path, "placeholder\n")
+    source.write_bytes(b"[[img:pics\\photo.png]]\n")
+    assert _run(source, config, "--fix") == 0
+    assert source.read_bytes() == b"[[img:pics/photo.png]]\n"
+
+
+def test_mixed_endings_are_preserved(tmp_path: Path) -> None:
+    """混合换行按行保留：CRLF 仍是 CRLF，LF 仍是 LF。"""
+    source, config = _project(tmp_path, "placeholder\n")
+    source.write_bytes("标题\r\n\r\n[[img:pics\\photo.png]]\n".encode())
+    assert _run(source, config, "--fix") == 0
+    expected = "标题\r\n\r\n[[img:pics/photo.png]]\n".encode()
+    assert source.read_bytes() == expected
+
+
+def test_missing_trailing_newline_is_preserved(tmp_path: Path) -> None:
+    """末尾没有换行时，写回也不补。"""
+    source, config = _project(tmp_path, "placeholder\n")
+    source.write_bytes(b"[[img:pics\\photo.png]]")
+    assert _run(source, config, "--fix") == 0
+    assert source.read_bytes() == b"[[img:pics/photo.png]]"
+
+
 def test_bom_is_preserved(tmp_path: Path) -> None:
     source, config = _project(tmp_path, "placeholder\n")
     source.write_bytes(codecs.BOM_UTF8 + b"[[img:pics\\photo.png]]\n")

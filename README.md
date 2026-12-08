@@ -266,7 +266,8 @@ CI（[.github/workflows/ci.yml](.github/workflows/ci.yml)）在 Python 3.11 / 3.
 安装**（`uv sync --locked`：锁与 `pyproject.toml` 不一致会直接失败），随后用 `uv run --locked`
 依次跑 `ruff check` → `ruff format --check` → `mypy` → `pytest`（含覆盖率门槛）。
 依赖升级由 [.github/workflows/deps-nightly.yml](.github/workflows/deps-nightly.yml) 每晚
-`uv lock --upgrade` 后全量验证（探测器，不阻塞 PR）。
+`uv lock --upgrade` 后全量验证（探测器，不阻塞 PR）；升级后解析出的版本集合与上次
+成功运行一致时自动跳过，只有上游真的发布新版本才跑。
 
 ### 本地环境注意
 

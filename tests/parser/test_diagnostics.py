@@ -16,11 +16,117 @@ from docgen.diagnostics import (
     SOURCE_ERROR_KINDS,
     format_content_error,
     scan_diagnostics,
+    scan_note_placement,
     scan_source,
     with_diagnostics,
 )
 from docgen.parser.dfm import parse_dfm
-from docgen.validate import validate_content
+from docgen.validate import ContentError, validate_content
+
+
+def _note_errors(text: str) -> list[ContentError]:
+    return scan_note_placement(parse_dfm(text))
+
+
+CAPTION_INNER_NOTE = """\
+[[img:pics/photo.png width=3cm]]
+
+\\begin{caption #fig:1}
+图题
+
+\\begin{note}
+注：写在题注内。
+\\end{note}
+\\end{caption}
+"""
+
+CAPTION_FOLLOWING_NOTE = """\
+[[img:pics/photo.png width=3cm]]
+
+\\begin{caption #fig:1}
+图题
+\\end{caption}
+
+\\begin{note}
+注：紧跟图题。
+\\end{note}
+
+\\begin{note}
+注：第二条也可以。
+\\end{note}
+"""
+
+TABLE_NOTE = """\
+| 列一 | 列二 |
+|---|---|
+| 1 | 2 |
+
+\\begin{note}
+注：数据来源。
+\\end{note}
+"""
+
+SUBCAPTION_NOTE = """\
+\\begin{subfigures}
+\\begin{subfigure #fig:a}
+[[img:pics/photo.png width=3cm]]
+
+左图说明
+
+\\begin{note}
+注：图元注。
+\\end{note}
+\\end{subfigure}
+\\end{subfigures}
+
+\\begin{caption #fig:1}
+总图题
+\\end{caption}
+"""
+
+
+def test_note_inside_caption_is_valid() -> None:
+    assert _note_errors(CAPTION_INNER_NOTE) == []
+
+
+def test_note_after_caption_is_valid() -> None:
+    assert _note_errors(CAPTION_FOLLOWING_NOTE) == []
+
+
+def test_note_after_table_is_valid() -> None:
+    assert _note_errors(TABLE_NOTE) == []
+
+
+def test_note_inside_subfigure_is_valid() -> None:
+    assert _note_errors(SUBCAPTION_NOTE) == []
+
+
+def test_stray_note_is_reported_with_line() -> None:
+    text = "正文。\n\n\\begin{note}\n注：位置错。\n\\end{note}\n"
+    found = _note_errors(text)
+    assert [err.code for err in found] == [errors.E_NOTE_PLACEMENT]
+    assert found[0].line == 3
+
+
+def test_note_at_document_start_is_reported() -> None:
+    found = _note_errors("\\begin{note}\n注：没有图表。\n\\end{note}\n")
+    assert [err.code for err in found] == [errors.E_NOTE_PLACEMENT]
+
+
+def test_note_directly_under_subfigures_is_reported() -> None:
+    text = (
+        "\\begin{subfigures}\n"
+        "\\begin{note}\n注：既不在子图里也不在题注内。\n\\end{note}\n"
+        "\\end{subfigures}\n"
+    )
+    assert [err.code for err in _note_errors(text)] == [errors.E_NOTE_PLACEMENT]
+
+
+def test_strict_diagnostics_include_note_placement(tmp_path: Path) -> None:
+    text = "正文。\n\n\\begin{note}\n注：位置错。\n\\end{note}\n"
+    found = with_diagnostics(text, parse_dfm(text), _config(tmp_path))
+    assert errors.E_NOTE_PLACEMENT in [err.code for err in found]
+
 
 CONFIG = """\
 config_version = "0.1"

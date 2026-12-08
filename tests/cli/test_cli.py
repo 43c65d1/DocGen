@@ -365,6 +365,17 @@ def test_check_strict_text_output(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert "cobol" in captured.err
 
 
+def test_check_strict_reports_stray_note(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """``\\begin{note}`` 不在图题 / 表格旁时只在 --strict 下提示（不挡 build）。"""
+    source = tmp_path / "content.md"
+    source.write_text("正文。\n\n\\begin{note}\n注：位置错。\n\\end{note}\n", encoding="utf-8")
+    assert main(["check", str(source), "-c", CONFIG]) == 0
+    assert main(["check", str(source), "-c", CONFIG, "--strict"]) == 1
+    assert "E4002" in capsys.readouterr().err
+
+
 def test_check_strict_passes_clean_document(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

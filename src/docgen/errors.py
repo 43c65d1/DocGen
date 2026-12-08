@@ -12,6 +12,7 @@ E_INVALID_KEYWORDS = "E2010"  # keywords 值非法（true 或非字符串非 fal
 E_UNCLOSED_MARKER = "E3001"  # 标记未闭合（含 \begin 未闭合）
 E_BEGIN_MISMATCH = "E3002"  # \begin 首尾名字不一致
 E_SYNTAX = "E4001"  # 语法错误
+E_NOTE_PLACEMENT = "E4002"  # 图注/表注位置可疑（绑不到图表）
 E_CONFIG = "E5001"  # config / 母版缺失或版本不符
 E_MATH_CONVERSION = "E5002"  # 数学转换失败
 E_SECTION_CONFIG = "E5003"  # 分节配置错误

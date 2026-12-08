@@ -1,0 +1,48 @@
+name: deps-nightly
+
+# 依赖巡查：把 uv.lock 升到最新可用版本后跑全量检查。
+# 这是「探测器」不是「闸门」——失败只说明下次升级可能有问题，不阻塞 PR。
+on:
+  schedule:
+    # UTC 18:00 = 次日 02:00 Asia/Taipei
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  latest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: 升级锁文件（仅在本次 job 内生效，不提交）
+        run: uv lock --upgrade
+
+      - name: 安装最新依赖
+        run: uv sync --locked --extra dev --python 3.12
+
+      - name: ruff check
+        env:
+          RUFF_CACHE_DIR: .ruff-cache
+        run: uv run --locked ruff check .
+
+      - name: ruff format --check
+        env:
+          RUFF_CACHE_DIR: .ruff-cache
+        run: uv run --locked ruff format --check .
+
+      - name: mypy
+        run: uv run --locked mypy src tests
+
+      - name: pytest
+        run: uv run --locked pytest

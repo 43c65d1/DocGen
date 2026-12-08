@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+### 维护（CI 按 uv.lock 安装 + 依赖巡检）
+
+- GitHub CI 改为 `uv sync --locked --extra dev`（lock 与 `pyproject.toml` 不一致直接失败），
+  后续步骤用 `uv run --locked`；
+- 新增 `.github/workflows/deps-nightly.yml`：每晚 `uv lock --upgrade` 后跑全量检查，
+  作为「下次升级会不会炸」的探测器（不阻塞 PR）；
+- WSL CI（本地资产 `wsl-ci-inner.sh`）改为 `uv lock --check` + `uv sync --frozen`：
+  与 `uv.lock` 完全同版本，消除本地/CI 依赖分叉；用 `--frozen` 是因为镜像 index 会让
+  `--locked` 误判锁过期，一致性由前置的 `lock --check` 守住。
+
 ### 测试（`check --fix` 换行保留）
 
 - 补三种写回断言：LF 保持 LF、混合换行按行保留、末尾无换行保持无换行（`test_check_fix.py` 16 → 19 项）；

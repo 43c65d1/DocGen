@@ -38,7 +38,7 @@ from .config import Config, build_style_tree, load_config, render_table
 from .diagnostics import with_diagnostics
 from .encoding import decode_text
 from .errors import E_CONFIG, E_OFFICE, E_PDF, DocGenError
-from .fixers import apply_fixes
+from .fixers import PathFix, apply_fixes
 from .include import expand_includes
 from .init import PRESETS, init_project
 from .ir import BlockNode, ImageBlock
@@ -434,6 +434,25 @@ def _stats(
     return EXIT_OK
 
 
+def _fix_all(path: Path) -> list[PathFix]:
+    """``check --fix`` 的两步：先修主文件，再修 include 目标（各自相对自己的目录）。
+
+    先修主文件是为了让 include 路径本身先合法（反斜杠分隔符在 Linux 上会展开失败）；
+    展开失败时只跳过 include，不阻止主文件的修正——正常校验随后会把错误报出来。
+    """
+    applied = apply_fixes(path)
+    try:
+        _blocks, files = expand_includes(path)
+    except DocGenError as exc:
+        _OUTPUT.log(f"跳过 include 目标修正: {exc}")
+        return applied
+    for source, _file_blocks in files:
+        if source.resolve() == path.resolve():
+            continue
+        applied.extend(apply_fixes(source))
+    return applied
+
+
 def _check(
     path: Path,
     config_path: Path | None,
@@ -448,7 +467,7 @@ def _check(
     if fix and as_json:
         raise DocGenError(E_CONFIG, "--fix 与 --json 不能同时使用（--json 的 stdout 只允许 JSON）")
     if fix:
-        applied = apply_fixes(path)
+        applied = _fix_all(path)
         for item in applied:
             _OUTPUT.results(
                 f"已修正 {item.file}:{item.line}: {item.reason}: {item.before} -> {item.after}"
@@ -757,7 +776,8 @@ def _build_parser() -> argparse.ArgumentParser:
     check.add_argument(
         "--fix",
         action="store_true",
-        help="自动修正可证明安全的路径问题（分隔符、./ 前缀、大小写），再校验；与 --json 互斥",
+        help="自动修正可证明安全的路径问题（分隔符、./ 前缀、大小写；含 include 目标），"
+        "再校验；与 --json 互斥",
     )
     check.add_argument(
         "--strict",

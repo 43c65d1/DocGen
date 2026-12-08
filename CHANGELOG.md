@@ -6,6 +6,15 @@
 
 ## [Unreleased]
 
+### 变更（`check --fix` 覆盖 include 目标）
+
+- `docgen check main.md --fix` 现在先修主文件，再展开 include 并逐个修正目标文件：
+  每个文件按**自己所在目录**解析（与图片/文献库的相对路径口径一致）；
+- include 展开失败（缺文件、语法错）时只跳过目标文件，主文件已完成的修正照常写回，
+  错误仍由正常校验流程报出；
+- 找不到文件的路径依旧不猜；`--fix` 与 `--json` 仍然互斥；
+- `tests/cli/test_check_fix.py` 增加 4 项（共 16 项）。
+
 ### 变更（`--watch` 监视正文引用的图片）
 
 - `--watch` 的监视集加入正文引用的本地图片（块级图、行内图、表格与 include 里的图）：
@@ -31,7 +40,7 @@
 - `docgen check INPUT -c CONFIG --fix`：只自动修正「改完仍指向同一个已存在文件」的路径问题——
   反斜杠分隔符、`./` 前缀与重复分隔符、大小写不匹配（按磁盘实际目录项逐段匹配）；
 - 不修正文、题注、标题编号、样式名、引用标签、未知语言与未闭合标记（需要人判断）；
-  找不到文件的路径不猜；只处理主输入文件，include 目标请单独跑；
+  找不到文件的路径不猜；
 - 写回保留 BOM 与 CRLF，编码统一为 UTF-8；`--fix` 与 `--json` 互斥；
 - 新增 `docgen.fixers`（`plan_fixes` / `apply_fixes` / `normalize_path`）；
 - `tests/cli/test_check_fix.py` 12 项。

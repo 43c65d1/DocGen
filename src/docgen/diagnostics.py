@@ -6,6 +6,7 @@
 - ``E3001`` 标记未闭合（``[[`` / ``[...]{...}`` / ``$...$`` / ``$$...$$`` / 围栏）
 - ``E2001`` 未知语言（代码围栏的 info 不在语言白名单里）
 - ``E4001`` 语法错误（围栏未配对等）
+- ``E4002`` 图注/表注位置可疑（不在图题 / 子图 / 表格旁边）
 
 扫描规则与解析器保持一致：忽略围栏与行内代码里的标记、支持 ``\\`` 转义、
 ``$$`` 优先于 ``$``、``$`` 后接数字不当作数学（``$5 元`` 是文本）。
@@ -18,11 +19,12 @@ from pathlib import Path
 
 from .config import Config
 from .errors import (
+    E_NOTE_PLACEMENT,
     E_SYNTAX,
     E_UNCLOSED_MARKER,
     E_UNKNOWN_LANGUAGE,
 )
-from .ir import BlockNode, CodeBlock
+from .ir import BlockNode, BlockQuote, CodeBlock, ListBlock, NamedBlock, Table
 from .validate import ContentError, validate_content
 
 __all__ = [
@@ -31,6 +33,7 @@ __all__ = [
     "SOURCE_ERROR_KINDS",
     "format_content_error",
     "scan_diagnostics",
+    "scan_note_placement",
     "scan_source",
     "with_diagnostics",
 ]
@@ -135,11 +138,78 @@ def scan_diagnostics(
     blocks: list[BlockNode],
     languages: frozenset[str] = DEFAULT_LANGUAGES,
 ) -> list[ContentError]:
-    """源文本诊断 + 依赖 IR 的语言诊断。"""
+    """源文本诊断 + 依赖 IR 的语言 / 图注位置诊断。"""
     return sorted(
-        [*scan_source(text, DIAGNOSTIC_KINDS), *_scan_languages(blocks, languages)],
+        [
+            *scan_source(text, DIAGNOSTIC_KINDS),
+            *_scan_languages(blocks, languages),
+            *scan_note_placement(blocks),
+        ],
         key=lambda err: (err.line, err.col, err.code),
     )
+
+
+#: 图注/表注位置可疑时的提示（措辞与手册 §9 一致）
+NOTE_PLACEMENT_HINT = "图注/表注位置可疑：应紧跟图题或表格，或写在 caption / subfigure 内"
+
+
+def scan_note_placement(blocks: list[BlockNode]) -> list[ContentError]:
+    """``\\begin{note}`` 是否可能绑到图表（``E4002``）。
+
+    合法位置与渲染器一致：写在 ``caption`` / ``subfigure`` 内，紧跟图题（``caption``），
+    或紧跟在表格后（可连续多条）。其余位置仍会渲染成「Caption Note」段落，但不会
+    绑定到任何图表——多半是写错了地方。
+    """
+    found: list[ContentError] = []
+    _scan_note_level(blocks, found, parent=None)
+    return found
+
+
+def _scan_note_level(
+    blocks: list[BlockNode], found: list[ContentError], parent: str | None
+) -> None:
+    previous: BlockNode | None = None
+    previous_note_ok = False
+    for block in blocks:
+        if isinstance(block, NamedBlock) and block.name == "note":
+            attached = _note_attached(previous, parent) or previous_note_ok
+            if not attached:
+                found.append(
+                    ContentError(
+                        code=E_NOTE_PLACEMENT,
+                        message=NOTE_PLACEMENT_HINT,
+                        line=block.source_line,
+                        col=1,
+                    )
+                )
+            previous_note_ok = attached
+        else:
+            previous_note_ok = False
+        _scan_note_children(block, found)
+        previous = block
+
+
+def _scan_note_children(block: BlockNode, found: list[ContentError]) -> None:
+    if isinstance(block, NamedBlock):
+        _scan_note_level(block.content, found, parent=block.name)
+    elif isinstance(block, BlockQuote):
+        _scan_note_level(block.content, found, parent="blockquote")
+    elif isinstance(block, ListBlock):
+        for item in block.items:
+            _scan_note_level(item.content, found, parent="list")
+    elif isinstance(block, Table):
+        for row in block.cells:
+            for cell in row:
+                _scan_note_level(cell.blocks, found, parent="cell")
+
+
+def _note_attached(previous: BlockNode | None, parent: str | None) -> bool:
+    """按渲染器的绑定规则判断这个位置能否挂到图表上。"""
+    if parent in ("caption", "subfigure"):
+        return True
+    if isinstance(previous, Table):
+        return True
+    return isinstance(previous, NamedBlock) and previous.name == "caption"
 
 
 def _scan_languages(blocks: list[BlockNode], languages: frozenset[str]) -> list[ContentError]:

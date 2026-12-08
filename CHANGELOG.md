@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+### 新增（诊断：图注/表注位置可疑 `E4002`）
+
+- `docgen check --strict` 新增 `E4002`：`\begin{note}` 不在图题（`caption`）/ 子图（`subfigure`）内、
+  也不紧跟图题或表格时提示——这类 note 仍会渲染成「Caption Note」段落，但绑不到任何图表；
+- 只在诊断里出现：普通 `check` 与 `build` 行为不变（不挡构建）；
+- 新增 `diagnostics.scan_note_placement`；`tests/parser/test_diagnostics.py` 增加 8 项；
+- LIMITATIONS B14 更新：位置可疑现在会被提示，但仍按位置渲染、不自动纠正。
+
 ### 变更（`check --fix` 覆盖 include 目标）
 
 - `docgen check main.md --fix` 现在先修主文件，再展开 include 并逐个修正目标文件：

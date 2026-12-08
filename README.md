@@ -262,15 +262,19 @@ ruff format --check .               # 格式检查（docs/development-manual.md 
 mypy src tests                      # 严格模式
 ```
 
-CI（[.github/workflows/ci.yml](.github/workflows/ci.yml)）在 Python 3.11 / 3.12 上依次跑
-`ruff check` → `ruff format --check` → `mypy` → `pytest`（含覆盖率门槛）。
+CI（[.github/workflows/ci.yml](.github/workflows/ci.yml)）在 Python 3.11 / 3.12 上**按 `uv.lock`
+安装**（`uv sync --locked`：锁与 `pyproject.toml` 不一致会直接失败），随后用 `uv run --locked`
+依次跑 `ruff check` → `ruff format --check` → `mypy` → `pytest`（含覆盖率门槛）。
+依赖升级由 [.github/workflows/deps-nightly.yml](.github/workflows/deps-nightly.yml) 每晚
+`uv lock --upgrade` 后全量验证（探测器，不阻塞 PR）。
 
 ### 本地环境注意
 
 - **装依赖用 `scripts/` 下的 setup 脚本**（`setup.sh` / `setup.ps1` / `setup.cmd`
   三选一）：内外网状态会变化，脚本会依次尝试镜像 / 直连 / 代理并选出当前可用的那个
   （详见 [QUICKSTART.md](QUICKSTART.md)）。
-- 同步一律带 `--frozen`：否则换个源会把 `uv.lock` 里所有 URL 改写成那个源。
+- 本地同步一律带 `--frozen`：否则换个源会把 `uv.lock` 里所有 URL 改写成那个源；
+  CI 则用 `--locked` 校验锁与 `pyproject.toml` 一致（不一致直接失败）。
 - ruff 缓存要用工作区内目录：`RUFF_CACHE_DIR=.ruff-cache`。
 
 ## 契约

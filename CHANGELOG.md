@@ -6,6 +6,15 @@
 
 ## [Unreleased]
 
+### 修复（样式支持段落左缩进 `left_chars`）
+
+- `[styles.*]` 新增 `left_chars`（1/100 字符，`200` = 2 字符），产出
+  `<w:ind w:leftChars="200"/>`；与 `first_line_chars` 同单位、可同时生效；
+  行内样式 `[文字]{.样式}` 同样支持；
+- 以前只读 `first_line_chars`：写 `left_chars` / `indent_left` 不会产出 `w:ind`，
+  也不报错；键名是 `left_chars`，不是 `indent_left`；
+- `tests/render/test_paragraph_spacing.py` +3。
+
 ### 修复（tablegrid 单元格内的块处理）
 
 - 单元格里单独一行的 `____________` / `---` 是 Markdown 分隔线：原先报

@@ -479,7 +479,7 @@ def set_paragraph_indent(
     if first_line_chars is not None:
         _set_indent_child(paragraph, "w:firstLineChars", str(first_line_chars))
     if left_chars is not None:
-        _set_indent_child(paragraph, "w:leftChars", str(left_chars * 100))
+        _set_indent_child(paragraph, "w:leftChars", str(left_chars))
     if hanging_chars is not None and hanging_chars > 0:
         _set_indent_child(paragraph, "w:hangingChars", str(hanging_chars * 100))
         twips = max(1, round(hanging_chars * base_points * 20))

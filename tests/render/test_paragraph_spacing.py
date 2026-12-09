@@ -47,6 +47,15 @@ def _paragraph_spacing(document: str, text: str) -> str:
     return ""
 
 
+def _paragraph_indent(document: str, text: str) -> str:
+    """取包含 ``text`` 的段落的 ``w:ind`` 开标签。"""
+    for paragraph in re.findall(r"<w:p>.*?</w:p>|<w:p [^>]*>.*?</w:p>", document, re.DOTALL):
+        if text in paragraph:
+            match = re.search(r"<w:ind[^>]*>", paragraph)
+            return match.group(0) if match else ""
+    return ""
+
+
 # --------------------------------------------------------------------------
 # 正文 / 文档默认值 / 覆盖
 # --------------------------------------------------------------------------
@@ -57,6 +66,33 @@ def test_body_space_before_and_after_in_points(tmp_path: Path) -> None:
     spacing = _paragraph_spacing(document, "正文")
     assert 'w:before="120"' in spacing
     assert 'w:after="240"' in spacing
+
+
+def test_body_left_indent_in_chars(tmp_path: Path) -> None:
+    document = _render(tmp_path, "正文。\n", "\n[styles.body]\nleft_chars = 200\n")
+    indent = _paragraph_indent(document, "正文")
+    assert 'w:leftChars="200"' in indent
+
+
+def test_left_and_first_line_indent_coexist(tmp_path: Path) -> None:
+    document = _render(
+        tmp_path,
+        "正文。\n",
+        "\n[styles.body]\nfirst_line_chars = 200\nleft_chars = 100\n",
+    )
+    indent = _paragraph_indent(document, "正文")
+    assert 'w:firstLineChars="200"' in indent
+    assert 'w:leftChars="100"' in indent
+
+
+def test_inline_style_left_indent(tmp_path: Path) -> None:
+    document = _render(
+        tmp_path,
+        "[署名]{.signature}\n",
+        "\n[styles.signature]\nleft_chars = 200\n",
+    )
+    indent = _paragraph_indent(document, "署名")
+    assert 'w:leftChars="200"' in indent
 
 
 def test_document_spacing_is_the_fallback(tmp_path: Path) -> None:

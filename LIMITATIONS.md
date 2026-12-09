@@ -89,7 +89,7 @@
 | B4 | **无 `docgen format`** | 不提供源码格式化 |
 | B5 | **视觉回归仅 Windows 本地** | `tests/visual/` 用 Word→PDF→PNG 对比基线，需要 Word + pdftoppm + ImageMagick；WSL/CI 自动 skip，视觉验收仍以 Word 人工看为准 |
 | B6 | **脚注不支持嵌套** | `[[fn:...]]` 支持行内样式、代码、公式、`[[ref:]]`、超链接、图片（关系项复制到 footnotes rels）；嵌套脚注/尾注报 `E5001` |
-| B7 | **GFM 表格单元格只能行内** | 普通 Markdown 表格单元格只支持行内内容；需要块级内容（段落/标题/列表/公式/代码/图片/嵌套表格）时用 `tablegrid`，嵌套表格按单元格宽度缩放。 |
+| B7 | **GFM 表格单元格只能行内** | 普通 Markdown 表格单元格只支持行内内容；需要块级内容（段落/标题/列表/公式/代码/图片/嵌套表格/`[[style:...]]`）时用 `tablegrid`，嵌套表格按单元格宽度缩放。单元格内不支持分隔线（裸 `______` / `---`）、分页、分节、目录、题注，报 `E4001`。 |
 | B8 | **上标/下标字号靠 Word** | `w:vertAlign` 自带缩放；`[styles.sup]` 的字号只在显式 `[文字]{.sup}` 写法上完全可控 |
 | B9 | **图片只读本地文件** | 支持 png/jpg/jpeg/gif/svg/webp/bmp；不支持远程 URL 下载 |
 | B10 | **无文本框、无艺术字** | 分栏由 `[[sections]] page.columns` 支持；文本框/艺术字明确不做 |

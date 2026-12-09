@@ -184,6 +184,9 @@ keep_together = true           # 段内不跨页
 
 封面「分类号：______」这类填写下划线就用它：段落底边框 + 留空。
 
+- `[[style:...]]` 在 `tablegrid` 单元格里同样生效；单元格里单独一行的 `______` / `---`
+  会被当成 Markdown 分隔线（`E4001`），填空线请写 `[______]{.样式}` 或转义 `\______`。
+
 - `border` 逐边键 `top` / `left` / `bottom` / `right`，值可写 `style` / `size`（如 `"0.5pt"`）/ `color` / `space`；
 - 线型：`single` / `double` / `dashed` / `dotted` / `none` / `thick` / `triple` / `wave`；
 - 非法边名 / 线型 / 尺寸报 `E5001`；`[[style:...]]` 指向未声明的样式报 `E1003`；

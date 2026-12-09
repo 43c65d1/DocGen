@@ -2,9 +2,14 @@ name: deps-nightly
 
 # 依赖巡查：把 uv.lock 升到最新可用版本后跑全量检查。
 # 这是「探测器」不是「闸门」——失败只说明下次升级可能有问题，不阻塞 PR。
+#
+# 跳过条件：把「升级后解析出的版本集合」与上一次成功运行比对，完全一致就跳过
+# 全量检查；只有上游真的发了新版本才跑。指纹只在上一次全量检查通过后才写回
+# 缓存，所以「上次成功」= 上次通过的那套版本。
 on:
   schedule:
     # UTC 18:00 = 次日 02:00 Asia/Taipei
+    # 稳定后可改成每周一："0 18 * * 1"
     - cron: "0 18 * * *"
   workflow_dispatch:
 
@@ -25,24 +30,64 @@ jobs:
         with:
           enable-cache: true
 
-      - name: 升级锁文件（仅在本次 job 内生效，不提交）
-        run: uv lock --upgrade
+      # 恢复上次成功运行时的版本指纹；key 每次不同，靠 restore-keys 取最近一份。
+      - uses: actions/cache/restore@v4
+        with:
+          path: .nightly-state
+          key: nightly-state-${{ github.run_id }}
+          restore-keys: |
+            nightly-state-
+
+      - name: 解析最新可用版本并计算指纹
+        run: |
+          mkdir -p .nightly-state
+          uv lock --upgrade
+          uv export --frozen --no-emit-project --no-hashes --format requirements-txt \
+            | sort > .nightly-state/deps.txt
+          sha256sum .nightly-state/deps.txt | cut -d' ' -f1 > .nightly-state/lock.sha.new
+          echo "本次最新版本指纹：$(cat .nightly-state/lock.sha.new)"
+
+      - name: 上游是否有变化
+        id: changed
+        run: |
+          if [ -f .nightly-state/lock.sha ] && cmp -s .nightly-state/lock.sha .nightly-state/lock.sha.new; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "上游依赖无变化，跳过全量检查。"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "检测到上游变化，开始全量检查。"
+          fi
 
       - name: 安装最新依赖
+        if: steps.changed.outputs.skip != 'true'
         run: uv sync --locked --extra dev --python 3.12
 
       - name: ruff check
+        if: steps.changed.outputs.skip != 'true'
         env:
           RUFF_CACHE_DIR: .ruff-cache
         run: uv run --locked ruff check .
 
       - name: ruff format --check
+        if: steps.changed.outputs.skip != 'true'
         env:
           RUFF_CACHE_DIR: .ruff-cache
         run: uv run --locked ruff format --check .
 
       - name: mypy
+        if: steps.changed.outputs.skip != 'true'
         run: uv run --locked mypy src tests
 
       - name: pytest
+        if: steps.changed.outputs.skip != 'true'
         run: uv run --locked pytest
+
+      - name: 记录本次成功指纹
+        if: steps.changed.outputs.skip != 'true'
+        run: mv .nightly-state/lock.sha.new .nightly-state/lock.sha
+
+      - uses: actions/cache/save@v4
+        if: steps.changed.outputs.skip != 'true'
+        with:
+          path: .nightly-state
+          key: nightly-state-${{ github.run_id }}

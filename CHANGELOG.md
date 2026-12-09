@@ -11,7 +11,8 @@
 - GitHub CI 改为 `uv sync --locked --extra dev`（lock 与 `pyproject.toml` 不一致直接失败），
   后续步骤用 `uv run --locked`；
 - 新增 `.github/workflows/deps-nightly.yml`：每晚 `uv lock --upgrade` 后跑全量检查，
-  作为「下次升级会不会炸」的探测器（不阻塞 PR）；
+  并对比「升级后解析出的版本集合」与上次成功运行（一致则跳过，只看上游是否真的
+  发了新版本）；作为探测器不阻塞 PR，稳定后可把 cron 改成每周；
 - WSL CI（本地资产 `wsl-ci-inner.sh`）改为 `uv lock --check` + `uv sync --frozen`：
   与 `uv.lock` 完全同版本，消除本地/CI 依赖分叉；用 `--frozen` 是因为镜像 index 会让
   `--locked` 误判锁过期，一致性由前置的 `lock --check` 守住。

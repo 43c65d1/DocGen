@@ -78,7 +78,7 @@ caption_numbering = "chapter"   # 图 2-1 / 表 2-1（默认 continuous：图 1�
 | 用途 | 例 |
 |---|---|
 | 字体 | `font.bold` / `font.color` / `font.name` / `font.latin` / `font.size`（支持 `12pt` 或中文字号 `小四`）/ `font.italic` |
-| 段落 | `line_spacing`（数字=倍数；`"20pt"`=固定磅值）/ `first_line_chars` / `alignment` / `space_before` / `space_after` |
+| 段落 | `line_spacing`（数字=倍数；`"20pt"`=固定磅值）/ `first_line_chars` / `left_chars` / `alignment` / `space_before` / `space_after` |
 | 代码块 | `[code_block] background` / `border` |
 
 ### 超链接：`[styles.hyperlink]`
@@ -302,7 +302,7 @@ auto_space = true               # 中西文、中文与数字之间自动留白
 | 其它任何值 | 退回左对齐（不报错——对齐是纯外观，写错不该让整篇构建失败） |
 
 **逐段对齐 / 缩进**：DFM 没有块级样式语法，但 `[文字]{.样式名}` 的样式里若写了
-`alignment` 或 `first_line_chars`，会作用到**它所在的段落**。封面署名行这类需求：
+`alignment` / `first_line_chars` / `left_chars`，会作用到**它所在的段落**。封面署名行这类需求：
 
 ```toml
 [styles.body]
@@ -317,7 +317,7 @@ alignment = "center"
 [学号：5120242907　姓名：官畅宇　班级：软件2406]{.signature}
 ```
 
-只认这两个段落级键；间距等其它段落属性仍由正文段落统一管理。
+只认这些段落级键（`alignment` / `first_line_chars` / `left_chars` / `space_*`）；其余段落属性仍由正文段落统一管理。
 
 ### 题注分隔符：`[caption]`
 
@@ -339,7 +339,7 @@ subfigure_separator = ""   # 子图标记与说明之间（（a）说明）
 属性（`font.name` / `font.size` / `font.color` / `font.bold` …）会写进该样式，
 题注文字与编号一起生效。同理 `[styles.body]` 的字体类属性写进 `Normal`。
 
-段落级键同样生效（与正文共用一套读取）：`alignment`、`first_line_chars`。
+段落级键同样生效（与正文共用一套读取）：`alignment`、`first_line_chars`、`left_chars`。
 
 - **默认居中**：学术排版规范要求图题在图片正下方居中，模板里的 `Caption` 样式
   预置了 `w:jc=center`；想左对齐就写 `[styles.caption] alignment = "left"`。
@@ -359,7 +359,7 @@ font.color = "595959"
 space_before = "0pt"
 ```
 
-段落级键同样生效（与题注共用读取逻辑）：`alignment` / `first_line_chars` /
+段落级键同样生效（与题注共用读取逻辑）：`alignment` / `first_line_chars` / `left_chars` /
 `space_*` / `line_spacing`。不写这一段时，图注与题注同字号、左对齐。
 
 - 图注段落自带 `keepLines`（整段不跨页）；图题后紧跟图注时题注自动 `keepNext`，

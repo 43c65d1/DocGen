@@ -126,8 +126,10 @@ def test_include_inside_table_cell_rejects_unsupported_block(
     table = "\\begin{tablegrid}\n\\row\n\\cell\n[[include:part.md]]\n\\end{tablegrid}\n"
     main_file = _write(tmp_path, "main.md", table)
     output = tmp_path / "out.docx"
-    assert main(["build", str(main_file), "-c", str(config), "-o", str(output)]) == 2
-    assert "不支持的块" in "".join(capsys.readouterr())
+    assert main(["build", str(main_file), "-c", str(config), "-o", str(output)]) == 1
+    message = "".join(capsys.readouterr())
+    assert "不支持的块" in message
+    assert "part.md" in message
 
 
 def test_inline_include_reports_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

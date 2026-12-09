@@ -6,6 +6,15 @@
 
 ## [Unreleased]
 
+### 修复（tablegrid 单元格内的块处理）
+
+- 单元格里单独一行的 `____________` / `---` 是 Markdown 分隔线：原先报
+  `E5001: include 到表格单元格的内容含不支持的块`（即使没有 include），现在由
+  `validate` 报 `E4001` 并给出替代写法 `[______]{.样式}` / 转义 `\______`；
+- `[[style:...]]` 在单元格里生效（空段落 + 段落级装饰），不再报错；
+- include 展开到单元格的白名单收窄为「只检查 include 产生的块」，错误带 include 目标；
+- `tests/render/test_table_block_cells.py` +3；`tests/parser/test_include.py` 更新期望。
+
 ### 维护（CI 按 uv.lock 安装 + 依赖巡检）
 
 - GitHub CI 改为 `uv sync --locked --extra dev`（lock 与 `pyproject.toml` 不一致直接失败），

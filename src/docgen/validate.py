@@ -14,19 +14,29 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .config import BUILTIN_STYLES, INLINE_STYLE_NAMES, Config
-from .errors import E_CONFIG, E_UNKNOWN_STYLE, DocGenError
+from .errors import E_CONFIG, E_SYNTAX, E_UNKNOWN_STYLE, DocGenError
 from .ir import (
+    AuxLine,
+    Bibliography,
     BlockNode,
     BlockQuote,
+    CaptionList,
+    Conditional,
     Heading,
     Image,
     ImageBlock,
     InlineNode,
     ListBlock,
     ListItem,
+    NamedBlock,
+    PageBreak,
     Paragraph,
+    SectionBreak,
     Styled,
     StyleRule,
+    Table,
+    ThematicBreak,
+    Toc,
 )
 
 __all__ = ["ContentError", "validate_content"]
@@ -34,6 +44,20 @@ __all__ = ["ContentError", "validate_content"]
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".bmp")
 
 _INLINE_BLOCK_TYPES = (Heading, Paragraph)
+
+#: 表格单元格里**不支持**的块：渲染器不会画出来，validate 统一报 ``E4001``。
+#: ``ThematicBreak`` 单独处理（要给出「填空线」的替代写法）。
+_CELL_UNSUPPORTED = (
+    AuxLine,
+    Bibliography,
+    BlockQuote,
+    CaptionList,
+    Conditional,
+    NamedBlock,
+    PageBreak,
+    SectionBreak,
+    Toc,
+)
 
 #: 语义名 -> 触发它的 Markdown/DFM 写法，用于把映射链讲清楚
 #: （需求：「报错暴露映射链」——既要说明是哪个语法，也要说明它现在指向谁）
@@ -145,11 +169,62 @@ def validate_content(
                     check_items(item, line)
             elif isinstance(node, ImageBlock):
                 check_image(node.src, line)
+            elif isinstance(node, Table):
+                check_table_cells(node, line)
             elif isinstance(node, StyleRule):
                 if node.style_name not in known_styles:
                     errors.append(style_error(node.style_name, line))
             elif isinstance(node, _INLINE_BLOCK_TYPES):
                 check_inline(node.content, line)
+
+    def check_table_cells(table: Table, fallback_line: int) -> None:
+        for row in table.cells:
+            for cell in row:
+                check_cell_blocks(cell.blocks, fallback_line)
+
+    def check_cell_blocks(nodes: list[BlockNode], fallback_line: int) -> None:
+        for node in nodes:
+            # 单元格内容是单独 parse_dfm 的，source_line 是「单元格内相对行」；
+            # 用表格所在行报位置，避免指到文件里错误的行。
+            line = fallback_line
+            if isinstance(node, ThematicBreak):
+                errors.append(
+                    ContentError(
+                        code=E_SYNTAX,
+                        message=(
+                            "表格单元格内不支持分隔线（ThematicBreak）：单独一行的 ______ / --- "
+                            "是 Markdown 分隔线；填空线请写 [______]{.样式} 或转义 \\______"
+                        ),
+                        file=file_name,
+                        line=line,
+                    )
+                )
+                continue
+            if isinstance(node, _CELL_UNSUPPORTED):
+                errors.append(
+                    ContentError(
+                        code=E_SYNTAX,
+                        message=(
+                            f"表格单元格内不支持 {type(node).__name__} 块；"
+                            "请移出单元格或改用受支持的块"
+                        ),
+                        file=file_name,
+                        line=line,
+                    )
+                )
+                continue
+            if isinstance(node, Table):
+                check_table_cells(node, line)
+            elif isinstance(node, _INLINE_BLOCK_TYPES):
+                check_inline(node.content, line)
+            elif isinstance(node, ImageBlock):
+                check_image(node.src, line)
+            elif isinstance(node, StyleRule):
+                if node.style_name not in known_styles:
+                    errors.append(style_error(node.style_name, line))
+            elif isinstance(node, ListBlock):
+                for item in node.items:
+                    check_cell_blocks(item.content, line)
 
     def check_items(item: ListItem, fallback_line: int) -> None:
         for child in item.content:

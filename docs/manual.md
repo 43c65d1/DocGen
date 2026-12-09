@@ -127,6 +127,7 @@
 | `font.*` | 继承 `[document]` | 写进 `Normal` 样式 |
 | `line_spacing` | 继承 `[document]` | 段后/段前见下 |
 | `first_line_chars` | 无（0） | 首行缩进，单位是**字符**：`200` = 2 字符 |
+| `left_chars` | 无（0） | 段落左缩进，单位同 `first_line_chars`：`200` = 2 字符 |
 | `alignment` | 无（继承） | `left` / `right` / `center` / `justify`(=both) |
 | `space_before` / `space_after` | 无 | 见下 |
 | `letter_spacing` | 无（0） | 字符间距：正数加宽、负数紧缩，如 `"0.5pt"` / `"-0.2pt"` |
@@ -149,7 +150,7 @@
 图注与行内样式都生效（同时写进 run 与 Word 样式定义），见 [config.md](config.md)。
 
 **逐段覆盖**：`[文字]{.样式名}` 的样式里可写 `alignment` / `first_line_chars` /
-`space_before` / `space_after`，作用于**所在段落**——封面署名这类需求就靠它：
+`left_chars` / `space_before` / `space_after`，作用于**所在段落**——封面署名这类需求就靠它：
 
 ```toml
 [styles.signature]

@@ -25,6 +25,7 @@ font.color = "000000"
 # ── 正文 ────────────────────────────────
 [styles.body]
 first_line_chars = 200        # 首行缩进 2 字符
+left_chars = 0                # 左缩进（200 = 2 字符）
 alignment = "justify"         # left / right / center / justify
 space_before = "0"
 space_after = "6pt"
@@ -81,6 +82,7 @@ logfile = ""
 | `font.name` / `size` / `color` / `bold` / `italic` / `underline` / `strike` | 字体类 |
 | `line_spacing` | 行距（倍数） |
 | `first_line_chars` | 首行缩进（**字符**单位，200 = 2 字符） |
+| `left_chars` | 段落左缩进（同单位，200 = 2 字符） |
 | `alignment` | `left` / `right` / `center` / `justify` |
 | `space_before` / `space_after` | 段前/段后 |
 | `letter_spacing` | 字符间距：`"0.5pt"` 加宽 / `"-0.2pt"` 紧缩 |

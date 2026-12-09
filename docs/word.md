@@ -37,6 +37,7 @@ font.color = "1F3864"
 
 [styles.body]
 first_line_chars = 200     # 首行缩进 2 字符
+left_chars = 0            # 段落左缩进（200 = 2 字符）
 ```
 
 展开后 `font.name` 变成嵌套结构（`{"font": {"name": "宋体"}}`），渲染层按此读取。

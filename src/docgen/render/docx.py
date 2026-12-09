@@ -1077,14 +1077,19 @@ def _render_style_rule(state: _RenderState, block: StyleRule) -> None:
 
     用于封面填写下划线、签名线、提示框这类只有格式没有文字的段落。
     """
+    paragraph = state.document.add_paragraph()
+    _apply_paragraph_properties(paragraph, _style_rule_properties(state, block))
+
+
+def _style_rule_properties(state: _RenderState, block: StyleRule) -> dict[str, Any]:
+    """``[[style:名称]]`` 的段落级配置；未声明时报 ``E_UNKNOWN_STYLE``。"""
     properties = state.styles.get(block.style_name)
     if properties is None:
         raise DocGenError(
             E_UNKNOWN_STYLE,
             f"[[style:{block.style_name}]] 引用的样式未声明：需要 [styles.{block.style_name}]",
         )
-    paragraph = state.document.add_paragraph()
-    _apply_paragraph_properties(paragraph, properties)
+    return properties
 
 
 def _render_thematic_break(state: _RenderState) -> None:
@@ -2056,7 +2061,9 @@ def _write_cell_block(state: _RenderState, writer: _CellWriter, child: BlockNode
         _add_picture(state, paragraph, child.src, width=width)
     elif isinstance(child, Table):
         _write_cell_table(state, writer, child)
-    # 其余块（分页 / 题注等）在单元格里没有意义：忽略
+    elif isinstance(child, StyleRule):
+        _apply_paragraph_properties(writer.paragraph(), _style_rule_properties(state, child))
+    # 其余块（分隔线 / 分页 / 题注等）由 validate 报错，不再静默丢内容
 
 
 def _write_cell_table(state: _RenderState, writer: _CellWriter, block: Table) -> None:

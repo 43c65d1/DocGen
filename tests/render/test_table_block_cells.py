@@ -52,6 +52,31 @@ def test_parse_tablegrid() -> None:
     assert table.alignments[0] == "center"
 
 
+def test_cell_thematic_break_is_rejected_with_hint(tmp_path: Path) -> None:
+    """单元格里单独一行的 ______ 是 Markdown 分隔线：报 E4001 并给出替代写法。"""
+    from docgen.validate import validate_content
+
+    markdown = "\\begin{tablegrid}\n\\row noheader\n\\cell\n____________\n\\end{tablegrid}\n"
+    errors = validate_content(parse_dfm(markdown), _config(tmp_path))
+    assert [err.code for err in errors] == ["E4001"]
+    assert "ThematicBreak" in errors[0].message
+    assert "[______]{.样式}" in errors[0].message
+
+
+def test_cell_style_rule_renders_inside_cell(tmp_path: Path) -> None:
+    """[[style:...]] 在 tablegrid 单元格里生效（空段落 + 段落级装饰）。"""
+    markdown = "\\begin{tablegrid}\n\\row noheader\n\\cell\n[[style:signature]]\n\\end{tablegrid}\n"
+    table = _table(_document(tmp_path, markdown, extra='\n[styles.signature]\nborder = "000000"\n'))
+    assert "w:pBdr" in table
+
+
+def test_cell_escaped_underscores_render_as_text(tmp_path: Path) -> None:
+    """转义后的下划线是字面文本，不会被当成分隔线。"""
+    markdown = "\\begin{tablegrid}\n\\row noheader\n\\cell\n\\____________\n\\end{tablegrid}\n"
+    table = _table(_document(tmp_path, markdown))
+    assert "____________" in table
+
+
 def test_cell_list_items_render_inside_cell(tmp_path: Path) -> None:
     table = _table(_document(tmp_path))
     assert "列表项 1" in table and "列表项 2" in table

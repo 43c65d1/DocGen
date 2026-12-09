@@ -11,7 +11,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from .encoding import decode_text
-from .errors import E_CONFIG, DocGenError
+from .errors import E_CONFIG, E_SYNTAX, DocGenError
 from .ir import (
     BlockNode,
     BlockQuote,
@@ -27,6 +27,7 @@ from .ir import (
     NamedBlock,
     Paragraph,
     Styled,
+    StyleRule,
     Table,
 )
 from .normalize import normalize_text
@@ -126,24 +127,41 @@ def _expand_container(
         ]
         return replace(block, items=items)
     if isinstance(block, Table):
+        # 用户自己写在单元格里的块由 validate 裁决（带文件:行）。这里只检查
+        # **include 展开产生**的块：这些块在原文件里是独立块，validate 看不到
+        # 「落进单元格」这件事。
         cells = []
         for row in block.cells:
             new_row = []
             for cell in row:
+                markers = [child for child in cell.blocks if isinstance(child, Include)]
                 expanded = _expand_blocks(cell.blocks, base, root, stack, files)
-                bad = [
-                    type(child).__name__
-                    for child in expanded
-                    if not isinstance(
-                        child,
-                        (Paragraph, Heading, ListBlock, Formula, CodeBlock, ImageBlock, Table),
-                    )
-                ]
-                if bad:
-                    raise DocGenError(
-                        E_CONFIG,
-                        "include 到表格单元格的内容含不支持的块: " + ", ".join(sorted(set(bad))),
-                    )
+                if markers:
+                    bad = [
+                        type(child).__name__
+                        for child in expanded
+                        if not isinstance(
+                            child,
+                            (
+                                Paragraph,
+                                Heading,
+                                ListBlock,
+                                Formula,
+                                CodeBlock,
+                                ImageBlock,
+                                Table,
+                                StyleRule,
+                            ),
+                        )
+                    ]
+                    if bad:
+                        raise DocGenError(
+                            E_SYNTAX,
+                            "include 到表格单元格的内容含不支持的块: "
+                            + ", ".join(sorted(set(bad)))
+                            + f"（{markers[0].path}）",
+                            line=markers[0].source_line,
+                        )
                 new_row.append(replace(cell, blocks=expanded))
             cells.append(new_row)
         return replace(block, cells=cells)

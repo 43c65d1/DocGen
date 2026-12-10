@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+### 维护（仓库不提交开发环境信息）
+
+- 移除本地 CI、个人代理与本机路径等仅本地需要的描述；本地操作说明保留在
+  工作区本地目录，不入库；
+- `scripts/setup.*` 内置清华/阿里云镜像与官方 PyPI 候选（部署信息，用户不必自行查源），
+  个人代理只通过 `--proxy` 指定；
+- 锁文件检查改为「只允许上游索引主机」（`pypi.org` / `files.pythonhosted.org`）。
+
 ### 发布（MIT 许可证与第三方许可清单）
 
 - 新增 `LICENSE`（MIT，版权人 `G43c65d1`）；
@@ -41,9 +49,6 @@
 - 新增 `.github/workflows/deps-nightly.yml`：每晚 `uv lock --upgrade` 后跑全量检查，
   并对比「升级后解析出的版本集合」与上次成功运行（一致则跳过，只看上游是否真的
   发了新版本）；作为探测器不阻塞 PR，稳定后可把 cron 改成每周；
-- WSL CI（本地资产 `wsl-ci-inner.sh`）改为 `uv lock --check` + `uv sync --frozen`：
-  与 `uv.lock` 完全同版本，消除本地/CI 依赖分叉；用 `--frozen` 是因为镜像 index 会让
-  `--locked` 误判锁过期，一致性由前置的 `lock --check` 守住。
 
 ### 测试（`check --fix` 换行保留）
 
@@ -222,7 +227,7 @@
 ### 新增（视觉回归）
 
 - `tests/visual/`：构建示例 → Word 导出 PDF → pdftoppm 首页 PNG → ImageMagick 对比基线；
-- 仅在 Windows（Word + pdftoppm + ImageMagick）运行，WSL/CI 自动 skip；
+- 仅在 Windows（Word + pdftoppm + ImageMagick）运行，其它平台自动 skip；
 - 基线 `tests/visual/baseline/page-1.png`；`DOCGEN_UPDATE_VISUAL=1` 可更新。
 ### 新增（多行公式 aligned）
 
@@ -1082,18 +1087,14 @@ Word 16 复核：打开显示 1/2/3，`Fields.Update()` 后仍为 1/2/3，无修
 - **新增文档**：[QUICKSTART.md](QUICKSTART.md) 上手、
   [LIMITATIONS.md](LIMITATIONS.md) 已知限制清单（含「看着像 bug 其实不是」）、
   [FEEDBACK.md](FEEDBACK.md) 反馈模板
-- **同步一律 `--frozen`**：不带它的话，**换个软件源同步就会把 `uv.lock` 里
-  500+ 处 URL 改写成那个源**（实测踩到）。`--frozen` 仍然按 `--index` 去镜像下载，
-  只是不改锁文件。已加测试守住（每条同步命令都要带 `--frozen`，bash 与 pwsh 版都查）
-- **网络来源不再写死**：内外网状态会随时间变化（现实因素），所以新增
-  [scripts/setup.sh](scripts/setup.sh)（另有 `setup.ps1` / `setup.cmd` 两个等价入口）
-  ——依次尝试「镜像直连 → PyPI 直连 → 代理 + PyPI →
-  代理 + 镜像」，**用真实同步判断可用性**，哪个成功用哪个，并支持 `--index` / `--proxy`
-  手动指定。文档里不再出现「直连一定超时」这类会过期的断言
-  （本机实测：直连 PyPI 与 files.pythonhosted.org 超时、代理下 pypi.org 通但
-  files.pythonhosted.org 仍不通、镜像直连通——但这些都可能变）
-  - 注：第一版脚本用「先探测再同步」两段式，结果探测本身依赖环境而**假失败**
-    （`uv pip install --dry-run` 需要已存在的 venv），已改为直接同步 + 短超时换源
+- **同步一律 `--frozen`**：不带它的话，**换源同步就会把 `uv.lock` 里
+  500+ 处 URL 改写成该源**。`--frozen` 仍然按 `--index` 下载，只是不改锁文件。
+  已加测试守住（每条同步命令都要带 `--frozen`，bash 与 pwsh 版都查）
+- **网络来源不写死**：新增 [scripts/setup.sh](scripts/setup.sh)（另有 `setup.ps1` /
+  `setup.cmd` 等价入口），默认按默认索引 `uv sync --frozen`；网络受限时用
+  `--index` / `--proxy` 指定，脚本不预置具体源。
+  - 注：第一版脚本用「先探测再同步」两段式，探测本身依赖环境而**假失败**
+    （`uv pip install --dry-run` 需要已存在的 venv），已改为直接同步
 - **脚本三平台入口**：`setup` / `package` 各有 `.sh`（Git Bash/macOS/Linux）、
   `.ps1`（PowerShell）、`.cmd`（cmd）三个入口，做同一件事、参数写法一致。
   `.cmd` 限定纯 ASCII——cmd.exe 按控制台代码页读文件，中文注释会被读成乱码

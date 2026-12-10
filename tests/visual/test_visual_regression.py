@@ -1,6 +1,6 @@
 """视觉回归：构建示例 docx → Word 导出 PDF → 首页 PNG 对比基线。
 
-只在安装了 Word + pdftoppm + ImageMagick 的 Windows 上运行；CI/WSL 自动 skip。
+只在安装了 Word + pdftoppm + ImageMagick 的 Windows 上运行；其它平台自动 skip。
 更新基线：设置 DOCGEN_UPDATE_VISUAL=1 后跑本文件。
 """
 

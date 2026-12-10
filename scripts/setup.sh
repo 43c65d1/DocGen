@@ -1,21 +1,17 @@
 #!/usr/bin/env bash
-# 一键装依赖：依次尝试若干来源，**用真实同步来判断可用性**，哪个成功就用哪个。
+# 一键装依赖：按默认索引执行 `uv sync --frozen`。
 #
-# 为什么要有这个脚本：内外网状态会随时间变化（现实因素）。同一个索引，
-# 在不同网络环境下可能直连可用、也可能需要代理或换镜像。把某一次探测结果
-# 写成固定命令，过几天就会失效。所以这里不预设结论，改成运行期逐个尝试。
+# 内置常用镜像与官方 PyPI 作为候选；个人代理不预置，需要时用 --proxy 指定。
 #
 # 用法：
 #   bash scripts/setup.sh              # 装运行时依赖
 #   bash scripts/setup.sh --dev        # 连开发工具（pytest/ruff/mypy）一起装
-#   bash scripts/setup.sh --dev --index <URL> [--proxy <URL>]   # 手动指定，跳过自动尝试
+#   bash scripts/setup.sh --dev --index <URL> [--proxy <URL>]   # 指定源
 #
-# 说明：不用 "先探测再同步" 那种两段式——探测（如 uv pip install --dry-run）本身
-# 就依赖环境，容易假失败（实测踩到）。这里直接同步，靠短超时快速失败、换下一个来源。
+# 同步一律带 `--frozen`：**不改写 uv.lock**。否则换源同步时 uv 会把锁文件里
+# 500+ 处 URL 全部换成该源的地址，再提交就会把源带进仓库。
 #
-# 同步一律带 `--frozen`：**不改写 uv.lock**。否则一旦用镜像同步，uv 会把锁文件里
-# 500+ 处 URL 全部换成镜像地址（实测踩到），谁再提交一次就把镜像带到仓库里了。
-# `--frozen` 仍然会按 --index 去镜像下载，只是不动锁文件。
+# `--frozen` 仍然按 --index 下载，只是不动锁文件。
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -57,20 +53,11 @@ if [ -n "$index" ] || [ -n "$proxy" ]; then
   echo "❌ 指定来源失败" >&2; exit $rc
 fi
 
-# 自动尝试的候选顺序：从"最快/最省事"到"最兜底"。
-# 用 UV_HTTP_TIMEOUT 压低单次失败耗时，避免卡住。
+# 内置镜像与官方 PyPI 候选；逐个真实同步，成功即停。
 try() {
-  local label="$1" idx="$2" px="$3"
+  local label="$1" idx="$2"
   printf '→ %s ... ' "$label"
-  local rc=0
-  if [ -n "$px" ]; then
-    UV_HTTP_TIMEOUT=20 UV_CONCURRENT_DOWNLOADS=8 UV_DEFAULT_INDEX="$idx" \
-      http_proxy="$px" https_proxy="$px" "$UV" sync --frozen $extra >/tmp/docgen-setup.log 2>&1 || rc=$?
-  else
-    UV_HTTP_TIMEOUT=20 UV_CONCURRENT_DOWNLOADS=8 UV_DEFAULT_INDEX="$idx" \
-      "$UV" sync --frozen $extra >/tmp/docgen-setup.log 2>&1 || rc=$?
-  fi
-  if [ $rc -eq 0 ]; then
+  if UV_HTTP_TIMEOUT=20 UV_DEFAULT_INDEX="$idx" "$UV" sync --frozen $extra >/tmp/docgen-setup.log 2>&1; then
     echo "成功"
     echo
     echo "✅ 依赖已装好（来源：$label）"
@@ -81,21 +68,18 @@ try() {
   return 1
 }
 
-# 候选清单：代理地址与镜像都只是"候选"，不假定它们存在或不存在
 for candidate in \
-  "镜像（直连）|https://pypi.tuna.tsinghua.edu.cn/simple|" \
-  "直连 PyPI|https://pypi.org/simple|" \
-  "代理 127.0.0.1:7897 + PyPI|https://pypi.org/simple|http://127.0.0.1:7897" \
-  "代理 127.0.0.1:7897 + 镜像|https://pypi.tuna.tsinghua.edu.cn/simple|http://127.0.0.1:7897"
+  "清华镜像|https://pypi.tuna.tsinghua.edu.cn/simple" \
+  "阿里云镜像|https://mirrors.aliyun.com/pypi/simple" \
+  "PyPI|https://pypi.org/simple"
 do
-  IFS='|' read -r label idx px <<< "$candidate"
-  try "$label" "$idx" "$px" && exit 0
+  IFS='|' read -r label idx <<< "$candidate"
+  try "$label" "$idx" && exit 0
 done
 
 echo
-echo "❌ 所有候选来源都失败了。诊断线索：" >&2
+echo "❌ 内置候选都失败了。" >&2
 echo "   - 完整日志：/tmp/docgen-setup.log" >&2
-echo "   - 若处于内网：确认代理地址（默认候选是 127.0.0.1:7897，可能不是你的）" >&2
-echo "   - 手动指定任意可用源：" >&2
-echo "       bash scripts/setup.sh $extra --index <你的索引> [--proxy <你的代理>]" >&2
+echo "   - 指定可用源后重试：" >&2
+echo "       bash scripts/setup.sh $extra --index <索引URL> [--proxy <代理URL>]" >&2
 exit 1

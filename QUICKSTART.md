@@ -59,23 +59,19 @@ scripts\setup.cmd --dev
 
 公式图片兜底是可选依赖：`pip install "docgen[math-image]"`（安装 matplotlib）。
 
-脚本会**依次尝试几个来源**（镜像直连 → PyPI 直连 → 本地代理 + PyPI → 代理 + 镜像），
-用真实同步验证，哪个通用哪个，成功后会告诉你是从哪个源装的。
+脚本内置清华/阿里云镜像与官方 PyPI 候选，逐个 `uv sync --frozen` 尝试，成功即停；
+无需自行查找镜像源。网络受限时也可显式指定（`setup` 换成你那个入口）：
 
-> **为什么要这么麻烦**：内外网状态会随时间变化——同一个索引，有时直连就通、
-> 有时必须走代理、有时只能换镜像。所以脚本不预设结论，运行期自己试。
-> 你也可以跳过自动逻辑，直接指定（下面的 `setup` 换成你那个入口即可）：
->
 > ```bash
-> bash scripts/setup.sh --dev --index https://pypi.tuna.tsinghua.edu.cn/simple
-> bash scripts/setup.sh --dev --proxy http://127.0.0.1:7897
+> bash scripts/setup.sh --dev --index <索引URL>
+> bash scripts/setup.sh --dev --index <索引URL> --proxy <代理URL>
 > ```
->
-> 脚本用的是 `uv sync --frozen`，**不会改动 `uv.lock`**——否则换个源同步就会把
-> 锁文件里所有 URL 换成那个源（已踩过）。手动跑 `uv sync` 时也建议加 `--frozen`。
->
-> 三个入口的参数写法一致（`--dev` / `--index` / `--proxy`）；
-> PowerShell 版也接受惯用的 `-Dev` / `-Index` / `-Proxy`。
+
+> 脚本用 `--frozen`，**不会改动 `uv.lock`**——否则换源同步会把锁文件里所有 URL
+> 换成该源。手动跑 `uv sync` 时也建议加 `--frozen`。
+
+> 三个入口参数一致（`--dev` / `--index` / `--proxy`）；PowerShell 版也接受
+> `-Dev` / `-Index` / `-Proxy`。
 
 ### 方式 B：用标准 venv + pip
 
@@ -85,7 +81,7 @@ python -m venv .venv
 .venv\Scripts\Activate.ps1          # Windows
 # source .venv/bin/activate          # macOS/Linux
 pip install -e ".[dev]"
-# 装不动就换源： pip install -e ".[dev]" -i https://pypi.tuna.tsinghua.edu.cn/simple
+# 网络受限时换源： pip install -e ".[dev]" -i <索引URL>
 ```
 
 > 方式 A 需要先有 `uv`：

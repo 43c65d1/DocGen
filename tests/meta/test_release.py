@@ -52,11 +52,11 @@ def test_lockfile_version_matches_pyproject() -> None:
     assert match.group(1) == _pyproject()["project"]["version"]
 
 
-def test_lockfile_has_no_vendor_mirror_urls() -> None:
-    """锁文件里不能出现国内镜像地址，否则别人 clone 后会指向我们的镜像。"""
+def test_lockfile_uses_upstream_index_only() -> None:
+    """锁文件只记录上游索引地址，不写入第三方镜像。"""
     lock = (ROOT / "uv.lock").read_text(encoding="utf-8")
-    for mirror in ("tuna.tsinghua", "aliyun", "douban", "mirrors.cloud"):
-        assert mirror not in lock, f"锁文件被 {mirror} 污染了"
+    hosts = set(re.findall(r"https?://([^/\s\"']+)", lock))
+    assert hosts <= {"pypi.org", "files.pythonhosted.org"}, hosts
 
 
 @pytest.mark.parametrize(
@@ -157,45 +157,21 @@ def test_setup_script_does_not_mutate_lockfile() -> None:
         assert "--frozen" in line, f"这条同步没带 --frozen: {line.strip()}"
 
 
-def test_setup_script_tries_multiple_sources() -> None:
-    """装依赖脚本必须**尝试多个来源**，不能把某一个源写死。
-
-    内外网状态会随时间变化：同一索引在不同网络下可能可用性不同。
-    把某次探测结果固化成「唯一正确命令」，过几天就会失效。
-    """
+def test_setup_script_supports_explicit_source() -> None:
+    """装依赖脚本按默认索引同步，网络受限时可显式指定源。"""
     text = (ROOT / "scripts" / "setup.sh").read_text(encoding="utf-8")
-    assert '"$UV" sync' in text, "应该真的执行同步（通过 $UV 调用）"
-    # 三种候选都要在：镜像、PyPI、代理
-    assert "tsinghua" in text
-    assert "pypi.org" in text
-    assert "127.0.0.1:7897" in text
-    # 支持手动指定，避免候选都不适用时无路可走
+    assert '"$UV" sync' in text
     assert "--index" in text and "--proxy" in text
-    # 候选清单 + 逐个尝试（成功即停）
-    assert "candidate" in text
-    assert "try " in text and "&& exit 0" in text
-    # 每个候选的可用性靠**真实同步**判断，不是靠预设结论
-    assert "http_proxy=" in text  # 代理只是候选之一
-    assert "UV_DEFAULT_INDEX" in text  # 索引可切换
+    assert "UV_DEFAULT_INDEX" in text
 
 
-def test_setup_script_has_a_no_proxy_path() -> None:
-    """必须存在「不带代理、不带自定义索引」的尝试路径——否则等于把源写死。"""
-    lines = (ROOT / "scripts" / "setup.sh").read_text(encoding="utf-8").splitlines()
-    bare = [line for line in lines if '"$UV" sync' in line and "http_proxy" not in line]
-    assert bare, "找不到任何不带代理的同步调用（等于强制走代理）"
-    assert any("http_proxy=" in line and '"$UV" sync' in line for line in lines), (
-        "也应该有带代理的同步调用（否则代理这条候选等于没实现）"
-    )
-    # 候选表里要有不带代理的条目
-    assert any("|https://" in line for line in lines), "候选表里应含不带代理的条目"
-
-
-def test_setup_script_does_not_hardcode_one_conclusion() -> None:
-    """脚本注释/输出里不该出现「某源一定不可用」这类会过期的绝对结论。"""
-    text = (ROOT / "scripts" / "setup.sh").read_text(encoding="utf-8")
-    for absolute in ("一定超时", "必然失败", "永远不可用"):
-        assert absolute not in text, absolute
+@pytest.mark.parametrize("name", ["setup.sh", "setup.ps1"])
+def test_setup_script_has_builtin_mirrors(name: str) -> None:
+    """内置公共镜像作为部署信息；不预置个人代理。"""
+    text = (ROOT / "scripts" / name).read_text(encoding="utf-8")
+    assert "tsinghua" in text
+    for host in ("127.0.0.1", "7897"):
+        assert host not in text, host
 
 
 # --------------------------------------------------------------------------
@@ -212,11 +188,9 @@ SCRIPTS = ROOT / "scripts"
 def test_setup_variants_share_the_same_contract(name: str) -> None:
     """`setup.sh` 与 `setup.ps1` 必须遵守同一组约束。"""
     text = (SCRIPTS / name).read_text(encoding="utf-8")
-    # 三个候选来源都要有：镜像、PyPI、代理
+    # 内置镜像 + 官方 PyPI；代理只能由参数指定
     assert "tsinghua" in text, f"{name} 少了镜像候选"
     assert "pypi.org" in text, f"{name} 少了 PyPI 候选"
-    assert "127.0.0.1:7897" in text, f"{name} 少了代理候选"
-    # 手动指定来源的出口
     assert "--index" in text and "--proxy" in text, f"{name} 少了手动指定参数"
     # --dev 开关（PowerShell 版用 -Dev/--dev，bash 版只有 --dev）
     assert "dev" in text.lower(), f"{name} 少了 --dev"
@@ -229,7 +203,7 @@ def test_pwsh_variants_sync_frozen(name: str) -> None:
     """PowerShell 版同步也要带 `--frozen`（不改写 uv.lock）。
 
     bash 版早就有这条断言；pwsh 版必须一致，否则用 PowerShell 装一次
-    就把锁文件里的 URL 换成镜像地址了。
+    就把锁文件里的 URL 换成该源地址了。
     """
     if name == "package.ps1":
         pytest.skip("打包脚本不做依赖同步")

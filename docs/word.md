@@ -254,11 +254,11 @@ $$
 （Word 表格没有段距属性）。写错单位报 `E5001`，不再静默丢弃。
 
 **W6 部分的实现**：`[output]` 输出与日志系统、`docgen bug-report`、
-`scripts/setup.sh`（自动选可用软件源）与 `scripts/package.sh`（打源码测试版）、
+`scripts/setup.sh`（装依赖）与 `scripts/package.sh`（打源码测试版）、
 三份面向使用者的文档（QUICKSTART / LIMITATIONS / FEEDBACK）。
 
 **仍未实现**：`docgen format`、公式图片降级（matplotlib）。
-视觉回归：Windows 本地 Word→PDF→PNG 对比基线（`tests/visual/`），WSL/CI 自动 skip。
+视觉回归：Windows 上 Word→PDF→PNG 对比基线（`tests/visual/`），其它平台自动 skip。
 
 **已实现**：`docgen init --preset minimal|report|paper|thesis|thesis-engineering|thesis-humanities` 脚手架；内容 include（CLI 多输入 +
 `[[include:]]`，`tablegrid` 单元格内也支持）。

@@ -270,14 +270,13 @@ CI（[.github/workflows/ci.yml](.github/workflows/ci.yml)）在 Python 3.11 / 3.
 `uv lock --upgrade` 后全量验证（探测器，不阻塞 PR）；升级后解析出的版本集合与上次
 成功运行一致时自动跳过，只有上游真的发布新版本才跑。
 
-### 本地环境注意
+### 开发环境
 
-- **装依赖用 `scripts/` 下的 setup 脚本**（`setup.sh` / `setup.ps1` / `setup.cmd`
-  三选一）：内外网状态会变化，脚本会依次尝试镜像 / 直连 / 代理并选出当前可用的那个
-  （详见 [QUICKSTART.md](QUICKSTART.md)）。
-- 本地同步一律带 `--frozen`：否则换个源会把 `uv.lock` 里所有 URL 改写成那个源；
-  CI 则用 `--locked` 校验锁与 `pyproject.toml` 一致（不一致直接失败）。
-- ruff 缓存要用工作区内目录：`RUFF_CACHE_DIR=.ruff-cache`。
+- 装依赖：`uv sync --frozen --extra dev`，或 `scripts/` 下的 setup 入口
+  （`setup.sh` / `setup.ps1` / `setup.cmd`）；脚本内置清华/阿里云镜像与 PyPI 候选，
+  也可用 `--index` / `--proxy` 指定源（详见 [QUICKSTART.md](QUICKSTART.md)）。
+- 同步带 `--frozen`，不改写 `uv.lock`；CI 用 `--locked` 校验锁与
+  `pyproject.toml` 一致（不一致直接失败）。
 
 ## 契约
 

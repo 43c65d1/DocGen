@@ -196,10 +196,9 @@ ruff check . && ruff format --check . && mypy src tests && pytest
 
 ### 环境
 
-- 配套命令与缓存目录见 [README.md](README.md) 的"本地环境注意"；
-  网络源一律用 `scripts/setup.*` 自动选，别写死。
+- 配套命令与缓存目录见 [README.md](README.md) 的"开发环境"。
 - **脚本有三个平台变体**（`.sh` / `.ps1` / `.cmd`）做同一件事，改一个就要改另两个。
-  `test_release.py` 有断言逐个检查关键约束（候选来源、`--index`/`--proxy`、`--frozen`、
+  `test_release.py` 有断言检查关键约束（`--index`/`--proxy`、`--frozen`、
   拒绝未知参数、`.cmd` 必须纯 ASCII、`.ps1` 必须带 UTF-8 BOM 且声明 `#Requires -Version 5.1`）。
   - `.cmd` 限定 ASCII：cmd.exe 按控制台代码页读文件，中文注释会被读成乱码甚至当命令执行（实测踩到）。
   - `.ps1` 必须带 **UTF-8 BOM**：Windows PowerShell 5.1 读无 BOM 的脚本按系统 ANSI
@@ -216,7 +215,7 @@ ruff check . && ruff format --check . && mypy src tests && pytest
 完整清单见 [LIMITATIONS.md](LIMITATIONS.md)（含"看着像 bug 其实不是"的清单）。
 明确**不做**的：文本框、艺术字、修订/批注、PDF 直接输出。
 明确**还没做**的：`docgen format`。
-视觉回归已在 Windows 本地提供（Word + pdftoppm + ImageMagick，WSL/CI 自动 skip）。
+视觉回归仅在 Windows 上运行（Word + pdftoppm + ImageMagick），其它平台自动 skip。
 
 进度与已实现范围以 `docs/word.md` 的"已实现 / 仍未实现"与 [CHANGELOG.md](CHANGELOG.md) 为准。
 

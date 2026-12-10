@@ -87,7 +87,7 @@
 | B2 | **不生成修订/批注** | 只输出最终排版 |
 | B3 | **预设库有限** | 已支持 `minimal|report|paper|thesis`，以及 `thesis-engineering`（分类号/UDC/装订线/奇偶页页码外侧）与 `thesis-humanities`（单一页眉、居中页码）；具体学校模板仍需在其上微调 |
 | B4 | **无 `docgen format`** | 不提供源码格式化 |
-| B5 | **视觉回归仅 Windows 本地** | `tests/visual/` 用 Word→PDF→PNG 对比基线，需要 Word + pdftoppm + ImageMagick；WSL/CI 自动 skip，视觉验收仍以 Word 人工看为准 |
+| B5 | **视觉回归仅 Windows 本地** | `tests/visual/` 用 Word→PDF→PNG 对比基线，需要 Word + pdftoppm + ImageMagick；非 Windows 平台自动 skip，视觉验收仍以 Word 人工看为准 |
 | B6 | **脚注不支持嵌套** | `[[fn:...]]` 支持行内样式、代码、公式、`[[ref:]]`、超链接、图片（关系项复制到 footnotes rels）；嵌套脚注/尾注报 `E5001` |
 | B7 | **GFM 表格单元格只能行内** | 普通 Markdown 表格单元格只支持行内内容；需要块级内容（段落/标题/列表/公式/代码/图片/嵌套表格/`[[style:...]]`）时用 `tablegrid`，嵌套表格按单元格宽度缩放。单元格内不支持分隔线（裸 `______` / `---`）、分页、分节、目录、题注，报 `E4001`。 |
 | B8 | **上标/下标字号靠 Word** | `w:vertAlign` 自带缩放；`[styles.sup]` 的字号只在显式 `[文字]{.sup}` 写法上完全可控 |
@@ -136,7 +136,7 @@ Word 打开时可能提示缺少某个字体（例如 `Courier`）。
 | 静态检查 | `ruff check` / `ruff format --check` / `mypy --strict` 全绿 |
 | OOXML 合法性 | 用**官方 ECMA-376 XSD** 校验产出（`tests/schemas/`），能抓出「Word 静默忽略」的错误 | |
 | 平台 | 主要在 **Windows** 上开发验证；Linux/macOS 未实测 |
-| 网络 | **网状态自适应**：装依赖请用 `scripts/` 下的 setup 脚本（`.sh` / `.ps1` / `.cmd` 按终端选），它会自动挑当前可用的源（镜像 / 直连 / 代理）。 |
+| 网络 | 装依赖用 `uv sync --frozen`，或 `scripts/` 下的 setup 入口；脚本内置清华/阿里云镜像与 PyPI 候选，也可传 `--index` / `--proxy` 指定源。 |
 | 版本 | 测试版，**接口与 config 键可能变**；不保证向后兼容 |
 
 ---

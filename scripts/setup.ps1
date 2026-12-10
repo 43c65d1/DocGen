@@ -1,12 +1,10 @@
 ﻿#!/usr/bin/env pwsh
-# 一键装依赖：依次尝试若干来源，**用真实同步来判断可用性**，哪个成功就用哪个。
+# 一键装依赖：按默认索引执行 `uv sync --frozen`。
 #
 # 这是 scripts/setup.sh 的 PowerShell 版（Windows 上不必装 Git Bash）。
-# 两者行为一致：同样的候选来源、同样的短超时换源、同样带 --frozen。
+# 两者行为一致：默认索引、可选 --index / --proxy、--frozen 不改锁文件。
 #
-# 为什么要有这个脚本：内外网状态会随时间变化（现实因素）。同一个索引，
-# 在不同网络环境下可能直连可用、也可能需要代理或换镜像。把某一次探测结果
-# 写成固定命令，过几天就会失效。所以这里不预设结论，改成运行期逐个尝试。
+# 内置常用镜像与官方 PyPI 候选；个人代理不预置，需要时用 --proxy 指定。
 #
 # 用法（与 setup.sh 一致；PowerShell 惯用的 -Dev 也支持）：
 #   pwsh scripts/setup.ps1                       # 装运行时依赖
@@ -135,19 +133,16 @@ if ($Index -or $Proxy) {
     exit $rc
 }
 
-# --- 自动尝试：从"最快/最省事"到"最兜底" ---------------------------------
-# 代理地址与镜像都只是"候选"，不假定它们存在或不存在。
+# --- 内置镜像与官方 PyPI 候选；逐个真实同步，成功即停 ----------------------
 $candidates = @(
-    @{ Label = '镜像（直连）'; Index = 'https://pypi.tuna.tsinghua.edu.cn/simple'; Proxy = '' },
-    @{ Label = '直连 PyPI'; Index = $defaultIndex; Proxy = '' },
-    @{ Label = '代理 127.0.0.1:7897 + PyPI'; Index = $defaultIndex; Proxy = 'http://127.0.0.1:7897' },
-    @{ Label = '代理 127.0.0.1:7897 + 镜像'; Index = 'https://pypi.tuna.tsinghua.edu.cn/simple'; Proxy = 'http://127.0.0.1:7897' }
+    @{ Label = '清华镜像'; Index = 'https://pypi.tuna.tsinghua.edu.cn/simple' },
+    @{ Label = '阿里云镜像'; Index = 'https://mirrors.aliyun.com/pypi/simple' },
+    @{ Label = 'PyPI'; Index = $defaultIndex }
 )
 
 foreach ($c in $candidates) {
     Write-Host ("→ {0} ... " -f $c.Label) -NoNewline
-    # 用 UV_HTTP_TIMEOUT 压低单次失败耗时，避免卡住
-    $rc = Invoke-Sync -Index $c.Index -ProxyAddr $c.Proxy -Timeout 20 -Quiet
+    $rc = Invoke-Sync -Index $c.Index -ProxyAddr '' -Timeout 20 -Quiet
     if ($rc -eq 0) {
         Write-Host '成功'
         Write-Host ''
@@ -159,9 +154,8 @@ foreach ($c in $candidates) {
 }
 
 Write-Host ''
-Write-Host '❌ 所有候选来源都失败了。诊断线索：' -ForegroundColor Red
+Write-Host '❌ 内置候选都失败了。' -ForegroundColor Red
 Write-Host "   - 完整日志：$logFile（与 $logFile.err）"
-Write-Host '   - 若处于内网：确认代理地址（默认候选是 127.0.0.1:7897，可能不是你的）'
-Write-Host '   - 手动指定任意可用源：'
-Write-Host "       pwsh scripts/setup.ps1 $(if ($Dev) { '--dev ' })--index <你的索引> [--proxy <你的代理>]"
+Write-Host '   - 指定可用源后重试：'
+Write-Host "       pwsh scripts/setup.ps1 $(if ($Dev) { '--dev ' })--index <索引URL> [--proxy <代理URL>]"
 exit 1

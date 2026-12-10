@@ -12,7 +12,8 @@
   工作区本地目录，不入库；
 - `scripts/setup.*` 内置清华/阿里云镜像与官方 PyPI 候选（部署信息，用户不必自行查源），
   个人代理只通过 `--proxy` 指定；
-- 锁文件检查改为「只允许上游索引主机」（`pypi.org` / `files.pythonhosted.org`）。
+- 锁文件检查改为「只允许上游索引主机」（`pypi.org` / `files.pythonhosted.org`）；
+- 新增 `tests/meta/test_repo_admission.py`：通用回环/盘符扫描 + 「内置候选不带代理」结构断言。
 
 ### 发布（MIT 许可证与第三方许可清单）
 

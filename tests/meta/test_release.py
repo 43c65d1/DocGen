@@ -166,12 +166,16 @@ def test_setup_script_supports_explicit_source() -> None:
 
 
 @pytest.mark.parametrize("name", ["setup.sh", "setup.ps1"])
-def test_setup_script_has_builtin_mirrors(name: str) -> None:
-    """内置公共镜像作为部署信息；不预置个人代理。"""
+def test_setup_script_proxy_is_explicit_only(name: str) -> None:
+    """代理只由 --proxy 分支注入；内置候选不带代理。"""
     text = (ROOT / "scripts" / name).read_text(encoding="utf-8")
-    assert "tsinghua" in text
-    for host in ("127.0.0.1", "7897"):
-        assert host not in text, host
+    assert "--proxy" in text
+    if name == "setup.sh":
+        block = text.split("for candidate in", 1)[1].split("done", 1)[0]
+        assert "proxy" not in block.lower()
+    else:
+        block = text.split("$candidates = @(", 1)[1].split(")", 1)[0]
+        assert "Proxy" not in block
 
 
 # --------------------------------------------------------------------------

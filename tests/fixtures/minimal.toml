@@ -1,4 +1,4 @@
-# DocGen 配置示例：覆盖标题、正文、自定义样式与代码块
+# DOCX Compiler 配置示例：覆盖标题、正文、自定义样式与代码块
 config_version = "0.1"
 
 [document]

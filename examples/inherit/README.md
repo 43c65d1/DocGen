@@ -14,10 +14,10 @@
 
 ```bash
 # 合并后的原始表（保留 based_on 与 @ref）
-docgen dump-styles -c examples/inherit/config.toml --raw
+docxc dump-styles -c examples/inherit/config.toml --raw
 
 # 展开后的最终值（继承链 + @ref 都已解析）
-docgen dump-styles -c examples/inherit/config.toml
+docxc dump-styles -c examples/inherit/config.toml
 ```
 
 展开后应该看到：
@@ -39,5 +39,5 @@ font_weight = "bold"    # 继承 heading1
 ## 构建
 
 ```bash
-docgen build examples/inherit/content.md -c examples/inherit/config.toml -o examples/inherit/output.docx
+docxc build examples/inherit/content.md -c examples/inherit/config.toml -o examples/inherit/output.docx
 ```

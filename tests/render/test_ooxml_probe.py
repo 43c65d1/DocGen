@@ -13,10 +13,10 @@ from pathlib import Path
 import pytest
 from docx import Document
 
-from docgen.config import Config, load_config
-from docgen.ir import BlockNode
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.ir import BlockNode
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
@@ -238,7 +238,7 @@ def test_caption_without_label_keeps_content(tmp_path: Path) -> None:
 
 def test_formula_renders_as_omml(tmp_path: Path) -> None:
     """块级公式应写成可编辑的 OMML（m:oMath），而不是纯文本。"""
-    from docgen.render.math import find_xsl
+    from docxc.render.math import find_xsl
 
     document = _document_xml("$$\nE = mc^2\n$$\n", tmp_path)
     if find_xsl() is not None:
@@ -251,7 +251,7 @@ def test_formula_renders_as_omml(tmp_path: Path) -> None:
 
 
 def test_inline_math_renders_in_paragraph(tmp_path: Path) -> None:
-    from docgen.render.math import find_xsl
+    from docxc.render.math import find_xsl
 
     document = _document_xml("行内 $x^2$ 公式\n", tmp_path)
     assert "行内" in document
@@ -273,15 +273,15 @@ def test_plain_engine_keeps_latex_text(tmp_path: Path) -> None:
 
 def test_math_error_mode_raises(tmp_path: Path) -> None:
     """``on_fail = "error"`` 且公式非法时报 E5002。"""
-    from docgen import errors
-    from docgen.render.math import find_xsl
+    from docxc import errors
+    from docxc.render.math import find_xsl
 
     if find_xsl() is None:
         pytest.skip("本机没有 MML2OMML.XSL")
     config_path = tmp_path / "config.toml"
     config_path.write_text(CONFIG + '\n[math]\non_fail = "error"\n', encoding="utf-8")
     blocks = parse_dfm("$$\n\\frac{1}{\n$$\n")
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         render_docx_bytes(blocks, load_config(config_path))
     assert caught.value.code == errors.E_MATH_CONVERSION
 
@@ -304,7 +304,7 @@ def test_table_caption_uses_table_prefix(tmp_path: Path) -> None:
 
 
 def test_reference_renders_as_ref_field(tmp_path: Path) -> None:
-    from docgen.render.math import find_xsl  # noqa: F401  (保持导入顺序稳定)
+    from docxc.render.math import find_xsl  # noqa: F401  (保持导入顺序稳定)
 
     document = _document_xml(
         "\\begin{caption #fig:1}\n图 1\n\\end{caption}\n\n见图 [[ref:fig:1]]。\n", tmp_path

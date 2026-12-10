@@ -1,4 +1,4 @@
-# DocGen 特性矩阵
+# DOCX Compiler 特性矩阵
 
 这份文档的**每一行都在验证一个具体特性**，且每个特性都带一个「信号值」——
 肉眼可辨、机器可断言。任何一项失效都能立刻看出来，不必反查 OOXML。
@@ -6,9 +6,9 @@
 配套命令：
 
 ```bash
-docgen check examples/features/content.md -c examples/features/config.toml --strict
-docgen build examples/features/content.md -c examples/features/config.toml -o examples/features/output.docx
-docgen build examples/features/content.md -c examples/features/config.toml -o examples/features/output.docx
+docxc check examples/features/content.md -c examples/features/config.toml --strict
+docxc build examples/features/content.md -c examples/features/config.toml -o examples/features/output.docx
+docxc build examples/features/content.md -c examples/features/config.toml -o examples/features/output.docx
 ```
 
 ## 行内格式（每行一个特性）
@@ -150,7 +150,7 @@ $$
 
 [[pagebreak]]
 
-这一页：验证分页符、页眉「DocGen 特性矩阵」与页脚「第 N 页」。
+这一页：验证分页符、页眉「DOCX Compiler 特性矩阵」与页脚「第 N 页」。
 
 ## 目录与清单
 

@@ -9,13 +9,13 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import E_UNKNOWN_STYLE, DocGenError
-from docgen.ir import StyleRule
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
-from docgen.render.ooxml_check import validate_with_schema
-from docgen.validate import validate_content
+from docxc.config import Config, load_config
+from docxc.errors import E_UNKNOWN_STYLE, DocxcError
+from docxc.ir import StyleRule
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
+from docxc.render.ooxml_check import validate_with_schema
+from docxc.validate import validate_content
 
 BASE = 'config_version = "0.1"\n'
 
@@ -69,7 +69,7 @@ def test_keep_next_flag(tmp_path: Path) -> None:
 
 
 def test_missing_style_reports_unknown_style(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as error:
+    with pytest.raises(DocxcError) as error:
         _document(tmp_path, markdown="[[style:nope]]\n")
     assert error.value.code == E_UNKNOWN_STYLE
 
@@ -81,13 +81,13 @@ def test_validate_reports_unknown_style(tmp_path: Path) -> None:
 
 
 def test_invalid_border_edge_reports_config_error(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as error:
+    with pytest.raises(DocxcError) as error:
         _document(tmp_path, '\n[styles.rule]\nborder.middle = "000000"\n')
     assert error.value.code == "E5001"
 
 
 def test_invalid_border_size_reports_config_error(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as error:
+    with pytest.raises(DocxcError) as error:
         _document(tmp_path, '\n[styles.rule]\nborder.bottom = { size = "abc" }\n')
     assert error.value.code == "E5001"
 

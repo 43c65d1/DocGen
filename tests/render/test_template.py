@@ -13,7 +13,7 @@ from typing import Any
 
 from docx import Document
 
-from docgen.render.template_build import (
+from docxc.render.template_build import (
     HEADING_NUMBER_ID,
     TOC_LEVELS,
     build_template,
@@ -35,11 +35,11 @@ def _parts() -> tuple[Any, str, str, str]:
 def test_engine_document_has_same_slots_as_template() -> None:
     """回归：``create_document()``（构建路径）必须和母版构建路径一样补齐槽位。
 
-    否则 ``docgen build`` 产出的文档会缺 ``TOC 1..9``、多级编号与题注样式，
+    否则 ``docxc build`` 产出的文档会缺 ``TOC 1..9``、多级编号与题注样式，
     而 W3（题注/引用）与 W5（目录）都依赖它们。
     """
-    from docgen.config import Config
-    from docgen.render.template import create_document
+    from docxc.config import Config
+    from docxc.render.template import create_document
 
     config = Config(
         version="0.1",
@@ -72,8 +72,8 @@ def _save(document: object) -> bytes:
 
 def test_engine_document_is_idempotent() -> None:
     """重复创建不应重复插入编号定义。"""
-    from docgen.config import Config
-    from docgen.render.template import create_document
+    from docxc.config import Config
+    from docxc.render.template import create_document
 
     config = Config(
         version="0.1",
@@ -84,7 +84,7 @@ def test_engine_document_is_idempotent() -> None:
         raw={},
     )
     document = create_document(config)
-    from docgen.render.template_build import add_heading_numbering
+    from docxc.render.template_build import add_heading_numbering
 
     add_heading_numbering(document)
     numbering = document.part.numbering_part.element
@@ -137,7 +137,7 @@ def test_multilevel_numbering_uses_decimal_level_text() -> None:
 
 def test_numbering_is_idempotent() -> None:
     document = build_template()
-    from docgen.render.template_build import add_heading_numbering
+    from docxc.render.template_build import add_heading_numbering
 
     add_heading_numbering(document)
     add_heading_numbering(document)

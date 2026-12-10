@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import load_config
-from docgen.errors import DocGenError
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
-from docgen.render.notes import note_settings
+from docxc.config import load_config
+from docxc.errors import DocxcError
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
+from docxc.render.notes import note_settings
 
 BASE = 'config_version = "0.1"\n'
 
@@ -55,7 +55,7 @@ def test_no_config_no_properties(tmp_path: Path) -> None:
 def test_invalid_num_format_reports_error(tmp_path: Path) -> None:
     path = tmp_path / "c.toml"
     path.write_text(BASE + '\n[footnote]\nnum_format = "roman"\n', encoding="utf-8")
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         note_settings(load_config(path))
     assert caught.value.code == "E5001"
 
@@ -63,7 +63,7 @@ def test_invalid_num_format_reports_error(tmp_path: Path) -> None:
 def test_invalid_restart_reports_error(tmp_path: Path) -> None:
     path = tmp_path / "c.toml"
     path.write_text(BASE + '\n[footnote]\nrestart = "eachChapter"\n', encoding="utf-8")
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         note_settings(load_config(path))
     assert caught.value.code == "E5001"
 

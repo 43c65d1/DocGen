@@ -1,4 +1,4 @@
-"""``docgen build --watch``：快照轮询、重建、占用重试与 CLI 接线。
+"""``docxc build --watch``：快照轮询、重建、占用重试与 CLI 接线。
 
 轮询循环用假时钟驱动（``sleep`` 只推进时间、``now`` 读它），不真的等待，
 也不依赖文件系统 mtime 的精度。
@@ -12,8 +12,8 @@ from pathlib import Path
 
 import pytest
 
-from docgen import cli
-from docgen.watch import BuildOutcome, changed_paths, snapshot, watch
+from docxc import cli
+from docxc.watch import BuildOutcome, changed_paths, snapshot, watch
 
 CONFIG = 'config_version = "0.1"\n'
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"

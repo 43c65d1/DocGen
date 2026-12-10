@@ -88,7 +88,7 @@ if (-not $uv) {
     exit 1
 }
 
-$logFile = Join-Path ([System.IO.Path]::GetTempPath()) 'docgen-setup.log'
+$logFile = Join-Path ([System.IO.Path]::GetTempPath()) 'docxc-setup.log'
 
 # 执行一次同步；返回退出码。输出重定向到日志文件，失败时供诊断。
 function Invoke-Sync {
@@ -147,7 +147,7 @@ foreach ($c in $candidates) {
         Write-Host '成功'
         Write-Host ''
         Write-Host "✅ 依赖已装好（来源：$($c.Label)）"
-        Write-Host '   验证： uv run docgen --help'
+        Write-Host '   验证： uv run docxc --help'
         exit 0
     }
     Write-Host '不可用'

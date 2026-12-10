@@ -10,10 +10,10 @@ import io
 import zipfile
 from pathlib import Path
 
-from docgen.config import Config, load_config
-from docgen.ir import Formula, NamedBlock
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.ir import Formula, NamedBlock
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
@@ -60,7 +60,7 @@ def test_equation_body_is_display_math() -> None:
 
 
 def test_numbering_helpers_expose_equation_labels() -> None:
-    from docgen.numbering import caption_counters, collect_labels
+    from docxc.numbering import caption_counters, collect_labels
 
     blocks = parse_dfm(
         "\\begin{equation #eq:1 number=1}\n$$x$$\n\\end{equation}\n\n"

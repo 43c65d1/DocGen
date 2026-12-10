@@ -2,7 +2,7 @@
 
 import pytest
 
-from docgen import errors
+from docxc import errors
 
 
 def test_error_code_constants() -> None:
@@ -30,13 +30,13 @@ def test_all_error_codes_are_unique_and_well_formed() -> None:
 
 
 def test_str_without_file_is_code_and_message() -> None:
-    err = errors.DocGenError(errors.E_UNKNOWN_STYLE, "引用了不存在的样式")
+    err = errors.DocxcError(errors.E_UNKNOWN_STYLE, "引用了不存在的样式")
     assert str(err) == "E1003:引用了不存在的样式"
     assert err.args == ("E1003:引用了不存在的样式",)
 
 
 def test_str_with_file_is_file_line_col_code_message() -> None:
-    err = errors.DocGenError(
+    err = errors.DocxcError(
         errors.E_UNCLOSED_MARKER,
         "未闭合的标记",
         file="input.md",
@@ -47,6 +47,6 @@ def test_str_with_file_is_file_line_col_code_message() -> None:
 
 
 def test_error_is_raisable_and_catchable() -> None:
-    with pytest.raises(errors.DocGenError) as caught:
-        raise errors.DocGenError(errors.E_CONFIG, "config 版本不符")
+    with pytest.raises(errors.DocxcError) as caught:
+        raise errors.DocxcError(errors.E_CONFIG, "config 版本不符")
     assert caught.value.code == "E5001"

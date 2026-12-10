@@ -50,7 +50,7 @@
 
 - 写扁平键（`font_weight` / `color` / `font_family` / `font_size`）**不会报错，
   但也不会生效**——没有后端再去读它。移除 HTML 后端后，这是最容易误用的一处。
-- **怎么办**：统一用点号键；`docgen dump-styles -c config.toml` 能看到实际读到的值。
+- **怎么办**：统一用点号键；`docxc dump-styles -c config.toml` 能看到实际读到的值。
 
 ### A6. `level = "none"` 会连正常输出一起吞掉
 
@@ -61,7 +61,7 @@
 
 `[code_block.python]` 生效，但语言名来自围栏标记；写错语言名会**静默不生效**。
 
-- **怎么办**：`docgen dump-styles -c config.toml` 看注册了哪些变体。
+- **怎么办**：`docxc dump-styles -c config.toml` 看注册了哪些变体。
 
 ### A8. `cover = true` 不会自己产生封面内容
 
@@ -86,17 +86,17 @@
 | B1 | **公式图片回退需可选依赖** | 默认仍走 OMML（需 Word 的 `MML2OMML.XSL`）；`[math] fallback = "image"` 时用 matplotlib mathtext 渲染 PNG（需安装 matplotlib，公式不可编辑） |
 | B2 | **不生成修订/批注** | 只输出最终排版 |
 | B3 | **预设库有限** | 已支持 `minimal|report|paper|thesis`，以及 `thesis-engineering`（分类号/UDC/装订线/奇偶页页码外侧）与 `thesis-humanities`（单一页眉、居中页码）；具体学校模板仍需在其上微调 |
-| B4 | **无 `docgen format`** | 不提供源码格式化 |
+| B4 | **无 `docxc format`** | 不提供源码格式化 |
 | B5 | **视觉回归仅 Windows 本地** | `tests/visual/` 用 Word→PDF→PNG 对比基线，需要 Word + pdftoppm + ImageMagick；非 Windows 平台自动 skip，视觉验收仍以 Word 人工看为准 |
 | B6 | **脚注不支持嵌套** | `[[fn:...]]` 支持行内样式、代码、公式、`[[ref:]]`、超链接、图片（关系项复制到 footnotes rels）；嵌套脚注/尾注报 `E5001` |
 | B7 | **GFM 表格单元格只能行内** | 普通 Markdown 表格单元格只支持行内内容；需要块级内容（段落/标题/列表/公式/代码/图片/嵌套表格/`[[style:...]]`）时用 `tablegrid`，嵌套表格按单元格宽度缩放。单元格内不支持分隔线（裸 `______` / `---`）、分页、分节、目录、题注，报 `E4001`。 |
 | B8 | **上标/下标字号靠 Word** | `w:vertAlign` 自带缩放；`[styles.sup]` 的字号只在显式 `[文字]{.sup}` 写法上完全可控 |
 | B9 | **图片只读本地文件** | 支持 png/jpg/jpeg/gif/svg/webp/bmp；不支持远程 URL 下载 |
 | B10 | **无文本框、无艺术字** | 分栏由 `[[sections]] page.columns` 支持；文本框/艺术字明确不做 |
-| B11 | **PDF 依赖外部引擎，且不保证与 docx 逐像素一致** | 现在支持 `docgen build --pdf`（或 `[pdf] enabled = true`）：优先 Word（Windows），其次 `soffice`；都没有报 `E5005`。但 PDF 由该引擎自己排版，LibreOffice 实测会忽略右页边距，**版式验收仍以 Word 为准**。`[pdf] font_check` 可用 `pdffonts` 检查未嵌入字体（无该工具时跳过） |
+| B11 | **PDF 依赖外部引擎，且不保证与 docx 逐像素一致** | 现在支持 `docxc build --pdf`（或 `[pdf] enabled = true`）：优先 Word（Windows），其次 `soffice`；都没有报 `E5005`。但 PDF 由该引擎自己排版，LibreOffice 实测会忽略右页边距，**版式验收仍以 Word 为准**。`[pdf] font_check` 可用 `pdffonts` 检查未嵌入字体（无该工具时跳过） |
 | B12 | **无 HTML 输出** | 早期有一个 HTML 参照后端，已移除（维护成本高、需求少）。现在只产出 Word |
-| B13 | **`PAGE` / `TOC` / `PAGEREF` 域默认仍需查看器更新** | 题注（`SEQ`）与交叉引用（`REF`）的缓存值已烘焙成真实编号；页码与目录条目取决于分页，渲染期算不出来。Word 会按 `updateFields` 自己更新；WPS 预览 / 网页版等不更新，显示占位值（页码 1、目录占位文字、清单页码 1）。需要预制时用 `docgen build --bake-fields`（Windows + Word，会启动 Word 并保存 docx，较慢） |
-| B14 | **图注/表注按位置生效，不自动纠正顺序** | 图注用 `\begin{note}`（紧跟图题=整图注、子图内=图元注、表后=表注）；表题写在表格**上方**且 `kind=table` 时自动 `keepNext` 与表同页。写在表格下方或顺序写错时不会自动绑定。`docgen check --strict` 会提示位置可疑的 `\begin{note}`（`E4002`），但仍不自动纠正。 |
+| B13 | **`PAGE` / `TOC` / `PAGEREF` 域默认仍需查看器更新** | 题注（`SEQ`）与交叉引用（`REF`）的缓存值已烘焙成真实编号；页码与目录条目取决于分页，渲染期算不出来。Word 会按 `updateFields` 自己更新；WPS 预览 / 网页版等不更新，显示占位值（页码 1、目录占位文字、清单页码 1）。需要预制时用 `docxc build --bake-fields`（Windows + Word，会启动 Word 并保存 docx，较慢） |
+| B14 | **图注/表注按位置生效，不自动纠正顺序** | 图注用 `\begin{note}`（紧跟图题=整图注、子图内=图元注、表后=表注）；表题写在表格**上方**且 `kind=table` 时自动 `keepNext` 与表同页。写在表格下方或顺序写错时不会自动绑定。`docxc check --strict` 会提示位置可疑的 `\begin{note}`（`E4002`），但仍不自动纠正。 |
 | B16 | **插入外部文件内容（内容 include）** | 已按「DFM 片段」方向实现：正文独立一行 `[[include:相对路径]]`，递归展开、循环检测、逐文件错误定位；相对路径按被包含文件解析（图片相对路径改写为主输入目录）。<br>整块 `w:altChunk` 方向不做（LibreOffice/预览不认）。`tablegrid` 单元格内已支持（受限块类型）。 |
 | B17 | **文献引用只做两种制式的常见子集** | 顺序编码制（GB/T 7714，数字）与著者-出版年制（`citation_style = "author-year"`，APA 子集：正文 `(作者, 年)`、条目按作者+年排序）。同作者同年自动加 `a`/`b`。**不做** BibTeX 完整语法、CSL 全风格引擎、Word 原生 `CITATION`/`BIBLIOGRAPHY` 域；作者缩写/有效位数等细节由作者保证 |
 | B18 | **输入编码只兜底 UTF-8 / GB18030** | DFM / config / 文献库按「UTF-8（含 BOM）→ GB18030」解码（best effort，兼容 GBK/GB2312）。其它编码（Big5、Shift-JIS、无 BOM 的 UTF-16 等）会报 `E5001` 并提示另存为 UTF-8；产物 `.docx` 始终 UTF-8 |

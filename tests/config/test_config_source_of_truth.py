@@ -22,9 +22,9 @@ import io
 import zipfile
 from pathlib import Path
 
-from docgen.config import build_style_table, load_config
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import build_style_table, load_config
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 #: 每个样式给一个**独一无二**的信号颜色，避免互相遮蔽、也便于定位漏掉哪个。
 #: 值必须是 OOXML 的 ``ST_HexColor``（6 位十六进制、不带 #）。

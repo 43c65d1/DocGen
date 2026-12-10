@@ -2,10 +2,10 @@
 
 from pathlib import Path
 
-from docgen import errors
-from docgen.config import Config, load_config
-from docgen.parser.dfm import parse_dfm
-from docgen.validate import validate_content
+from docxc import errors
+from docxc.config import Config, load_config
+from docxc.parser.dfm import parse_dfm
+from docxc.validate import validate_content
 
 CONFIG = """\
 config_version = "0.1"

@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from docgen import pdf as pdfmod
-from docgen.config import Config
-from docgen.errors import DocGenError
-from docgen.pdf import (
+from docxc import pdf as pdfmod
+from docxc.config import Config
+from docxc.errors import DocxcError
+from docxc.pdf import (
     PdfResult,
     build_word_script,
     convert,
@@ -25,7 +25,7 @@ BASE_CONFIG = 'config_version = "0.1"\n'
 
 
 def _config(tmp_path: Path, extra: str = "") -> Config:
-    from docgen.config import load_config
+    from docxc.config import load_config
 
     path = tmp_path / "config.toml"
     path.write_text(BASE_CONFIG + extra, encoding="utf-8")
@@ -43,7 +43,7 @@ def test_word_is_unavailable_off_windows(monkeypatch: pytest.MonkeyPatch) -> Non
 def test_soffice_env_override(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     fake = tmp_path / "soffice"
     fake.write_text("", encoding="utf-8")
-    monkeypatch.setenv("DOCGEN_SOFFICE", str(fake))
+    monkeypatch.setenv("DOCXC_SOFFICE", str(fake))
     assert soffice_path() == str(fake)
 
 
@@ -62,7 +62,7 @@ def test_auto_falls_back_to_libreoffice(monkeypatch: pytest.MonkeyPatch) -> None
 def test_auto_without_any_engine_raises(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(pdfmod, "word_available", lambda: False)
     monkeypatch.setattr(pdfmod, "soffice_path", lambda: None)
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         resolve_engine("auto")
     assert caught.value.code == "E5005"
     assert "Microsoft Word" in str(caught.value)
@@ -72,13 +72,13 @@ def test_explicit_engine_unavailable_raises(monkeypatch: pytest.MonkeyPatch) -> 
     monkeypatch.setattr(pdfmod, "word_available", lambda: False)
     monkeypatch.setattr(pdfmod, "soffice_path", lambda: None)
     for engine in ("word", "libreoffice"):
-        with pytest.raises(DocGenError) as caught:
+        with pytest.raises(DocxcError) as caught:
             resolve_engine(engine)
         assert caught.value.code == "E5005"
 
 
 def test_unknown_engine_is_config_error() -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         resolve_engine("chrome")
     assert caught.value.code == "E5001"
 
@@ -160,14 +160,14 @@ def test_convert_without_output_raises(monkeypatch: pytest.MonkeyPatch, tmp_path
     _stub_engine(monkeypatch, "word", produce=False)
     docx = tmp_path / "a.docx"
     docx.write_bytes(b"docx")
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         convert(docx)
     assert caught.value.code == "E5005"
     assert not (tmp_path / "a.pdf").exists()
 
 
 def test_convert_missing_docx_raises(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         convert(tmp_path / "missing.docx")
     assert caught.value.code == "E5005"
 
@@ -191,7 +191,7 @@ def test_pdf_settings_reject_bad_values(tmp_path: Path) -> None:
         '[pdf]\ntimeout = "soon"\n',
         "[pdf]\ntimeout = 0\n",
     ):
-        with pytest.raises(DocGenError) as caught:
+        with pytest.raises(DocxcError) as caught:
             pdf_settings(_config(tmp_path, extra))
         assert caught.value.code == "E5001"
 
@@ -216,11 +216,11 @@ def _fake_convert(calls: list[dict[str, object]]) -> Callable[..., PdfResult]:
 
 
 def test_cli_pdf_flag_converts(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    from docgen.cli import main
+    from docxc.cli import main
 
     source, config, output = _cli_fixture(tmp_path)
     calls: list[dict[str, object]] = []
-    monkeypatch.setattr("docgen.pdf.convert", _fake_convert(calls))
+    monkeypatch.setattr("docxc.pdf.convert", _fake_convert(calls))
     assert main(["build", str(source), "-c", str(config), "-o", str(output), "--pdf"]) == 0
     assert output.is_file(), "docx 仍应生成"
     assert len(calls) == 1
@@ -228,11 +228,11 @@ def test_cli_pdf_flag_converts(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) 
 
 
 def test_cli_pdf_engine_is_passed_through(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    from docgen.cli import main
+    from docxc.cli import main
 
     source, config, output = _cli_fixture(tmp_path)
     calls: list[dict[str, object]] = []
-    monkeypatch.setattr("docgen.pdf.convert", _fake_convert(calls))
+    monkeypatch.setattr("docxc.pdf.convert", _fake_convert(calls))
     assert (
         main(
             [
@@ -253,21 +253,21 @@ def test_cli_pdf_engine_is_passed_through(monkeypatch: pytest.MonkeyPatch, tmp_p
 
 
 def test_cli_config_enables_pdf(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    from docgen.cli import main
+    from docxc.cli import main
 
     source, config, output = _cli_fixture(tmp_path, "[pdf]\nenabled = true\n")
     calls: list[dict[str, object]] = []
-    monkeypatch.setattr("docgen.pdf.convert", _fake_convert(calls))
+    monkeypatch.setattr("docxc.pdf.convert", _fake_convert(calls))
     assert main(["build", str(source), "-c", str(config), "-o", str(output)]) == 0
     assert len(calls) == 1
 
 
 def test_cli_no_pdf_overrides_config(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    from docgen.cli import main
+    from docxc.cli import main
 
     source, config, output = _cli_fixture(tmp_path, "[pdf]\nenabled = true\n")
     calls: list[dict[str, object]] = []
-    monkeypatch.setattr("docgen.pdf.convert", _fake_convert(calls))
+    monkeypatch.setattr("docxc.pdf.convert", _fake_convert(calls))
     assert main(["build", str(source), "-c", str(config), "-o", str(output), "--no-pdf"]) == 0
     assert calls == []
 
@@ -275,13 +275,13 @@ def test_cli_no_pdf_overrides_config(monkeypatch: pytest.MonkeyPatch, tmp_path: 
 def test_cli_pdf_failure_keeps_docx_and_exit_3(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from docgen.cli import main
+    from docxc.cli import main
 
     source, config, output = _cli_fixture(tmp_path)
 
     def boom(*args: object, **kwargs: object) -> PdfResult:
-        raise DocGenError("E5005", "模拟转换失败")
+        raise DocxcError("E5005", "模拟转换失败")
 
-    monkeypatch.setattr("docgen.pdf.convert", boom)
+    monkeypatch.setattr("docxc.pdf.convert", boom)
     assert main(["build", str(source), "-c", str(config), "-o", str(output), "--pdf"]) == 3
     assert output.is_file(), "PDF 失败不能把已生成的 docx 一起丢掉"

@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 BASE = 'config_version = "0.1"\n'
 DOC = "看[链接](https://example.com)。\n"
@@ -73,12 +73,12 @@ def test_link_color_auto_removes_direct_color(tmp_path: Path) -> None:
 @pytest.mark.parametrize("value", ["red", "12345", "#GGGGGG"])
 def test_invalid_link_color_raises(tmp_path: Path, value: str) -> None:
     extra = f'\n[styles.hyperlink]\nfont.color = "{value}"\n'
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _hyperlink(tmp_path, extra)
     assert caught.value.code == "E5001"
 
 
 def test_invalid_link_underline_raises(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _hyperlink(tmp_path, '\n[styles.hyperlink]\nunderline = "dotted"\n')
     assert caught.value.code == "E5001"

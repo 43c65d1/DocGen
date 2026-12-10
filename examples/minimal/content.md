@@ -1,4 +1,4 @@
-# DocGen 演示文档
+# DOCX Compiler 演示文档
 
 这份示例覆盖 **W0~W3 的全部特性**，用来验证 `DFM → IR → HTML / Word` 链路。
 段落里可以有 **粗体**、*斜体*、~~删除线~~、`inline code`、H~2~O、E=mc^2^，

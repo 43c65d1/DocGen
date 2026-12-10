@@ -6,6 +6,13 @@
 
 ## [Unreleased]
 
+### 破坏性变更（更名 DOCX Compiler）
+
+- 发行名 `docgen` → `docx-compiler`；CLI `docgen` → `docxc`；导入包 `docgen` → `docxc`；
+  环境变量 `DOCGEN_*` → `DOCXC_*`；bug-report 默认文件名 `docgen-bug-report.txt` → `docxc-bug-report.txt`；
+- `config_version` 保持 `0.1`；不提供旧命令别名；
+- 版本号 `0.1.0b2` → `0.2.0b1`。
+
 ### 文档（协议与兼容性）
 
 - 新增 `docs/protocol.md`：稳定性分级、版本/弃用、CLI / 错误码 / DFM / config / IR 契约与 1.0 冻结清单；

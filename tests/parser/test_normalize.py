@@ -2,7 +2,7 @@
 
 import itertools
 
-from docgen.normalize import normalize_text
+from docxc.normalize import normalize_text
 
 ENDINGS = ("\r\n", "\r", "\n")
 LINE_BODIES = ("# 标题", "正文段落", "code  `x`", " 缩进")

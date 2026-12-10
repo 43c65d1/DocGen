@@ -13,8 +13,8 @@ from typing import ClassVar
 
 import pytest
 
-from docgen import errors
-from docgen.render.math import (
+from docxc import errors
+from docxc.render.math import (
     MathResult,
     available_engines,
     find_xsl,
@@ -27,7 +27,7 @@ from docgen.render.math import (
 HAS_XSL = find_xsl() is not None
 HAS_MPL = importlib.util.find_spec("matplotlib") is not None
 requires_mpl = pytest.mark.skipif(
-    not HAS_MPL, reason="未安装 matplotlib（pip install docgen[math-image]）"
+    not HAS_MPL, reason="未安装 matplotlib（pip install docxc[math-image]）"
 )
 requires_xsl = pytest.mark.skipif(not HAS_XSL, reason="本机没有 MML2OMML.XSL（Office/LibreOffice）")
 
@@ -119,7 +119,7 @@ def test_missing_xsl_with_plain_fallback_is_not_an_error(tmp_path: Path) -> None
 
 
 def test_missing_xsl_with_error_mode_raises(tmp_path: Path) -> None:
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         latex_to_omml("x", engine="xsl", on_fail="error", xsl_path=tmp_path / "none.xsl")
     assert caught.value.code == errors.E_MATH_CONVERSION
 
@@ -188,7 +188,7 @@ def test_bad_latex_falls_back_to_plain() -> None:
 
 @requires_xsl
 def test_bad_latex_with_error_mode_raises() -> None:
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         latex_to_omml(r"\frac{1}{", on_fail="error")
     assert caught.value.code == errors.E_MATH_CONVERSION
 
@@ -238,9 +238,9 @@ def test_fallback_image_engine_in_docx(tmp_path: Path) -> None:
     import io
     import zipfile
 
-    from docgen.config import load_config
-    from docgen.parser.dfm import parse_dfm
-    from docgen.render.docx import render_docx_bytes
+    from docxc.config import load_config
+    from docxc.parser.dfm import parse_dfm
+    from docxc.render.docx import render_docx_bytes
 
     config_path = tmp_path / "c.toml"
     config_path.write_text(

@@ -7,10 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from docgen import pdf
-from docgen.config import load_config
-from docgen.errors import DocGenError
-from docgen.pdf import check_font_embedding, pdf_font_check, unembedded_fonts
+from docxc import pdf
+from docxc.config import load_config
+from docxc.errors import DocxcError
+from docxc.pdf import check_font_embedding, pdf_font_check, unembedded_fonts
 
 BASE = 'config_version = "0.1"\n'
 
@@ -31,7 +31,7 @@ def test_font_check_modes(tmp_path: Path) -> None:
 
 
 def test_invalid_font_check_reports_error(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         pdf_font_check(_config(tmp_path, '\n[pdf]\nfont_check = "strict"\n'))
     assert caught.value.code == "E5001"
 
@@ -53,7 +53,7 @@ def test_warn_mode_returns_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPat
 
 def test_error_mode_raises(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(pdf, "unembedded_fonts", lambda _path, **_kw: ["SimSun"])
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         check_font_embedding(tmp_path / "x.pdf", mode="error")
     assert caught.value.code == "E5005"
     assert "SimSun" in caught.value.message

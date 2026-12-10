@@ -1,4 +1,4 @@
-# DocGen 速查表
+# DOCX Compiler 速查表
 
 > 一页速查：**写什么 → 用哪个字段**。细节（默认值来源、OOXML 原理、限制）见
 > [manual.md](manual.md)；完整语法见 [config.md](config.md) / [dfm.md](dfm.md)。
@@ -301,20 +301,20 @@ logfile = ""
 ## 5. CLI
 
 ```bash
-docgen init   demo [--preset minimal|report|paper|thesis|thesis-engineering|thesis-humanities]
-docgen check  input.md -c config.toml [--strict] [--json]   # 校验
-docgen check  input.md -c config.toml --fix                 # 自动修路径（分隔符 / 大小写）
-docgen stats  input.md -c config.toml [--json]              # 字数与图表统计
-docgen build  input.md -c config.toml -o out.docx           # 生成 .docx
-docgen build  input.md -c config.toml -o out.docx --pdf     # 同时转 out.pdf
-docgen build  input.md -c config.toml -o out.docx --refs references.toml  # 文献引用
-docgen build  input.md -c config.toml -o out.docx --watch   # 保存 / 改图即重建（Ctrl+C 退出）
-docgen build  input.md -c config.toml -o out.docx --bake-fields  # 用 Word 预填页码（需 Word）
-docgen check  input.md -c config.toml --refs references.toml              # 校验文献
-docgen dump-ir input.md                                     # 看解析出的 IR（排查语法）
-docgen dump-styles -c config.toml                           # 看展开后的样式（排查样式）
-docgen bug-report --output r.txt                            # 打包环境信息
-docgen -V | --version                                       # 版本号
+docxc init   demo [--preset minimal|report|paper|thesis|thesis-engineering|thesis-humanities]
+docxc check  input.md -c config.toml [--strict] [--json]   # 校验
+docxc check  input.md -c config.toml --fix                 # 自动修路径（分隔符 / 大小写）
+docxc stats  input.md -c config.toml [--json]              # 字数与图表统计
+docxc build  input.md -c config.toml -o out.docx           # 生成 .docx
+docxc build  input.md -c config.toml -o out.docx --pdf     # 同时转 out.pdf
+docxc build  input.md -c config.toml -o out.docx --refs references.toml  # 文献引用
+docxc build  input.md -c config.toml -o out.docx --watch   # 保存 / 改图即重建（Ctrl+C 退出）
+docxc build  input.md -c config.toml -o out.docx --bake-fields  # 用 Word 预填页码（需 Word）
+docxc check  input.md -c config.toml --refs references.toml              # 校验文献
+docxc dump-ir input.md                                     # 看解析出的 IR（排查语法）
+docxc dump-styles -c config.toml                           # 看展开后的样式（排查样式）
+docxc bug-report --output r.txt                            # 打包环境信息
+docxc -V | --version                                       # 版本号
 ```
 
 `--pdf` 的配套：`--pdf-engine auto|word|libreoffice`（缺省 `auto`，优先 Word）、

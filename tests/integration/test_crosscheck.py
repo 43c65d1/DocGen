@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from docgen.canonical import compare_document, ir_structure, iter_blocks, token_structure
-from docgen.parser.dfm import parse_dfm
+from docxc.canonical import compare_document, ir_structure, iter_blocks, token_structure
+from docxc.parser.dfm import parse_dfm
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
@@ -61,7 +61,7 @@ def test_full_fixture_matches_gold_standard() -> None:
 # --------------------------------------------------------------------------
 def test_detects_wrong_heading_level() -> None:
     """人为构造不一致：IR 说 h2，金标准说 h1。"""
-    from docgen.ir import Heading, Text
+    from docxc.ir import Heading, Text
 
     fake = [Heading(level=2, content=[Text("标题")], source_line=1)]
     diffs = compare_document("# 标题\n", fake)
@@ -70,7 +70,7 @@ def test_detects_wrong_heading_level() -> None:
 
 
 def test_detects_missing_nested_list() -> None:
-    from docgen.ir import ListBlock, ListItem, Paragraph, Text
+    from docxc.ir import ListBlock, ListItem, Paragraph, Text
 
     flat = ListBlock(
         source_line=1,
@@ -85,7 +85,7 @@ def test_detects_missing_nested_list() -> None:
 
 
 def test_detects_wrong_language() -> None:
-    from docgen.ir import CodeBlock
+    from docxc.ir import CodeBlock
 
     diffs = compare_document(
         "```python\nx\n```\n", [CodeBlock(language="py", content="x\n", source_line=1)]

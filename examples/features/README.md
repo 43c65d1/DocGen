@@ -3,9 +3,9 @@
 **用途**：一眼看出「哪个特性失效了」。每个特性都有一个**信号值**——肉眼可辨、机器可断言。
 
 ```bash
-docgen check examples/features/content.md -c examples/features/config.toml --strict
-docgen build examples/features/content.md -c examples/features/config.toml -o examples/features/output.docx
-docgen build examples/features/content.md -c examples/features/config.toml -o examples/features/output.docx
+docxc check examples/features/content.md -c examples/features/config.toml --strict
+docxc build examples/features/content.md -c examples/features/config.toml -o examples/features/output.docx
+docxc build examples/features/content.md -c examples/features/config.toml -o examples/features/output.docx
 ```
 
 ## 为什么需要它
@@ -74,15 +74,15 @@ docgen build examples/features/content.md -c examples/features/config.toml -o ex
 | `font_weight` / `color` / `font_family` | **静默不生效**（早期 HTML 后端的扁平键） |
 
 HTML 参照后端已移除，现在只产出 Word。扁平键既不报错也不生效，
-是「改了 config 却没反应」最常见的原因；`docgen dump-styles -c config.toml`
+是「改了 config 却没反应」最常见的原因；`docxc dump-styles -c config.toml`
 能看到实际读到的值。
 
 ## 本示例额外演示的三项（后续需求）
 
 | 特性 | 在哪看 | 怎么验证 |
 |---|---|---|
-| `[output]` 输出与日志 | `config.toml` 的 `[output]` 段 | `docgen -v --logfile run.log build …` 后看 `run.log` 的头部与尾部（含退出码） |
-| 表格默认提示 | 不声明 `[table] style` 时 | `docgen build …` 的 stderr 会出现 `[warn] 表格使用默认三线表样式…`；本示例声明了 `style`，所以**不会**提示 |
+| `[output]` 输出与日志 | `config.toml` 的 `[output]` 段 | `docxc -v --logfile run.log build …` 后看 `run.log` 的头部与尾部（含退出码） |
+| 表格默认提示 | 不声明 `[table] style` 时 | `docxc build …` 的 stderr 会出现 `[warn] 表格使用默认三线表样式…`；本示例声明了 `style`，所以**不会**提示 |
 | `[inline]` 映射 | `config.toml` 的 `[inline] sup = "sup_caret"` | 文档里 `E=mc^2^` 的上标应变成**红色 7pt**（来自 `[styles.sup_caret]`） |
 
 `[inline]` 的两个对照实验：

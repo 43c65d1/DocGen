@@ -8,7 +8,7 @@
 ## 最快的方式：先跑 bug-report
 
 ```bash
-uv run docgen bug-report --output bug-report.txt -c 你用的config.toml
+uv run docxc bug-report --output bug-report.txt -c 你用的config.toml
 ```
 
 它会打包**环境信息 + config 摘要**（已自动过滤 `*_TOKEN` / `*_PASSWORD` 等敏感环境变量）。
@@ -29,7 +29,7 @@ uv run docgen bug-report --output bug-report.txt -c 你用的config.toml
 
 命令：
 ```
-docgen build content.md -c config.toml -o out.docx
+docxc build content.md -c config.toml -o out.docx
 ```
 
 ### 2. 涉及的文件
@@ -55,9 +55,9 @@ config.toml:
 
 ### 4. 环境
 
-<!-- 直接贴 `docgen bug-report` 的前 6 行，或手工填 -->
+<!-- 直接贴 `docxc bug-report` 的前 6 行，或手工填 -->
 
-- docgen 版本：
+- docxc 版本：
 - Python：
 - 操作系统：
 - 用什么看的产物：Word / LibreOffice / 浏览器
@@ -67,9 +67,9 @@ config.toml:
 <!-- 勾一下你查过的，能省一轮来回 -->
 
 - [ ] 已读 [LIMITATIONS.md](LIMITATIONS.md)，确认不是已知限制
-- [ ] `docgen check` 没有报错（或报错内容已贴在上文）
-- [ ] `docgen dump-ir` 输出符合预期
-- [ ] `docgen dump-styles` 里样式值符合预期
+- [ ] `docxc check` 没有报错（或报错内容已贴在上文）
+- [ ] `docxc dump-ir` 输出符合预期
+- [ ] `docxc dump-styles` 里样式值符合预期
 - [ ] 注意了两个后端键名不同（Word 用 `font.bold`，HTML 用 `font_weight`）
 - [ ] 用 Word（不是 LibreOffice）复核过
 
@@ -93,8 +93,8 @@ config.toml:
 是语法没被识别（IR 层），还是值没被展开（config 层），还是后端没读对键（渲染层）。
 
 ```bash
-uv run docgen dump-ir content.md > ir.txt
-uv run docgen dump-styles -c config.toml > styles.txt
+uv run docxc dump-ir content.md > ir.txt
+uv run docxc dump-styles -c config.toml > styles.txt
 ```
 
 ### 报告「Word 打不开 / 提示修复」

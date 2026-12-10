@@ -1,13 +1,13 @@
-# DocGen 示例
+# DOCX Compiler 示例
 
 这个示例演示「DFM + config → Word / Word」的**完整链路**：从解析、校验到两个后端产出，
 覆盖大部分特性类别（想看"每个特性独立一行、失效即可见"的对照表，用
 [../features/](../features/README.md)）：
 
 ```bash
-docgen check examples/minimal/content.md -c examples/minimal/config.toml --strict
-docgen build examples/minimal/content.md -c examples/minimal/config.toml -o examples/minimal/output.docx
-docgen build examples/minimal/content.md -c examples/minimal/config.toml -o examples/minimal/output.docx
+docxc check examples/minimal/content.md -c examples/minimal/config.toml --strict
+docxc build examples/minimal/content.md -c examples/minimal/config.toml -o examples/minimal/output.docx
+docxc build examples/minimal/content.md -c examples/minimal/config.toml -o examples/minimal/output.docx
 ```
 
 ## 文件

@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from docgen.blind import apply_blind
-from docgen.cli import main
-from docgen.ir import Footnote, Heading, Paragraph, Text
-from docgen.parser.dfm import parse_dfm
+from docxc.blind import apply_blind
+from docxc.cli import main
+from docxc.ir import Footnote, Heading, Paragraph, Text
+from docxc.parser.dfm import parse_dfm
 
 CONFIG = 'config_version = "0.1"\n'
 DOC = (

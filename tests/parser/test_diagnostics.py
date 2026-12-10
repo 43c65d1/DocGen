@@ -9,9 +9,9 @@
 
 from pathlib import Path
 
-from docgen import errors
-from docgen.config import Config, load_config
-from docgen.diagnostics import (
+from docxc import errors
+from docxc.config import Config, load_config
+from docxc.diagnostics import (
     DEFAULT_LANGUAGES,
     SOURCE_ERROR_KINDS,
     format_content_error,
@@ -20,8 +20,8 @@ from docgen.diagnostics import (
     scan_source,
     with_diagnostics,
 )
-from docgen.parser.dfm import parse_dfm
-from docgen.validate import ContentError, validate_content
+from docxc.parser.dfm import parse_dfm
+from docxc.validate import ContentError, validate_content
 
 
 def _note_errors(text: str) -> list[ContentError]:

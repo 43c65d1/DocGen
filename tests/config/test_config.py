@@ -7,8 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from docgen import errors
-from docgen.config import build_style_table, load_config
+from docxc import errors
+from docxc.config import build_style_table, load_config
 
 BASE_CONFIG = """\
 config_version = "0.1"
@@ -73,14 +73,14 @@ def test_load_minimal_config(base_config: Path) -> None:
 
 
 def test_missing_config_file(tmp_path: Path) -> None:
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         load_config(tmp_path / "nope.toml")
     assert caught.value.code == errors.E_CONFIG
 
 
 def test_missing_version_is_config_error(tmp_path: Path) -> None:
     path = _write(tmp_path, "config.toml", '[styles.a]\ncolor = "red"\n')
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         load_config(path)
     assert caught.value.code == errors.E_CONFIG
     assert "config_version" in caught.value.message
@@ -88,14 +88,14 @@ def test_missing_version_is_config_error(tmp_path: Path) -> None:
 
 def test_wrong_version_is_config_error(tmp_path: Path) -> None:
     path = _write(tmp_path, "config.toml", 'config_version = "9.9"\n')
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         load_config(path)
     assert caught.value.code == errors.E_CONFIG
 
 
 def test_invalid_toml_is_config_error(tmp_path: Path) -> None:
     path = _write(tmp_path, "config.toml", 'config_version = "0.1"\n[styles.a\n')
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         load_config(path)
     assert caught.value.code == errors.E_CONFIG
 
@@ -103,7 +103,7 @@ def test_invalid_toml_is_config_error(tmp_path: Path) -> None:
 def test_non_utf8_config_is_config_error(tmp_path: Path) -> None:
     path = tmp_path / "config.toml"
     path.write_bytes(b'config_version = "\xff"\n')
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         load_config(path)
     assert caught.value.code == errors.E_CONFIG
 
@@ -155,7 +155,7 @@ def test_multiple_includes_later_overrides_earlier(tmp_path: Path) -> None:
 def test_recursive_include_cycle_is_config_error(tmp_path: Path) -> None:
     _write(tmp_path, "a.toml", 'config_version = "0.1"\ninclude = ["b.toml"]\n')
     b = _write(tmp_path, "b.toml", 'config_version = "0.1"\ninclude = ["a.toml"]\n')
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         load_config(b)
     assert caught.value.code == errors.E_CONFIG
     assert "include" in caught.value.message
@@ -163,7 +163,7 @@ def test_recursive_include_cycle_is_config_error(tmp_path: Path) -> None:
 
 def test_missing_include_is_config_error(tmp_path: Path) -> None:
     main = _write(tmp_path, "config.toml", 'config_version = "0.1"\ninclude = ["nope.toml"]\n')
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         load_config(main)
     assert caught.value.code == errors.E_CONFIG
 
@@ -207,14 +207,14 @@ def test_cycles_are_detected(tmp_path: Path) -> None:
         "config.toml",
         'config_version = "0.1"\n\n[styles.a]\nbased_on = "b"\n\n[styles.b]\nbased_on = "a"\n',
     )
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         build_style_table(load_config(path))
     assert caught.value.code == errors.E_CIRCULAR_INHERITANCE
 
 
 def test_self_inheritance_is_a_cycle(tmp_path: Path) -> None:
     path = _write(tmp_path, "config.toml", 'config_version = "0.1"\n\n[styles.a]\nbased_on = "a"\n')
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         build_style_table(load_config(path))
     assert caught.value.code == errors.E_CIRCULAR_INHERITANCE
 
@@ -223,7 +223,7 @@ def test_unknown_parent_is_config_error(tmp_path: Path) -> None:
     path = _write(
         tmp_path, "config.toml", 'config_version = "0.1"\n\n[styles.a]\nbased_on = "nope"\n'
     )
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         build_style_table(load_config(path))
     assert caught.value.code == errors.E_CONFIG
 
@@ -242,7 +242,7 @@ def test_depth_limit_allows_eight_levels(tmp_path: Path) -> None:
 
 def test_depth_limit_rejects_nine_levels(tmp_path: Path) -> None:
     path = _write(tmp_path, "config.toml", _chain(9))
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         build_style_table(load_config(path))
     assert caught.value.code == errors.E_INHERITANCE_DEPTH
 
@@ -283,7 +283,7 @@ def test_unknown_ref_is_unknown_style_error(tmp_path: Path) -> None:
         "config.toml",
         'config_version = "0.1"\n\n[styles.a]\nfont_size = "@document.nope"\n',
     )
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         build_style_table(load_config(path))
     assert caught.value.code == errors.E_UNKNOWN_STYLE
 
@@ -335,6 +335,6 @@ def test_ref_inside_a_nested_table_that_is_unknown_still_errors(tmp_path: Path) 
         "config.toml",
         'config_version = "0.1"\n\n[styles.body]\nfont.size = "@document.nope"\n',
     )
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         build_style_table(load_config(path))
     assert caught.value.code == errors.E_UNKNOWN_STYLE

@@ -11,7 +11,7 @@
 #   pwsh scripts/package.ps1                  # 版本号取自 pyproject.toml
 #   pwsh scripts/package.ps1 -OutDir C:\out   # 指定输出目录
 #
-# 产物：<out>/docgen-<version>-src.tar.gz 与 .zip
+# 产物：<out>/docx-compiler-<version>-src.tar.gz 与 .zip
 #
 # 兼容 Windows PowerShell 5.1 与 PowerShell 7（见 scripts/README.md）。
 #Requires -Version 5.1
@@ -65,7 +65,7 @@ if (-not $versionLine) {
     exit 1
 }
 $version = $versionLine.Matches[0].Groups[1].Value
-$name = "docgen-$version-src"
+$name = "docx-compiler-$version-src"
 
 if (-not $OutDir) { $OutDir = Join-Path $root 'release' }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
@@ -79,7 +79,7 @@ $items = @(
     'pyproject.toml', 'uv.lock', '.gitignore'
 )
 
-$staging = Join-Path ([System.IO.Path]::GetTempPath()) ("docgen-pkg-" + [guid]::NewGuid().ToString('N'))
+$staging = Join-Path ([System.IO.Path]::GetTempPath()) ("docxc-pkg-" + [guid]::NewGuid().ToString('N'))
 $dest = Join-Path $staging $name
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
 

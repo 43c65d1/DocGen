@@ -9,16 +9,16 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.numbering import (
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.numbering import (
     baked_heading_labels,
     format_heading_label,
     heading_numbering_mode,
 )
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
-from docgen.validate import validate_content
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
+from docxc.validate import validate_content
 
 BASE = 'config_version = "0.1"\n'
 
@@ -82,7 +82,7 @@ def test_mode_parsing_table_forms(tmp_path: Path) -> None:
 
 
 def test_invalid_mode_raises(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         heading_numbering_mode(_config(tmp_path, '\n[document]\nheading_numbering = "uppercase"\n'))
     assert caught.value.code == "E5001"
 
@@ -170,14 +170,14 @@ def test_heading_numbering_off_has_no_baked_text(tmp_path: Path) -> None:
 
 
 def test_invalid_mode_render_raises(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _render(tmp_path, DOC, '\n[document]\nheading_numbering = "uppercase"\n')
     assert caught.value.code == "E5001"
 
 
 def test_build_template_disables_word_numbering_for_baked_presets(tmp_path: Path) -> None:
     """build_template 也要遵循预设：chapter/chinese 不挂 Word 多级编号。"""
-    from docgen.render.template_build import build_template
+    from docxc.render.template_build import build_template
 
     chapter = build_template(_config(tmp_path, '\n[document]\nheading_numbering = "chapter"\n'))
     decimal = build_template(_config(tmp_path))

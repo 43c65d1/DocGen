@@ -8,7 +8,7 @@
 #   bash scripts/package.sh            # 版本号取自 pyproject.toml
 #   bash scripts/package.sh /tmp/out   # 指定输出目录
 #
-# 产物：<out>/docgen-<version>-src.tar.gz 与 .zip
+# 产物：<out>/docx-compiler-<version>-src.tar.gz 与 .zip
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,7 +22,7 @@ fi
 
 out="${1:-$root/release}"
 mkdir -p "$out"
-name="docgen-${version}-src"
+name="docx-compiler-${version}-src"
 
 # 只打这些内容：源码 + 文档 + 示例 + 测试 + 工程配置。
 # 明确排除 .venv / 缓存 / 构建产物 / git 内部。
@@ -62,4 +62,4 @@ echo "  $out/$name.tar.gz"
 echo "  $out/$name.zip"
 echo
 echo "试用者解压后执行："
-echo "  uv sync --extra dev && uv run docgen --help"
+echo "  uv sync --extra dev && uv run docxc --help"

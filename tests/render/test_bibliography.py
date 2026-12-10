@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from docgen.bibliography import (
+from docxc.bibliography import (
     bibliography_settings,
     citation_text,
     collect_citations,
@@ -23,11 +23,11 @@ from docgen.bibliography import (
     plan_bibliography,
     validate_bibliography,
 )
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.ir import Bibliography, Cite
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.ir import Bibliography, Cite
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 BASE = 'config_version = "0.1"\n\n[math]\nengine = "plain"\n'
 REFS = """\
@@ -52,8 +52,8 @@ year = "2023"
 [zhao2022]
 type = "online"
 author = "赵六"
-title = "DocGen 项目主页"
-url = "https://example.com/docgen"
+title = "DOCX Compiler 项目主页"
+url = "https://example.com/docxc"
 date = "2022-05-01"
 cited = "2024-01-02"
 """
@@ -153,7 +153,7 @@ def test_author_year_render(tmp_path: Path) -> None:
 
 def test_invalid_citation_style(tmp_path: Path) -> None:
     config = _config(tmp_path, '\n[bibliography]\ncitation_style = "mla"\n')
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         bibliography_settings(config)
     assert caught.value.code == "E5001"
 
@@ -179,7 +179,7 @@ def test_load_references(tmp_path: Path) -> None:
 def test_load_references_rejects_broken_toml(tmp_path: Path) -> None:
     bad = tmp_path / "bad.toml"
     bad.write_text("[x\n", encoding="utf-8")
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         load_references(bad)
     assert caught.value.code == "E5001"
 
@@ -187,7 +187,7 @@ def test_load_references_rejects_broken_toml(tmp_path: Path) -> None:
 def test_load_references_rejects_non_table_entry(tmp_path: Path) -> None:
     bad = tmp_path / "bad.toml"
     bad.write_text('title = "not a table"\n', encoding="utf-8")
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         load_references(bad)
     assert caught.value.code == "E5001"
 
@@ -206,21 +206,21 @@ def test_plan_numbers_by_first_appearance(tmp_path: Path) -> None:
 
 def test_plan_missing_refs_file_raises(tmp_path: Path) -> None:
     blocks = parse_dfm("引用[[cite:a]]。\n")
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         plan_bibliography(blocks, _config(tmp_path))
     assert caught.value.code == "E5001"
 
 
 def test_plan_unknown_key_raises(tmp_path: Path) -> None:
     blocks = parse_dfm("引用[[cite:nobody]]。\n")
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         plan_bibliography(blocks, _config(tmp_path), refs=_refs(tmp_path))
     assert caught.value.code == "E5004"
 
 
 def test_plan_empty_cite_raises(tmp_path: Path) -> None:
     blocks = parse_dfm("引用[[cite:]]。\n")
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         plan_bibliography(blocks, _config(tmp_path), refs=_refs(tmp_path))
     assert caught.value.code == "E4001"
 
@@ -567,7 +567,7 @@ def test_citation_bracket_none_with_superscript(tmp_path: Path) -> None:
 
 
 def test_citation_bracket_invalid(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         bibliography_settings(_config(tmp_path, '\n[bibliography]\ncitation_bracket = "curly"\n'))
     assert caught.value.code == "E5001"
 
@@ -578,6 +578,6 @@ def test_bibliography_settings_validation(tmp_path: Path) -> None:
         '\n[bibliography]\nentry_number = "maybe"\n',
         '\n[bibliography]\nauthor_truncate = "x"\n',
     ):
-        with pytest.raises(DocGenError) as caught:
+        with pytest.raises(DocxcError) as caught:
             bibliography_settings(_config(tmp_path, extra))
         assert caught.value.code == "E5001"

@@ -9,14 +9,14 @@ from pathlib import Path
 
 import pytest
 
-from docgen import cli
-from docgen.config import Config, build_style_table, build_style_tree, load_config
-from docgen.errors import E_UNKNOWN_STYLE
-from docgen.ir import Code, Paragraph, Styled, Table, Text
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
-from docgen.render.math import find_xsl
-from docgen.validate import validate_content
+from docxc import cli
+from docxc.config import Config, build_style_table, build_style_tree, load_config
+from docxc.errors import E_UNKNOWN_STYLE
+from docxc.ir import Code, Paragraph, Styled, Table, Text
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
+from docxc.render.math import find_xsl
+from docxc.validate import validate_content
 
 #: 公式产出 OMML 需要 Office 的 ``MML2OMML.XSL``；没有它时按设计降级为纯文本
 #: （见 `render/math.py`），所以相关断言在无 XSL 的环境（Linux CI）跳过。

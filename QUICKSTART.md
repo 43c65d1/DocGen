@@ -1,4 +1,4 @@
-# DocGen 快速上手（测试版）
+# DOCX Compiler 快速上手（测试版）
 
 > 面向**拿到源码包试用的同学**。目标：15 分钟内从零到打出第一份 `.docx`。
 > 本项目是「纯文本 + 样式表 → Word 文档」的排版编译器，**不要求安装到系统**，
@@ -16,19 +16,19 @@
 最省事是先生成脚手架：
 
 ```bash
-docgen init demo              # 生成 demo/config.toml + demo/content.md
-cd demo && docgen build content.md -c config.toml -o out.docx
-docgen init report --preset report   # 课程报告骨架
-docgen init paper  --preset paper    # 期刊/会议短文骨架
-docgen init thesis --preset thesis                # 学位论文骨架：封面 + 摘要 + 目录 + 绪论
-docgen init eng    --preset thesis-engineering    # 理工科：分类号/UDC/装订线/页码外侧
-docgen init hum    --preset thesis-humanities     # 文科：单页眉/居中页码
+docxc init demo              # 生成 demo/config.toml + demo/content.md
+cd demo && docxc build content.md -c config.toml -o out.docx
+docxc init report --preset report   # 课程报告骨架
+docxc init paper  --preset paper    # 期刊/会议短文骨架
+docxc init thesis --preset thesis                # 学位论文骨架：封面 + 摘要 + 目录 + 绪论
+docxc init eng    --preset thesis-engineering    # 理工科：分类号/UDC/装订线/页码外侧
+docxc init hum    --preset thesis-humanities     # 文科：单页眉/居中页码
 ```
 
 然后：
 
 ```bash
-docgen build content.md -c config.toml -o out.docx
+docxc build content.md -c config.toml -o out.docx
 ```
 
 得到一份**样式全部来自 config** 的 Word 文档。
@@ -44,7 +44,7 @@ docgen build content.md -c config.toml -o out.docx
 **按你的终端挑一行**（三个入口做同一件事）：
 
 ```bash
-cd docgen-*-src
+cd docxc-*-src
 
 bash scripts/setup.sh --dev           # Git Bash / macOS / Linux
 # 或（PowerShell 7）
@@ -57,7 +57,7 @@ scripts\setup.cmd --dev
 
 只跑不开发的话去掉 `--dev`（它只是多装 pytest / ruff / mypy）。
 
-公式图片兜底是可选依赖：`pip install "docgen[math-image]"`（安装 matplotlib）。
+公式图片兜底是可选依赖：`pip install "docx-compiler[math-image]"`（安装 matplotlib）。
 
 脚本内置清华/阿里云镜像与官方 PyPI 候选，逐个 `uv sync --frozen` 尝试，成功即停；
 无需自行查找镜像源。网络受限时也可显式指定（`setup` 换成你那个入口）：
@@ -76,7 +76,7 @@ scripts\setup.cmd --dev
 ### 方式 B：用标准 venv + pip
 
 ```bash
-cd docgen-*-src
+cd docxc-*-src
 python -m venv .venv
 .venv\Scripts\Activate.ps1          # Windows
 # source .venv/bin/activate          # macOS/Linux
@@ -92,9 +92,9 @@ pip install -e ".[dev]"
 ### 验证装好了
 
 ```bash
-uv run docgen --help          # 用方式 A
+uv run docxc --help          # 用方式 A
 # 或（已激活 venv）
-docgen --help
+docxc --help
 ```
 
 应该看到 5 个子命令：`dump-ir`、`build`、`dump-styles`、`check`、`bug-report`。
@@ -106,7 +106,7 @@ docgen --help
 用仓库自带的示例，先看效果：
 
 ```bash
-uv run docgen build examples/features/content.md \
+uv run docxc build examples/features/content.md \
   -c examples/features/config.toml \
   -o my-first.docx
 ```
@@ -154,8 +154,8 @@ style = "three_line"     # three_line（默认）/ grid / none
 ```
 
 ```bash
-uv run docgen check content.md -c config.toml   # 先校验，再构建
-uv run docgen build content.md -c config.toml -o out.docx
+uv run docxc check content.md -c config.toml   # 先校验，再构建
+uv run docxc build content.md -c config.toml -o out.docx
 ```
 
 ---
@@ -164,11 +164,11 @@ uv run docgen build content.md -c config.toml -o out.docx
 
 | 命令 | 用途 |
 |---|---|
-| `docgen check <in.md> -c <cfg>` | 校验内容与 config（样式引用、图片路径）。`--strict` 追加诊断；`--json` 输出结构化错误；`--fix` 自动修可证明安全的路径问题 |
-| `docgen build <in.md> -c <cfg> -o <out>` | 生成 `.docx`（Word 文档，可继续编辑）；`--bake-fields` 用 Word 预填目录/页码（需 Word） |
-| `docgen dump-ir <in.md>` | 打印解析出的 IR（带源行号），**排查解析问题第一步** |
-| `docgen dump-styles -c <cfg>` | 打印展开后的样式表（继承/`@ref` 都解析完），**排查样式没生效第一步** |
-| `docgen bug-report --output r.txt` | 打包环境 + config 摘要，反馈问题时附上这个文件 |
+| `docxc check <in.md> -c <cfg>` | 校验内容与 config（样式引用、图片路径）。`--strict` 追加诊断；`--json` 输出结构化错误；`--fix` 自动修可证明安全的路径问题 |
+| `docxc build <in.md> -c <cfg> -o <out>` | 生成 `.docx`（Word 文档，可继续编辑）；`--bake-fields` 用 Word 预填目录/页码（需 Word） |
+| `docxc dump-ir <in.md>` | 打印解析出的 IR（带源行号），**排查解析问题第一步** |
+| `docxc dump-styles -c <cfg>` | 打印展开后的样式表（继承/`@ref` 都解析完），**排查样式没生效第一步** |
+| `docxc bug-report --output r.txt` | 打包环境 + config 摘要，反馈问题时附上这个文件 |
 
 写作时不想反复手敲命令：在 `build` 后加 `--watch`，保存源文件（或 config / include / 文献库 /
 图片）即自动重建；输出被 Word 占用时关闭后自动重试，`Ctrl+C` 退出（退出码 `130`）。
@@ -202,9 +202,9 @@ logfile_level = "log"   # 文件级别，独立于终端（通常更详细）
 ```
 
 ```bash
-uv run docgen -v build content.md -c config.toml -o out.docx     # 终端详细
-uv run docgen -q build content.md -c config.toml -o out.docx     # 终端只出错误
-uv run docgen -v --logfile run.log build content.md -c config.toml
+uv run docxc -v build content.md -c config.toml -o out.docx     # 终端详细
+uv run docxc -q build content.md -c config.toml -o out.docx     # 终端只出错误
+uv run docxc -v --logfile run.log build content.md -c config.toml
 ```
 
 - **结果走 stdout，诊断走 stderr**（`--json` 时 stdout 只有 JSON）。
@@ -243,5 +243,5 @@ uv run mypy src tests
 ## 8. 遇到问题怎么办
 
 1. 先看 [LIMITATIONS.md](LIMITATIONS.md) —— 很多「像 bug」的行为是**已知限制**或**设计如此**。
-2. 按 [FEEDBACK.md](FEEDBACK.md) 的模板提反馈，**附上 `docgen bug-report` 的产物**。
-3. 临时绕过：`docgen -v`（看详细日志）、`docgen dump-ir` / `dump-styles`（定位在解析还是样式）。
+2. 按 [FEEDBACK.md](FEEDBACK.md) 的模板提反馈，**附上 `docxc bug-report` 的产物**。
+3. 临时绕过：`docxc -v`（看详细日志）、`docxc dump-ir` / `dump-styles`（定位在解析还是样式）。

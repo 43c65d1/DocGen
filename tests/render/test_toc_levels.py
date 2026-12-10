@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
-from docgen.validate import validate_content
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
+from docxc.validate import validate_content
 
 BASE = 'config_version = "0.1"\n'
 DOC = "[[toc]]\n\n# 第一章\n\n## 1.1 小节\n\n### 1.1.1 子节\n"
@@ -58,7 +58,7 @@ def test_toc_levels_config(tmp_path: Path, snippet: str, expected: str) -> None:
 @pytest.mark.parametrize("value", ["0", "10", "abc", "3-1", "1-10"])
 def test_invalid_levels_raise(tmp_path: Path, value: str) -> None:
     extra = f'\n[toc]\nlevels = "{value}"\n'
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document(tmp_path, extra=extra)
     assert caught.value.code == "E5001"
 

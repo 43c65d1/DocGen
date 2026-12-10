@@ -28,14 +28,14 @@ powershell -File scripts\setup.ps1 --dev          # Windows PowerShell 5.1
 scripts\setup.cmd --dev                           # Windows cmd
 
 uv run pytest                    # 全绿即环境就绪
-uv run docgen --help             # 6 个子命令
+uv run docxc --help             # 6 个子命令
 ```
 
 最小验证一条链路：
 
 ```bash
-uv run docgen check  examples/features/content.md -c examples/features/config.toml --strict
-uv run docgen build  examples/features/content.md -c examples/features/config.toml -o /tmp/a.docx
+uv run docxc check  examples/features/content.md -c examples/features/config.toml --strict
+uv run docxc build  examples/features/content.md -c examples/features/config.toml -o /tmp/a.docx
 ```
 
 ## 3. 架构与依赖方向
@@ -207,14 +207,14 @@ ruff check . && ruff format --check . && mypy src tests && pytest
   - `package.ps1` 必须优先用 `%SystemRoot%\System32\tar.exe`（bsdtar）：PATH 里若
     Git Bash/MSYS2 在前，`tar` 是 GNU tar，它把 `C:\...` 当远程主机名，tar.gz 会失败。
   详见 [scripts/README.md](scripts/README.md)。
-- 改版本号要动**三处**：`pyproject.toml`、`uv.lock` 里 docgen 那一行、
+- 改版本号要动**三处**：`pyproject.toml`、`uv.lock` 里 docxc 那一行、
   `cli.py` 的兜底常量（测试会校验一致性）。
 
 ## 8. 已知限制与不做的事
 
 完整清单见 [LIMITATIONS.md](LIMITATIONS.md)（含"看着像 bug 其实不是"的清单）。
 明确**不做**的：文本框、艺术字、修订/批注、PDF 直接输出。
-明确**还没做**的：`docgen format`。
+明确**还没做**的：`docxc format`。
 视觉回归仅在 Windows 上运行（Word + pdftoppm + ImageMagick），其它平台自动 skip。
 
 进度与已实现范围以 `docs/word.md` 的"已实现 / 仍未实现"与 [CHANGELOG.md](CHANGELOG.md) 为准。

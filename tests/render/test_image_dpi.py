@@ -15,11 +15,11 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import load_config
-from docgen.errors import E_CONFIG, DocGenError
-from docgen.media import ImageInfo, parse_image_info, read_image_info
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import load_config
+from docxc.errors import E_CONFIG, DocxcError
+from docxc.media import ImageInfo, parse_image_info, read_image_info
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 EMU_PER_INCH = 914400
 BASE = 'config_version = "0.1"\n\n[math]\nengine = "plain"\n'
@@ -149,7 +149,7 @@ def test_explicit_width_wins_and_keeps_aspect(tmp_path: Path) -> None:
 
 
 def test_invalid_config_dpi_is_rejected(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document(tmp_path, "[[img:pic.png]]\n", png_bytes(10, 10), extra="\n[image]\ndpi = 0\n")
     assert caught.value.code == E_CONFIG
 

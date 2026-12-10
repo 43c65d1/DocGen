@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import E_CONFIG, DocGenError
-from docgen.ir import ImageBlock
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
-from docgen.render.ooxml_check import validate_with_schema
+from docxc.config import Config, load_config
+from docxc.errors import E_CONFIG, DocxcError
+from docxc.ir import ImageBlock
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
+from docxc.render.ooxml_check import validate_with_schema
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 BASE = 'config_version = "0.1"\n'
@@ -119,18 +119,18 @@ def test_floating_document_passes_wml_schema(tmp_path: Path) -> None:
 
 
 def test_invalid_wrap_reports_config_error(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as error:
+    with pytest.raises(DocxcError) as error:
         _document(tmp_path, "[[img:pics/photo.png wrap=circular]]\n")
     assert error.value.code == E_CONFIG
 
 
 def test_invalid_dist_reports_config_error(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as error:
+    with pytest.raises(DocxcError) as error:
         _document(tmp_path, "[[img:pics/photo.png wrap=square dist=abc]]\n")
     assert error.value.code == E_CONFIG
 
 
 def test_negative_dist_reports_config_error(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as error:
+    with pytest.raises(DocxcError) as error:
         _document(tmp_path, "[[img:pics/photo.png wrap=square dist=-1cm]]\n")
     assert error.value.code == E_CONFIG

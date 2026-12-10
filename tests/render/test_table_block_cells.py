@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.ir import Formula, ListBlock, Table
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.ir import Formula, ListBlock, Table
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 BASE = 'config_version = "0.1"\n\n[math]\nengine = "plain"\n'
@@ -54,7 +54,7 @@ def test_parse_tablegrid() -> None:
 
 def test_cell_thematic_break_is_rejected_with_hint(tmp_path: Path) -> None:
     """单元格里单独一行的 ______ 是 Markdown 分隔线：报 E4001 并给出替代写法。"""
-    from docgen.validate import validate_content
+    from docxc.validate import validate_content
 
     markdown = "\\begin{tablegrid}\n\\row noheader\n\\cell\n____________\n\\end{tablegrid}\n"
     errors = validate_content(parse_dfm(markdown), _config(tmp_path))
@@ -123,7 +123,7 @@ def test_header_can_be_disabled(tmp_path: Path) -> None:
 
 def test_header_only_allowed_on_first_row(tmp_path: Path) -> None:
     markdown = "\\begin{tablegrid}\n\\row\n\\cell a\n\\row header\n\\cell b\n\\end{tablegrid}\n"
-    with pytest.raises(DocGenError) as error:
+    with pytest.raises(DocxcError) as error:
         parse_dfm(markdown)
     assert error.value.code == "E4001"
 
@@ -142,7 +142,7 @@ def test_nested_table_width_uses_twips(tmp_path: Path) -> None:
 
 def test_stray_content_reports_syntax_error() -> None:
     markdown = "\\begin{tablegrid}\n普通段落\n\\end{tablegrid}\n"
-    with pytest.raises(DocGenError) as error:
+    with pytest.raises(DocxcError) as error:
         parse_dfm(markdown)
     assert error.value.code == "E4001"
 

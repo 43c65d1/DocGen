@@ -6,15 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from docgen.bibliography import (
+from docxc.bibliography import (
     BibliographyPlan,
     _western_name,
     format_reference,
     plan_bibliography,
 )
-from docgen.config import Config, load_config
-from docgen.errors import E_CONFIG, DocGenError
-from docgen.parser.dfm import parse_dfm
+from docxc.config import Config, load_config
+from docxc.errors import E_CONFIG, DocxcError
+from docxc.parser.dfm import parse_dfm
 
 BASE = 'config_version = "0.1"\n'
 
@@ -122,7 +122,7 @@ def test_western_initials_string_author(tmp_path: Path) -> None:
 
 
 def test_western_initials_invalid_value(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as error:
+    with pytest.raises(DocxcError) as error:
         _plan(tmp_path, "hewitt", '\n[bibliography]\nwestern_initials = "x"\n')
     assert error.value.code == E_CONFIG
 

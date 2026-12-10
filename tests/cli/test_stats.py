@@ -1,6 +1,6 @@
-"""``docgen stats``：字数（汉字 / 西文词 / 字符）与图表计数。
+"""``docxc stats``：字数（汉字 / 西文词 / 字符）与图表计数。
 
-计数口径见 ``docgen.stats`` 模块文档；这里只钉住「能数对」与 JSON 形状。
+计数口径见 ``docxc.stats`` 模块文档；这里只钉住「能数对」与 JSON 形状。
 """
 
 from __future__ import annotations
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from docgen.cli import main
+from docxc.cli import main
 
 CONFIG = 'config_version = "0.1"\n'
 

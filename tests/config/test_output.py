@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from docgen import cli
-from docgen.output import LEVELS, Output, parse_level
+from docxc import cli
+from docxc.output import LEVELS, Output, parse_level
 
 
 # --------------------------------------------------------------------------
@@ -137,7 +137,7 @@ def test_logfile_header_and_footer(tmp_path: Path) -> None:
     output.close(exit_code=0, notes={"command": "build"})
     text = log.read_text(encoding="utf-8")
     for expected in (
-        "docgen   : 1.2.3",
+        "docxc   : 1.2.3",
         "python   :",
         "platform :",
         "config   : cfg.toml",
@@ -329,8 +329,8 @@ def test_bug_report_bundles_environment(tmp_path: Path, capsys: pytest.CaptureFi
     assert code == 0
     text = report.read_text(encoding="utf-8")
     for expected in (
-        "=== docgen bug report ===",
-        "docgen     :",
+        "=== docxc bug report ===",
+        "docxc     :",
         "python     :",
         "platform   :",
         "环境变量",

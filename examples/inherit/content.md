@@ -19,7 +19,7 @@
 ## 代码块
 
 ```python
-from docgen.config import load_config, build_style_table
+from docxc.config import load_config, build_style_table
 
 config = load_config("examples/inherit/config.toml")
 print(build_style_table(config)["heading2"])

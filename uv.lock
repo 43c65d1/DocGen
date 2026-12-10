@@ -378,8 +378,8 @@ wheels = [
 ]
 
 [[package]]
-name = "docgen"
-version = "0.1.0b2"
+name = "docx-compiler"
+version = "0.2.0b1"
 source = { editable = "." }
 dependencies = [
     { name = "latex2mathml" },

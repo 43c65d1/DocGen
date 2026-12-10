@@ -18,9 +18,9 @@ from typing import Any
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 BASE = 'config_version = "0.1"\n\n[math]\nengine = "plain"\n'
 
@@ -105,7 +105,7 @@ def test_heading_numbering_accepts_nested_form(tmp_path: Path) -> None:
 
 
 def test_numbering_toggle_helper() -> None:
-    from docgen.render.template import heading_numbering_enabled
+    from docxc.render.template import heading_numbering_enabled
 
     def config(document: dict[str, Any]) -> Config:
         return Config(
@@ -203,7 +203,7 @@ def test_unknown_alignment_falls_back_to_left(tmp_path: Path) -> None:
 
 def test_alignment_already_there_when_docx_built_through_cli(tmp_path: Path) -> None:
     """走 CLI 的真实路径也要生效（上面用的是直接调渲染器）。"""
-    from docgen.cli import main
+    from docxc.cli import main
 
     (tmp_path / "config.toml").write_text(ALIGN_BODY, encoding="utf-8")
     source = tmp_path / "doc.md"
@@ -400,7 +400,7 @@ COVER_CONFIG = BASE + (
 
 
 def test_sectionbreak_marker_becomes_ir_node() -> None:
-    from docgen.ir import SectionBreak
+    from docxc.ir import SectionBreak
 
     blocks = parse_dfm("封面\n\n[[sectionbreak]]\n\n正文\n")
     assert any(isinstance(block, SectionBreak) for block in blocks)

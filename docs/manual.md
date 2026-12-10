@@ -542,7 +542,7 @@ GIF / BMP / TIFF / SVG / WebP 不做这项换算，这些格式建议显式写 `
   字号/颜色/段距由 `[styles.caption_note]` 覆盖（见 [config.md](config.md)）；
 - 图题后紧跟图注时题注自动 `keepNext`、图注 `keepLines`，不会被分页拆开；
 - 图注不进插图清单：清单只取题注第一段。
-- 写在别处不会报错，只是**绑不到图表**；`docgen check --strict` 会提示 `E4002`（位置可疑），布局仍按位置渲染、不自动纠正。
+- 写在别处不会报错，只是**绑不到图表**；`docxc check --strict` 会提示 `E4002`（位置可疑），布局仍按位置渲染、不自动纠正。
 
 ## 9. 题注 / 交叉引用 / 目录 / 公式 / 脚注
 
@@ -562,7 +562,7 @@ GIF / BMP / TIFF / SVG / WebP 不做这项换算，这些格式建议显式写 `
 - **目录级别**：`[toc] levels = 3`（或 `"2-4"`）控制 TOC 域只收录到第几级标题，
   默认 `1-9`；条目仍需 Word 更新域（`updateFields` 已开）。
 - **目录条目样式**：Word 内置 `TOC 1..9` 由 Word 管理（实测更新目录时会重置为内置值），
-  DocGen 不预置字体/段距；需要改样式请在 Word 里更新目录后手动调 `TOC 1..9`。
+  DOCX Compiler 不预置字体/段距；需要改样式请在 Word 里更新目录后手动调 `TOC 1..9`。
 - **静态目录**（`[toc] mode = "static"`）：构建期生成条目（标题 + 点线制表位 +
   `PAGEREF` 页码域），目录立刻可见、点线/缩进稳定；`tab_leader` 可选
   `dot` / `hyphen` / `underscore` / `none`。静态目录需要构建期编号：
@@ -688,7 +688,7 @@ GIF / BMP / TIFF / SVG / WebP 不做这项换算，这些格式建议显式写 `
 |---|---|---|
 | `engine` | `auto` | `auto` / `xsl` / `plain` |
 | `on_fail` | `plain` | 转换失败时降级为 LaTeX 文本；`error` 则报 `E5002` |
-| `xsl` | 自动查找 | `MML2OMML.XSL` 路径；也可用环境变量 `DOCGEN_MML2OMML` |
+| `xsl` | 自动查找 | `MML2OMML.XSL` 路径；也可用环境变量 `DOCXC_MML2OMML` |
 | `numbering` | `none` | 公式编号：`none`（只用 `number=` 手写）/ `auto`（1、2、3…）/ `chapter`（按一级标题分章，2-1） |
 | `number_display_math` | `false` | 让独立 `$$…$$` 也参与同一编号序列；需同时设 `numbering = auto/chapter` |
 
@@ -819,7 +819,7 @@ page.margin = "2.5cm"    # 四周页边距（也可 margin_top 等单独写）
 - 封面内容按普通 DFM 渲染（标题 / 段落 / 列表 / 行内样式都可），默认从垂直居中开始排；
 - 日期 / 学校 / 版本等可变信息用构建期变量 `[[var:date]]`（见 `[vars]`）；
   封面样式行里也可直接嵌：`[日期：[[var:date]]]{.cover_line}`，
-  避免每次手改封面：`docgen build --var date=2026年6月`；
+  避免每次手改封面：`docxc build --var date=2026年6月`；
 - **逐块设置**：每块独立成节，块级属性覆盖 `[cover]`：`valign=center|top`、
   `page=A4|B5|…`、`margin=3cm`、`margin_top=…`、`orientation=landscape`；
 - 封面填写下划线（分类号 / 作者等）用段落底边框：`[styles.cover_line] border.bottom` +
@@ -895,15 +895,15 @@ font_check = "warn"     # off / warn / error：生成后用 pdffonts 检查未�
 命令行（优先级最高）：
 
 ```bash
-docgen build in.md -c c.toml -o out.docx --pdf             # 生成 out.pdf
-docgen build in.md -c c.toml -o out.docx --pdf --pdf-engine word
-docgen build in.md -c c.toml -o out.docx --no-pdf          # 覆盖 enabled=true
+docxc build in.md -c c.toml -o out.docx --pdf             # 生成 out.pdf
+docxc build in.md -c c.toml -o out.docx --pdf --pdf-engine word
+docxc build in.md -c c.toml -o out.docx --no-pdf          # 覆盖 enabled=true
 ```
 
 | 引擎 | 依赖 | 特点 |
 |---|---|---|
 | `word` | Windows + 已装 Microsoft Word | **保真最高**：分页/字体/域按 Word 计算；`ExportAsFixedFormat` |
-| `libreoffice` | `soffice`（PATH 或 `DOCGEN_SOFFICE`） | 跨平台；渲染细节与 Word 有差异（**会忽略右页边距**） |
+| `libreoffice` | `soffice`（PATH 或 `DOCXC_SOFFICE`） | 跨平台；渲染细节与 Word 有差异（**会忽略右页边距**） |
 | `auto` | 自动挑 | 优先 `word`，其次 `libreoffice` |
 
 要点：
@@ -935,7 +935,7 @@ docgen build in.md -c c.toml -o out.docx --no-pdf          # 覆盖 enabled=true
 | `E5005` | PDF 转换失败（无可用引擎 / 外部工具报错 / 超时） |
 | `E5006` | Word 自动化失败（刷新域缓存值：无 Word / 报错 / 超时） |
 
-`docgen check --strict` 会把 `E3001` / `E2001` / `E4001` 一并报出。
+`docxc check --strict` 会把 `E3001` / `E2001` / `E4001` 一并报出。
 
 ---
 
@@ -944,16 +944,16 @@ docgen build in.md -c c.toml -o out.docx --no-pdf          # 覆盖 enabled=true
 **新建项目脚手架**
 
 ```bash
-docgen init demo                    # 最小示例：config.toml + content.md
-docgen init report --preset report  # 课程报告骨架
-docgen init paper  --preset paper   # 期刊/会议短文骨架
-docgen init thesis --preset thesis  # 学位论文骨架：封面 + 摘要 + 目录 + 绪论
-docgen init eng --preset thesis-engineering  # 理工科：分类号/UDC/装订线/页码外侧
-docgen init hum --preset thesis-humanities   # 文科：单页眉/居中页码
+docxc init demo                    # 最小示例：config.toml + content.md
+docxc init report --preset report  # 课程报告骨架
+docxc init paper  --preset paper   # 期刊/会议短文骨架
+docxc init thesis --preset thesis  # 学位论文骨架：封面 + 摘要 + 目录 + 绪论
+docxc init eng --preset thesis-engineering  # 理工科：分类号/UDC/装订线/页码外侧
+docxc init hum --preset thesis-humanities   # 文科：单页眉/居中页码
 ```
 
 - 默认拒绝覆盖已有文件，确需重写加 `--force`；
-- 预置内容可直接 `docgen check` / `docgen build`；
+- 预置内容可直接 `docxc check` / `docxc build`；
 - 论文预设含 `[vars] date`、`[blind] names`、封面样式，可继续改。
 
 **块名别名**
@@ -971,7 +971,7 @@ grid2 = "tablegrid"
 **多文件合并（按参数顺序拼成一篇）**
 
 ```bash
-docgen build 01-cover.md 02-abstract.md 03-chapter1.md -c config.toml -o thesis.docx
+docxc build 01-cover.md 02-abstract.md 03-chapter1.md -c config.toml -o thesis.docx
 ```
 
 - 每个文件按自身 DFM 独立解析，块按参数顺序拼接（标题编号 / 目录 / 引用跨文件连续）；
@@ -982,7 +982,7 @@ docgen build 01-cover.md 02-abstract.md 03-chapter1.md -c config.toml -o thesis.
 **写作时自动重建（`--watch`）**
 
 ```bash
-docgen build thesis.md -c config.toml -o thesis.docx --watch
+docxc build thesis.md -c config.toml -o thesis.docx --watch
 ```
 
 - 先构建一次，之后按 mtime 轮询（`--watch-interval`，缺省 0.5s），有变化即重建；
@@ -995,7 +995,7 @@ docgen build thesis.md -c config.toml -o thesis.docx --watch
 **修正常见的路径问题（`check --fix`）**
 
 ```bash
-docgen check thesis.md -c config.toml --fix
+docxc check thesis.md -c config.toml --fix
 ```
 
 只改「修正后仍指向同一个已存在文件」的路径，渲染结果不变：
@@ -1015,7 +1015,7 @@ docgen check thesis.md -c config.toml --fix
 **让不更新域的查看器显示页码（`--bake-fields`）**
 
 ```bash
-docgen build thesis.md -c config.toml -o thesis.docx --bake-fields
+docxc build thesis.md -c config.toml -o thesis.docx --bake-fields
 ```
 
 - Word 打开时会按 `updateFields` 自己更新目录与页码；WPS 预览、Office 预览、网页版
@@ -1084,8 +1084,8 @@ names = ["张三", "李四"]   # 兜底：成果列表/页眉等漏标处
 ```
 
 ```bash
-docgen build thesis.md -c config.toml -o 正常版.docx
-docgen build thesis.md -c config.toml -o 盲审版.docx --blind
+docxc build thesis.md -c config.toml -o 正常版.docx
+docxc build thesis.md -c config.toml -o 盲审版.docx --blind
 ```
 
 - `[[anon:...]]` 换成 `[blind] placeholder`（默认 `***`）；
@@ -1103,7 +1103,7 @@ docgen build thesis.md -c config.toml -o 盲审版.docx --blind
 ```
 
 - 相对路径按被包含文件所在目录解析，可嵌套；循环 / 超过 20 层报 `E5001`；
-- 与 CLI 多输入可组合：`docgen build main.md` 里再 include 章节片段；
+- 与 CLI 多输入可组合：`docxc build main.md` 里再 include 章节片段；
 - `tablegrid` 单元格内也可 include（仅段落/标题/列表/公式/代码/图片）。
 
 **把标题改成黑体、正文改宋体 12pt**
@@ -1203,8 +1203,8 @@ space_after = "6pt"
 **统计字数与图表数量**
 
 ```bash
-docgen stats content.md -c config.toml          # 人读：汉字 / 西文词 / 字符
-docgen stats content.md -c config.toml --json   # 机器读
+docxc stats content.md -c config.toml          # 人读：汉字 / 西文词 / 字符
+docxc stats content.md -c config.toml --json   # 机器读
 ```
 
 - 统计发生在 include 展开与变量替换之后；`--blind` 先按盲审规则过滤再统计；
@@ -1222,13 +1222,13 @@ docgen stats content.md -c config.toml --json   # 机器读
 `tests/integration/test_feature_matrix.py`。
 
 ```bash
-docgen check examples/features/content.md -c examples/features/config.toml --strict
-docgen build examples/features/content.md -c examples/features/config.toml -o features.docx
+docxc check examples/features/content.md -c examples/features/config.toml --strict
+docxc build examples/features/content.md -c examples/features/config.toml -o features.docx
 ```
 
 产物里哪一项不对，就定位到哪一层：
 
-- **格式没变** → `docgen dump-styles -c config.toml` 看实际读到的键值
+- **格式没变** → `docxc dump-styles -c config.toml` 看实际读到的键值
   （扁平键不生效，见 LIMITATIONS A5）；
-- **结构不对** → `docgen dump-ir content.md` 看解析结果（标记是否被识别成对应节点）；
+- **结构不对** → `docxc dump-ir content.md` 看解析结果（标记是否被识别成对应节点）；
 - **都没问题** → 换 Word 打开：LibreOffice 预览会忽略右页边距（LIMITATIONS C1）。

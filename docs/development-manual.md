@@ -1,4 +1,4 @@
-# DocGen 设计说明（历史与架构）
+# DOCX Compiler 设计说明（历史与架构）
 
 > 本文档记录项目的设计背景与总体架构，供接手改动的人理解「为什么是现在这样」。
 > 语法、配置字段、实现细节以当前文档为准：
@@ -10,13 +10,13 @@
 
 ## 1. 项目定位
 
-DocGen 是一个 **config 驱动的纯文本 → Word 排版编译器**：
+DOCX Compiler 是一个 **config 驱动的纯文本 → Word 排版编译器**：
 
 ```
 DFM 源文件 + config.toml  →  IR  →  校验  →  .docx（Word / OOXML）
 ```
 
-- 输入是纯文本（DocGen Flavored Markdown + TOML），可 diff、可版本管理；
+- 输入是纯文本（DOCX Compiler Flavored Markdown + TOML），可 diff、可版本管理；
 - 输出是真正的 `.docx`，不经过 HTML 中转，也不调用 Word 自动化；
 - 视觉属性全部来自 config（唯一真源），解析器不写死任何字号/颜色/字体。
 
@@ -34,12 +34,12 @@ DFM 源文件 + config.toml  →  IR  →  校验  →  .docx（Word / OOXML）
 
 | 层 | 位置 | 职责 |
 |---|---|---|
-| 解析 | `src/docgen/parser/` | markdown-it + 自研规则，产出 IR；`begin_block` 预扫描命名块 |
-| IR | `src/docgen/ir.py` | frozen dataclass 节点，全部带 `source_line` |
-| 校验 | `src/docgen/validate.py`、`diagnostics.py`、`numbering.py`、`bibliography.py` | 样式/图片/编号/文献/诊断 |
-| 渲染 | `src/docgen/render/` | `docx.py` 主渲染；`ooxml.py` 元素构造 + schema 顺序插入 |
-| 配置 | `src/docgen/config.py` | TOML 读取、`include` 合并、继承与 `@ref` 展开 |
-| CLI | `src/docgen/cli.py` | `check` / `build` / `dump-*` / `bug-report` |
+| 解析 | `src/docxc/parser/` | markdown-it + 自研规则，产出 IR；`begin_block` 预扫描命名块 |
+| IR | `src/docxc/ir.py` | frozen dataclass 节点，全部带 `source_line` |
+| 校验 | `src/docxc/validate.py`、`diagnostics.py`、`numbering.py`、`bibliography.py` | 样式/图片/编号/文献/诊断 |
+| 渲染 | `src/docxc/render/` | `docx.py` 主渲染；`ooxml.py` 元素构造 + schema 顺序插入 |
+| 配置 | `src/docxc/config.py` | TOML 读取、`include` 合并、继承与 `@ref` 展开 |
+| CLI | `src/docxc/cli.py` | `check` / `build` / `dump-*` / `bug-report` |
 
 数据流：`normalize → parse → IR → validate → render → .docx`；
 PDF 转换（`--pdf`）是可选的收尾步骤，不属于核心链路。

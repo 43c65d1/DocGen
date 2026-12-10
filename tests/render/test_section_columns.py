@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import load_config
-from docgen.errors import DocGenError
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import load_config
+from docxc.errors import DocxcError
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 
 def _render(tmp_path: Path, sections: str, markdown: str = "# 标题\n\n正文。\n") -> str:
@@ -54,13 +54,13 @@ def test_sections_can_differ(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("value", ["0", "10", "abc"])
 def test_invalid_count_raises(tmp_path: Path, value: str) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _render(tmp_path, f"[[sections]]\npage.columns = {value!r}\n".replace("'", '"'))
     assert caught.value.code == "E5003"
 
 
 def test_invalid_space_raises(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _render(
             tmp_path,
             '[[sections]]\npage.columns = { count = 2, space = "wide" }\n',
@@ -69,7 +69,7 @@ def test_invalid_space_raises(tmp_path: Path) -> None:
 
 
 def test_invalid_separator_raises(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _render(
             tmp_path,
             '[[sections]]\npage.columns = { count = 2, separator = "maybe" }\n',

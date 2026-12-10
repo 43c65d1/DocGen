@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import E_CONFIG, DocGenError
-from docgen.ir import Paragraph, TableOption
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.errors import E_CONFIG, DocxcError
+from docxc.ir import Paragraph, TableOption
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 BASE = 'config_version = "0.1"\n'
 
@@ -135,13 +135,13 @@ def test_per_table_width_wins_over_autofit(tmp_path: Path) -> None:
 
 def test_invalid_table_width_reports_config_error(tmp_path: Path) -> None:
     markdown = "| [[table-width:abc]] A | B |\n| --- | --- |\n| 1 | 2 |\n"
-    with pytest.raises(DocGenError) as error:
+    with pytest.raises(DocxcError) as error:
         _document(tmp_path, markdown=markdown)
     assert error.value.code == E_CONFIG
 
 
 def test_invalid_col_widths_reports_config_error(tmp_path: Path) -> None:
     markdown = "| [[col-widths:3,x]] A | B |\n| --- | --- |\n| 1 | 2 |\n"
-    with pytest.raises(DocGenError) as error:
+    with pytest.raises(DocxcError) as error:
         _document(tmp_path, markdown=markdown)
     assert error.value.code == E_CONFIG

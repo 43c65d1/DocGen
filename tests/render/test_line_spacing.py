@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.ir import Paragraph, Text
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
-from docgen.render.ooxml import parse_line_spacing
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.ir import Paragraph, Text
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
+from docxc.render.ooxml import parse_line_spacing
 
 BASE = 'config_version = "0.1"\n\n[document]\nfont.name = "宋体"\n'
 
@@ -60,7 +60,7 @@ def test_parse_exact_points(value: str, points: float) -> None:
 
 @pytest.mark.parametrize("value", ["abc", "20 px", -1, 0, True, "0pt"])
 def test_parse_invalid_raises_e5001(value: object) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         parse_line_spacing(value)
     assert caught.value.code == "E5001"
 
@@ -102,7 +102,7 @@ def test_table_text_fixed_line_spacing(tmp_path: Path) -> None:
 
 
 def test_invalid_document_line_spacing_is_content_error(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document_xml(tmp_path, extra='\nline_spacing = "20 px"\n')
     assert caught.value.code == "E5001"
 

@@ -9,12 +9,12 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.numbering import equation_numbering_mode, equation_numbers
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
-from docgen.validate import validate_content
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.numbering import equation_numbering_mode, equation_numbers
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
+from docxc.validate import validate_content
 
 BASE = 'config_version = "0.1"\n'
 DOC = """\
@@ -83,7 +83,7 @@ def test_mode_parsing(tmp_path: Path, snippet: str, mode: str) -> None:
 
 
 def test_invalid_mode_raises(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         equation_numbering_mode(_config(tmp_path, '\n[math]\nnumbering = "roman"\n'))
     assert caught.value.code == "E5001"
 
@@ -196,7 +196,7 @@ def test_display_math_chapter_numbering(tmp_path: Path) -> None:
 
 
 def test_display_math_requires_auto_or_chapter(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document(
             tmp_path,
             '\n[math]\nnumbering = "none"\nnumber_display_math = true\n',
@@ -206,7 +206,7 @@ def test_display_math_requires_auto_or_chapter(tmp_path: Path) -> None:
 
 
 def test_invalid_display_flag(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document(
             tmp_path,
             '\n[math]\nnumbering = "auto"\nnumber_display_math = "maybe"\n',

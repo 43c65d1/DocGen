@@ -10,10 +10,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from docgen import errors
-from docgen.config import Config, load_config
-from docgen.diagnostics import scan_source
-from docgen.ir import (
+from docxc import errors
+from docxc.config import Config, load_config
+from docxc.diagnostics import scan_source
+from docxc.ir import (
     Heading,
     ListBlock,
     NamedBlock,
@@ -23,7 +23,7 @@ from docgen.ir import (
     Text,
     Toc,
 )
-from docgen.parser.dfm import parse_dfm
+from docxc.parser.dfm import parse_dfm
 
 CONFIG = """\
 config_version = "0.1"
@@ -87,7 +87,7 @@ def test_toc_marker_is_not_a_diagnostic() -> None:
 # 编号映射
 # --------------------------------------------------------------------------
 def test_heading_numbering_map_is_explicit() -> None:
-    from docgen.numbering import heading_numbering
+    from docxc.numbering import heading_numbering
 
     mapping = heading_numbering()
     assert mapping[1] == (0, "Heading1")
@@ -96,7 +96,7 @@ def test_heading_numbering_map_is_explicit() -> None:
 
 
 def test_caption_kinds_are_defined() -> None:
-    from docgen.numbering import CAPTION_KINDS
+    from docxc.numbering import CAPTION_KINDS
 
     assert CAPTION_KINDS["figure"] == "图"
     assert CAPTION_KINDS["table"] == "表"
@@ -104,7 +104,7 @@ def test_caption_kinds_are_defined() -> None:
 
 
 def test_collect_labels_returns_all_targets() -> None:
-    from docgen.numbering import collect_labels
+    from docxc.numbering import collect_labels
 
     blocks = parse_dfm(
         "\\begin{caption #fig:1}\n图一\n\\end{caption}\n\n"
@@ -116,7 +116,7 @@ def test_collect_labels_returns_all_targets() -> None:
 
 
 def test_collect_refs_finds_targets() -> None:
-    from docgen.numbering import collect_refs
+    from docxc.numbering import collect_refs
 
     blocks = parse_dfm("见图 [[ref:fig:1]] 与 [[ref:tab:1]]。\n")
     refs = collect_refs(blocks)
@@ -125,14 +125,14 @@ def test_collect_refs_finds_targets() -> None:
 
 
 def test_collect_refs_walks_nested_blocks() -> None:
-    from docgen.numbering import collect_refs
+    from docxc.numbering import collect_refs
 
     blocks = parse_dfm("> 引用里的 [[ref:eq:1]]\n\n- 列表里的 [[ref:fig:2]]\n")
     assert {ref.target for ref in collect_refs(blocks)} == {"eq:1", "fig:2"}
 
 
 def test_caption_counters_number_per_kind() -> None:
-    from docgen.numbering import caption_counters
+    from docxc.numbering import caption_counters
 
     blocks = parse_dfm(
         "\\begin{caption #fig:1}\n一\n\\end{caption}\n\n"
@@ -147,7 +147,7 @@ def test_caption_counters_number_per_kind() -> None:
 # 校验：E5004
 # --------------------------------------------------------------------------
 def test_unknown_reference_is_content_error(tmp_path: Path) -> None:
-    from docgen.numbering import validate_numbering
+    from docxc.numbering import validate_numbering
 
     config = _config(tmp_path)
     blocks = parse_dfm("见图 [[ref:fig:99]]。\n")
@@ -158,7 +158,7 @@ def test_unknown_reference_is_content_error(tmp_path: Path) -> None:
 
 
 def test_known_reference_passes(tmp_path: Path) -> None:
-    from docgen.numbering import validate_numbering
+    from docxc.numbering import validate_numbering
 
     config = _config(tmp_path)
     blocks = parse_dfm("\\begin{caption #fig:1}\n图一\n\\end{caption}\n\n见图 [[ref:fig:1]]。\n")
@@ -166,7 +166,7 @@ def test_known_reference_passes(tmp_path: Path) -> None:
 
 
 def test_duplicate_label_is_content_error(tmp_path: Path) -> None:
-    from docgen.numbering import validate_numbering
+    from docxc.numbering import validate_numbering
 
     config = _config(tmp_path)
     blocks = parse_dfm(
@@ -179,7 +179,7 @@ def test_duplicate_label_is_content_error(tmp_path: Path) -> None:
 
 
 def test_check_strict_reports_unknown_reference(tmp_path: Path) -> None:
-    from docgen.diagnostics import with_diagnostics
+    from docxc.diagnostics import with_diagnostics
 
     config = _config(tmp_path)
     text = "见图 [[ref:fig:99]]。\n"

@@ -17,10 +17,10 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 BASE = 'config_version = "0.1"\n\n[math]\nengine = "plain"\n'
@@ -144,7 +144,7 @@ def test_chinese_line_unit_also_works(tmp_path: Path) -> None:
 def test_invalid_spacing_value_raises_config_error(tmp_path: Path) -> None:
     """写错单位要**报错**，不能静默丢掉——「写了不生效」正是这次要消灭的问题。"""
     config = _config(tmp_path, '\n[styles.body]\nspace_before = "6 banana"\n')
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         render_docx_bytes(parse_dfm("正文。\n"), config)
     assert caught.value.code == "E5001"
 

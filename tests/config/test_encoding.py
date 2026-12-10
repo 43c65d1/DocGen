@@ -7,12 +7,12 @@ from pathlib import Path
 
 import pytest
 
-from docgen.bibliography import load_references, plan_bibliography
-from docgen.cli import main
-from docgen.config import load_config
-from docgen.encoding import decode_text
-from docgen.errors import DocGenError
-from docgen.parser.dfm import parse_dfm
+from docxc.bibliography import load_references, plan_bibliography
+from docxc.cli import main
+from docxc.config import load_config
+from docxc.encoding import decode_text
+from docxc.errors import DocxcError
+from docxc.parser.dfm import parse_dfm
 
 BASE = 'config_version = "0.1"\n\n[math]\nengine = "plain"\n'
 
@@ -38,7 +38,7 @@ def test_gb18030_fallback() -> None:
 
 
 def test_undecodable_raises_with_tried_encodings() -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         decode_text(b"\xff\xfe\x00bad", path="x.toml")
     assert caught.value.code == "E5001"
     assert "utf-8" in str(caught.value) and "gb18030" in str(caught.value)

@@ -9,10 +9,10 @@
 
 ```bash
 # 默认产出 .docx
-docgen build input.md -c config.toml -o output.docx
+docxc build input.md -c config.toml -o output.docx
 
 # 显式指定格式（目前只接受 docx）
-docgen build input.md -c config.toml -o output.docx --format docx
+docxc build input.md -c config.toml -o output.docx --format docx
 ```
 
 退出码：`0` 成功、`1` 内容错误、`2` 配置/文件错误。
@@ -64,10 +64,10 @@ left_chars = 0            # 段落左缩进（200 = 2 字符）
 
 | 模块 | 职责 |
 |---|---|
-| [render/docx.py](../src/docgen/render/docx.py) | IR → docx：块级节点 → Word 段落/表格，行内样式 → run 属性 |
-| [render/ooxml.py](../src/docgen/render/ooxml.py) | **所有** `OxmlElement` 构造集中于此（命名空间、属性拼写、陷阱） |
-| [render/template.py](../src/docgen/render/template.py) | 母版加载与版本；把 `[document]` 的排版值写进样式 |
-| [units.py](../src/docgen/units.py) | 单位换算：`12pt` / `16px` / `1.5em` / 纯数字 → 磅 |
+| [render/docx.py](../src/docxc/render/docx.py) | IR → docx：块级节点 → Word 段落/表格，行内样式 → run 属性 |
+| [render/ooxml.py](../src/docxc/render/ooxml.py) | **所有** `OxmlElement` 构造集中于此（命名空间、属性拼写、陷阱） |
+| [render/template.py](../src/docxc/render/template.py) | 母版加载与版本；把 `[document]` 的排版值写进样式 |
+| [units.py](../src/docxc/units.py) | 单位换算：`12pt` / `16px` / `1.5em` / 纯数字 → 磅 |
 
 ## 已处理的 OOXML 陷阱（手册 §17.1）
 
@@ -123,7 +123,7 @@ auto_space = true               # 中西文/中文与数字自动留白（autoSp
 
 ## 母版（手册 §14.1）
 
-母版**由代码确定性生成**：[`render/template_build.py`](../src/docgen/render/template_build.py)
+母版**由代码确定性生成**：[`render/template_build.py`](../src/docxc/render/template_build.py)
 在 python-docx 默认模板上补齐 §14.1 里默认模板缺失的槽位，`build_template()` 每次构建都会补齐（幂等）：
 
 | 槽位 | 处理 |
@@ -134,7 +134,7 @@ auto_space = true               # 中西文/中文与数字自动留白（autoSp
 | `settings.xml` | `<w:updateFields w:val="true"/>` |
 | 字体 | 引擎写 `[document]` 时统一处理四个 `rFonts` 属性 |
 
-细节见 [src/docgen/templates/default/README.md](../src/docgen/templates/default/README.md)，
+细节见 [src/docxc/templates/default/README.md](../src/docxc/templates/default/README.md)，
 校准断言见 [tests/render/test_template.py](../tests/render/test_template.py)。
 
 ## 数学（W2）
@@ -146,12 +146,12 @@ auto_space = true               # 中西文/中文与数字自动留白（autoSp
 [math]
 engine = "auto"        # auto | xsl | plain
 on_fail = "plain"      # plain（降级成 LaTeX 文本）| error（报 E5002）
-xsl = 'C:\...\MML2OMML.XSL'   # 可选；也可用环境变量 DOCGEN_MML2OMML
+xsl = 'C:\...\MML2OMML.XSL'   # 可选；也可用环境变量 DOCXC_MML2OMML
 ```
 
 - **XSL 从哪来**：Windows 版 Office 随装（`C:\Program Files\Microsoft Office\root\Office16\MML2OMML.XSL`）；
   本机已检测到。Linux CI 通常没有 → `auto` 自动降级 `plain`，构建不会因为公式失败。
-  需要公式的场景可在 CI 里装 LibreOffice 并设置 `DOCGEN_MML2OMML`。
+  需要公式的场景可在 CI 里装 LibreOffice 并设置 `DOCXC_MML2OMML`。
 - **失败可观测**：`on_fail="error"` 时报 `E5002`；`plain` 时降级并记录原因
   （`latex2mathml` 对非法输入的异常 `str()` 为空，代码里用类型名兜底）。
 - **通率**：[tests/render/test_math.py](../tests/render/test_math.py) 的 40 条公式测试集当前 **40/40 = 100%**
@@ -161,7 +161,7 @@ xsl = 'C:\...\MML2OMML.XSL'   # 可选；也可用环境变量 DOCGEN_MML2OMML
 
 | 能力 | 实现 |
 |---|---|
-| 标题多级编号 | 母版 `numId=100`；映射显式化在 [`numbering.heading_numbering()`](../src/docgen/numbering.py)：`level → (ilvl, HeadingN)` |
+| 标题多级编号 | 母版 `numId=100`；映射显式化在 [`numbering.heading_numbering()`](../src/docxc/numbering.py)：`level → (ilvl, HeadingN)` |
 | 题注 | `\begin{caption #fig:1}` / `\begin{table #tab:1}` / `\begin{equation #eq:1}` → 书签 + `SEQ 图 \* ARABIC` 域 + **Caption** 样式 |
 | 交叉引用 | `[[ref:fig:1]]` → `REF fig:1 \h` 域（域结果即题注编号，`\h` 带超链接） |
 | 目录占位 | `[[toc]]` → `TOC \o "1-9" \h \z \u` 域；`settings.xml` 已带 `updateFields`，打开自动填充 |
@@ -253,14 +253,14 @@ $$
 `[table]` / `[image]`），支持磅与行两种单位；表格的间距映射到相邻段落
 （Word 表格没有段距属性）。写错单位报 `E5001`，不再静默丢弃。
 
-**W6 部分的实现**：`[output]` 输出与日志系统、`docgen bug-report`、
+**W6 部分的实现**：`[output]` 输出与日志系统、`docxc bug-report`、
 `scripts/setup.sh`（装依赖）与 `scripts/package.sh`（打源码测试版）、
 三份面向使用者的文档（QUICKSTART / LIMITATIONS / FEEDBACK）。
 
-**仍未实现**：`docgen format`、公式图片降级（matplotlib）。
+**仍未实现**：`docxc format`、公式图片降级（matplotlib）。
 视觉回归：Windows 上 Word→PDF→PNG 对比基线（`tests/visual/`），其它平台自动 skip。
 
-**已实现**：`docgen init --preset minimal|report|paper|thesis|thesis-engineering|thesis-humanities` 脚手架；内容 include（CLI 多输入 +
+**已实现**：`docxc init --preset minimal|report|paper|thesis|thesis-engineering|thesis-humanities` 脚手架；内容 include（CLI 多输入 +
 `[[include:]]`，`tablegrid` 单元格内也支持）。
 完整清单见 [LIMITATIONS.md](../LIMITATIONS.md)。
 
@@ -377,7 +377,7 @@ header_repeat = true           # 默认 true：跨页重复表头
 
 ### 数值列：小数点 / 个位对齐
 
-规范要求「同一栏数值以小数点或个位对齐、有效位数一致」。DocGen 支持按列声明：
+规范要求「同一栏数值以小数点或个位对齐、有效位数一致」。DOCX Compiler 支持按列声明：
 
 ```toml
 [table]
@@ -503,7 +503,7 @@ cover = true                      # 页面垂直居中（封面）
 [[sections]]
 numbering.format = "decimal"
 numbering.start = 1               # 正文页码重启
-header.text = "DocGen 报告"
+header.text = "DOCX Compiler 报告"
 footer.text = "第 PAGE 页"         # PAGE 会变成页码域
 ```
 
@@ -533,7 +533,7 @@ footer.text = "第 PAGE 页"         # PAGE 会变成页码域
 | 页眉页脚 | 每节独立设置（`is_linked_to_previous = False`），避免继承错乱 |
 | 封面 | `sectPr` 的 `w:vAlign val="center"`（不是段落 spacing） |
 
-**Word 实测**（`examples/minimal/output.docx`）：节 2、页眉「DocGen 演示文档」、
+**Word 实测**（`examples/minimal/output.docx`）：节 2、页眉「DOCX Compiler 演示文档」、
 页脚「第 1 页」、标题自动编号 `1 / 1.1`、`SEQ 图 => 1`、`REF fig:1 => 1`、`REF eq:main => (1)`。
 
 ## 测试
@@ -549,7 +549,7 @@ footer.text = "第 PAGE 页"         # PAGE 会变成页码域
 
 | 层 | 工具 | 能抓什么 |
 |---|---|---|
-| 结构 | [render/ooxml_check.py](../src/docgen/render/ooxml_check.py) 的手写规则 | `w:p` 下挂了 `w:fldChar`、空 run、表格层级 |
+| 结构 | [render/ooxml_check.py](../src/docxc/render/ooxml_check.py) 的手写规则 | `w:p` 下挂了 `w:fldChar`、空 run、表格层级 |
 | **schema** | 同上 `validate_with_schema()` + 官方 `wml.xsd` | 子元素**顺序**、属性拼写、必需属性缺漏 |
 
 **为什么需要 schema 这一层**：OOXML 的属性容器是 `xsd:sequence`，
@@ -566,14 +566,14 @@ schema 是完整判据。随附的 schema 与用法见
 | 根元素残留 12 个无用命名空间 + `mc:Ignorable` | 严格消费者报错 |
 
 因此渲染层的所有「加一条属性」都走
-[`ooxml.insert_child()`](../src/docgen/render/ooxml.py)：它按 `CHILD_ORDER`
+[`ooxml.insert_child()`](../src/docxc/render/ooxml.py)：它按 `CHILD_ORDER`
 （由 schema 反推）找到正确插入位置，而不是 `append`。
 
 ## 结构校验器（防「Word 打不开」）
 
 「XML 合法」不等于「Word 能打开」。实测踩到的坑：`w:fldChar` / `w:instrText` / `w:t`
 直接挂在 `<w:p>` 下时 XML 解析完全正常，但 **Word 会直接拒收整份文档**。
-[render/ooxml_check.py](../src/docgen/render/ooxml_check.py) 用「允许的子元素」表检查这类问题：
+[render/ooxml_check.py](../src/docxc/render/ooxml_check.py) 用「允许的子元素」表检查这类问题：
 
 | 检查 | 说明 |
 |---|---|

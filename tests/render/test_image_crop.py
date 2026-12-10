@@ -13,11 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.ir import ImageBlock
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.ir import ImageBlock
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
@@ -148,24 +148,24 @@ def test_marker_overrides_config_crop(tmp_path: Path) -> None:
 # 非法值：报 E5001，不静默
 # --------------------------------------------------------------------------
 def test_two_values_are_rejected(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document_xml(tmp_path, "[[img:pics/photo.png crop=10,5]]\n")
     assert caught.value.code == "E5001"
 
 
 def test_non_numeric_value_is_rejected(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document_xml(tmp_path, "[[img:pics/photo.png crop=lots]]\n")
     assert caught.value.code == "E5001"
 
 
 def test_out_of_range_value_is_rejected(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document_xml(tmp_path, "[[img:pics/photo.png crop=120]]\n")
     assert caught.value.code == "E5001"
 
 
 def test_opposite_edges_summing_to_hundred_is_rejected(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document_xml(tmp_path, "[[img:pics/photo.png crop=50,0,60,0]]\n")
     assert caught.value.code == "E5001"

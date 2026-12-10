@@ -1,6 +1,6 @@
 """CLI 契约（手册 §10）：子命令、stdout/stderr 与退出码。
 
-退出码：0 成功；1 内容错误（DocGenError）；2 配置/文件错误。
+退出码：0 成功；1 内容错误（DocxcError）；2 配置/文件错误。
 """
 
 import argparse
@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from docgen import errors
-from docgen.cli import main, version_string
-from docgen.ir import BlockNode
+from docxc import errors
+from docxc.cli import main, version_string
+from docxc.ir import BlockNode
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 CONFIG = str(FIXTURES / "minimal.toml")
@@ -25,7 +25,7 @@ def test_version_flag(capsys: pytest.CaptureFixture[str], flag: str) -> None:
         main([flag])
     assert caught.value.code == 0
     output = capsys.readouterr().out
-    assert output.startswith("docgen ")
+    assert output.startswith("docxc ")
     assert version_string() in output
 
 
@@ -85,7 +85,7 @@ def test_root_help_has_runnable_examples(monkeypatch: pytest.MonkeyPatch) -> Non
     """帮助里要给出可照抄的示例命令。"""
     out = _help_of([], monkeypatch)
     assert "示例" in out
-    assert "docgen check" in out and "docgen build" in out
+    assert "docxc check" in out and "docxc build" in out
 
 
 def _actions(parser: argparse.ArgumentParser) -> list[argparse.Action]:
@@ -105,7 +105,7 @@ def test_every_argument_has_help_text() -> None:
     帮助里只剩光秃秃的 `positional arguments: input`，等于没写。
     这里直接查 parser 结构——比在帮助正文里找词可靠（找词会被别的 help 命中）。
     """
-    from docgen.cli import _build_parser
+    from docxc.cli import _build_parser
 
     parser = _build_parser()
     missing: list[str] = []
@@ -122,7 +122,7 @@ def test_every_argument_has_help_text() -> None:
 
 def test_subcommand_helps_describe_their_input() -> None:
     """子命令的参数说明要说到点子上（源文件 / config），不能敷衍。"""
-    from docgen.cli import _build_parser
+    from docxc.cli import _build_parser
 
     parser = _build_parser()
     helps = {str(getattr(a, "dest", "")): (a.help or "") for a in _actions(parser)}
@@ -171,7 +171,7 @@ def test_dump_styles_outputs_resolved_values(capsys: pytest.CaptureFixture[str])
     assert "[styles.body]" in out
     assert 'font_size = "16px"' in out  # @document.font_size 已解析
 
-    from docgen.config import build_style_tree, load_config
+    from docxc.config import build_style_tree, load_config
 
     assert build_style_tree(load_config(Path(CONFIG)))["styles"]["body"] == {"font_size": "16px"}
 
@@ -392,11 +392,11 @@ def test_check_strict_passes_clean_document(
 def test_check_content_error_exits_1(
     tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """内容错误走 DocGenError -> 退出码 1（配置/文件错误才是 2）。"""
-    from docgen import cli
+    """内容错误走 DocxcError -> 退出码 1（配置/文件错误才是 2）。"""
+    from docxc import cli
 
     def _boom(text: str) -> list[BlockNode]:
-        raise errors.DocGenError(errors.E_SYNTAX, "解析失败")
+        raise errors.DocxcError(errors.E_SYNTAX, "解析失败")
 
     monkeypatch.setattr(cli, "parse_dfm", _boom)
     assert main(["dump-ir", str(FIXTURES / "minimal.md")]) == 1

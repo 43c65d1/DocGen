@@ -4,12 +4,12 @@
 token 流变成 IR。**两遍扫描正是历史上出 bug 的地方**（嵌套列表被父列表吞掉、列表项内容
 丢失）。
 
-[`src/docgen/canonical.py`](../src/docgen/canonical.py) 用**一遍**扫描做独立对照：
+[`src/docxc/canonical.py`](../src/docxc/canonical.py) 用**一遍**扫描做独立对照：
 同一个 token 流递归归约成规范结构，再与 IR 归约出的规范结构逐行比较。
 
 ```python
-from docgen.canonical import compare_document
-from docgen.parser.dfm import parse_dfm
+from docxc.canonical import compare_document
+from docxc.parser.dfm import parse_dfm
 
 diffs = compare_document(markdown, parse_dfm(markdown))  # [] 表示完全一致
 ```

@@ -1,4 +1,4 @@
-"""docgen init：预设脚手架、覆盖保护、生成物可直接构建。"""
+"""docxc init：预设脚手架、覆盖保护、生成物可直接构建。"""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from docgen.cli import main
+from docxc.cli import main
 
 
 def test_init_minimal_builds(tmp_path: Path) -> None:

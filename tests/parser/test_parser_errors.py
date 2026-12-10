@@ -1,11 +1,11 @@
 """解析边界与标记冲突：不完整的标记退化为字面文本，而不是崩溃。
 
 约定：未闭合的 ``[[`` / ``[..]{`` / ``$`` 保持原样输出（内容不丢），
-这样 ``docgen check`` 才能在未来把它们报成 E3001，而不必先解析成功。
+这样 ``docxc check`` 才能在未来把它们报成 E3001，而不必先解析成功。
 """
 
-from docgen.ir import Break, CodeBlock, Image, Math, PageBreak, Paragraph, Styled, Text
-from docgen.parser.dfm import parse_dfm
+from docxc.ir import Break, CodeBlock, Image, Math, PageBreak, Paragraph, Styled, Text
+from docxc.parser.dfm import parse_dfm
 
 
 def test_unclosed_wiki_marker_stays_literal() -> None:

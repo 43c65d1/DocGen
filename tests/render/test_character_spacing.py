@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
-from docgen.render.ooxml_check import validate_with_schema
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
+from docxc.render.ooxml_check import validate_with_schema
 
 BASE = 'config_version = "0.1"\n'
 DOC = "# 标题\n\n正文段落。\n"
@@ -95,7 +95,7 @@ def test_document_passes_schema(tmp_path: Path) -> None:
     ],
 )
 def test_invalid_values_report_config_error(tmp_path: Path, extra: str, message: str) -> None:
-    with pytest.raises(DocGenError) as error:
+    with pytest.raises(DocxcError) as error:
         _parts(tmp_path, extra)
     assert error.value.code == "E5001"
     assert message in str(error.value)

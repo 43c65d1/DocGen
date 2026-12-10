@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 BASE = 'config_version = "0.1"\n'
 DOC = """| 序号 | 说明 |
@@ -58,7 +58,7 @@ def test_auto_width_total_matches_content_width(tmp_path: Path) -> None:
 
 
 def test_mixed_number_and_auto_raises(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document(tmp_path, '\n[table]\ncol_widths = [1, "auto"]\n')
     assert caught.value.code == "E5001"
 
@@ -82,6 +82,6 @@ def test_word_autofit_layout(tmp_path: Path) -> None:
 
 
 def test_autofit_rejects_explicit_col_widths(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document(tmp_path, '\n[table]\nautofit = true\ncol_widths = "auto"\n')
     assert caught.value.code == "E5001"

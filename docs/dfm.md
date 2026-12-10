@@ -1,7 +1,7 @@
 # DFM 子集
 
-DFM = DocGen Flavored Markdown。当前实现的是手册 §5.1 定义的子集，
-所有语法最终都变成 [IR](../src/docgen/ir.py) 节点；解析器不产生 HTML。
+DFM = DOCX Compiler Flavored Markdown。当前实现的是手册 §5.1 定义的子集，
+所有语法最终都变成 [IR](../src/docxc/ir.py) 节点；解析器不产生 HTML。
 
 ## 块级
 
@@ -111,8 +111,8 @@ print("hi")          <!-- 内部可以再出现 ``` -->
 解析器把「解析」与「诊断」分成两层：
 
 - **解析器永远宽容**：未闭合的标记退化为字面文本，不抛异常、不丢内容，
-  所以 `docgen build` 任何时候都能产出结果。
-- **`docgen check --strict` 负责报错**（普通 `check` 只报样式/图片这类语义错误）：
+  所以 `docxc build` 任何时候都能产出结果。
+- **`docxc check --strict` 负责报错**（普通 `check` 只报样式/图片这类语义错误）：
 
 | 情况 | 输入示例 | 错误码 |
 |---|---|---|
@@ -120,7 +120,7 @@ print("hi")          <!-- 内部可以再出现 ``` -->
 | 代码围栏语言不在白名单 | ` ```rust ` → 允许；` ```cobol ` → 报错 | `E2001` |
 | 代码围栏未配对（结构错误） | 只有一个 ` ``` ` | `E4001` |
 
-语言白名单在 [`src/docgen/diagnostics.py`](../src/docgen/diagnostics.py) 的 `DEFAULT_LANGUAGES`
+语言白名单在 [`src/docxc/diagnostics.py`](../src/docxc/diagnostics.py) 的 `DEFAULT_LANGUAGES`
 （python / markdown / bash / json / yaml / text 等 40 余个，含 `py`、`js` 这类别名；
 空 info 一律允许）。扫描时跳过围栏、行内代码与块级公式内部的标记，
 `\` 转义也不算未闭合。
@@ -151,7 +151,7 @@ print("hi")          <!-- 内部可以再出现 ``` -->
 - 相对路径按**包含它的文件**所在目录解析，可嵌套；循环或超过 20 层报 `E5001`；
 - 被包含文件按 DFM 独立解析：标题编号、目录、题注 / 引用编号跨文件连续；
 - 文件里的图片相对路径会改写为相对**主输入文件目录**的路径，渲染与校验一致；
-- 解析 / 内容错误带被包含文件与行号；`docgen check` 同样展开检查；
+- 解析 / 内容错误带被包含文件与行号；`docxc check` 同样展开检查；
 - `tablegrid` 表格单元格里也支持 include：单元格可放段落 / 标题 / 列表 / 公式 / 代码 /
   图片 / 嵌套表格 / `[[style:...]]`；分隔线（单独一行的 `______` / `---`）、分页、分节、
   目录、题注等块报 `E4001`（带文件:行），不再静默丢内容；

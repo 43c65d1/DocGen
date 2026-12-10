@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
-from docgen.render.ooxml_check import validate_with_schema
+from docxc.config import Config, load_config
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
+from docxc.render.ooxml_check import validate_with_schema
 
 BASE = 'config_version = "0.1"\n'
 
@@ -245,7 +245,7 @@ def test_footnotes_xml_is_schema_valid(tmp_path: Path) -> None:
     """
     from lxml import etree
 
-    from docgen.render.ooxml_check import wml_schema
+    from docxc.render.ooxml_check import wml_schema
 
     schema = wml_schema()
     parts = _render(tmp_path, FOOTNOTE_MD)
@@ -267,7 +267,7 @@ def test_footnote_text_content_preserved(tmp_path: Path) -> None:
 
 def test_heading_indent_helper_semantics() -> None:
     """``heading_indent`` 的三态：未配置 / false / 子表。"""
-    from docgen.render.template import heading_indent
+    from docxc.render.template import heading_indent
 
     def config(document: dict[str, object]) -> Config:
         return Config(

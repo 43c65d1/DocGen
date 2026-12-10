@@ -1,4 +1,4 @@
-"""CLI 多输入：``docgen build a.md b.md -o out.docx`` 按参数顺序拼接。"""
+"""CLI 多输入：``docxc build a.md b.md -o out.docx`` 按参数顺序拼接。"""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from docgen.cli import main
+from docxc.cli import main
 
 CONFIG = 'config_version = "0.1"\n'
 

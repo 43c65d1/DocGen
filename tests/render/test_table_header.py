@@ -15,11 +15,11 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.ir import Table
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.ir import Table
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 TABLE_MD = "| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |\n"
 BASE = 'config_version = "0.1"\n\n[math]\nengine = "plain"\n'
@@ -81,7 +81,7 @@ def test_single_row_table_is_not_bound_to_following_text(tmp_path: Path) -> None
 
 def test_header_keep_with_body_rejects_non_boolean(tmp_path: Path) -> None:
     config = _config(tmp_path, '\n[table]\nheader_keep_with_body = "maybe"\n')
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         render_docx_bytes(parse_dfm(TABLE_MD), config)
     assert caught.value.code == "E5001"
 
@@ -91,7 +91,7 @@ def test_header_keep_with_body_rejects_non_boolean(tmp_path: Path) -> None:
 # --------------------------------------------------------------------------
 def test_cell_table_path_also_keeps_header(tmp_path: Path) -> None:
     """合并单元格路径（``Table.cells``）也要走同一套表头行为。"""
-    from docgen.ir import Paragraph, TableCell, Text
+    from docxc.ir import Paragraph, TableCell, Text
 
     def cell(text: str) -> TableCell:
         return TableCell(blocks=[Paragraph(content=[Text(content=text)], source_line=1)])

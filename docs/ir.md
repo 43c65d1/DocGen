@@ -1,7 +1,7 @@
 # IR 参考
 
-IR（中间表示）是 DocGen 的**稳定接口**：解析器只产出 IR，渲染器只消费 IR，
-两侧都不认识对方的细节。定义在 [`src/docgen/ir.py`](../src/docgen/ir.py)。
+IR（中间表示）是 DOCX Compiler 的**稳定接口**：解析器只产出 IR，渲染器只消费 IR，
+两侧都不认识对方的细节。定义在 [`src/docxc/ir.py`](../src/docxc/ir.py)。
 
 ## 不变量
 
@@ -60,7 +60,7 @@ IR（中间表示）是 DocGen 的**稳定接口**：解析器只产出 IR，渲
 ## 例子
 
 ```python
-from docgen.parser.dfm import parse_dfm
+from docxc.parser.dfm import parse_dfm
 
 parse_dfm("# 标题\n\n- 项\n")
 ```

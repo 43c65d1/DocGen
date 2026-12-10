@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import E_CONFIG, DocGenError
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
-from docgen.render.ooxml_check import validate_with_schema
+from docxc.config import Config, load_config
+from docxc.errors import E_CONFIG, DocxcError
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
+from docxc.render.ooxml_check import validate_with_schema
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 BASE = 'config_version = "0.1"\n'
@@ -86,7 +86,7 @@ def test_subfigure_separator(tmp_path: Path) -> None:
 
 
 def test_separator_must_be_string(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as error:
+    with pytest.raises(DocxcError) as error:
         _document(tmp_path, FIG, "\n[caption]\nlabel_separator = 1\n")
     assert error.value.code == E_CONFIG
 

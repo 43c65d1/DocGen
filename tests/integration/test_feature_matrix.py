@@ -16,12 +16,12 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import load_config
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
-from docgen.render.math import find_xsl
-from docgen.render.ooxml_check import validate_parts, validate_with_schema
-from docgen.vars import apply_vars, var_values
+from docxc.config import load_config
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
+from docxc.render.math import find_xsl
+from docxc.render.ooxml_check import validate_parts, validate_with_schema
+from docxc.vars import apply_vars, var_values
 
 #: 数学若要产出 OMML，需要 Office 的 ``MML2OMML.XSL``。
 #: **没有它时引擎按设计降级为纯文本**（见 `render/math.py` 的设计取舍），
@@ -40,7 +40,7 @@ def parts() -> dict[str, bytes]:
     """把整份特性矩阵渲染一次，供所有断言复用。"""
     config = load_config(FIXTURES / "config.toml")
     markdown = (FIXTURES / "content.md").read_text(encoding="utf-8")
-    # 与 `docgen build` 一致：先展开构建期变量（[[var:...]]），再渲染。
+    # 与 `docxc build` 一致：先展开构建期变量（[[var:...]]），再渲染。
     blocks = apply_vars(parse_dfm(markdown), var_values(config))
     data = render_docx_bytes(blocks, config, base_dir=FIXTURES)
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
@@ -82,7 +82,7 @@ def test_markdown_emphasis_maps_to_builtin_style_names() -> None:
     ``[styles.feature_bold]`` 而没有 ``[styles.strong]``，
     而 ``**粗**`` 走的是 ``strong``。
     """
-    from docgen.ir import Paragraph, Styled, Text
+    from docxc.ir import Paragraph, Styled, Text
 
     blocks = parse_dfm("**粗** *斜* ~~删~~ H~2~O\n")
     assert isinstance(blocks[0], Paragraph)
@@ -234,7 +234,7 @@ def test_two_sections_with_header_footer(parts: dict[str, bytes]) -> None:
     headers = [n for n in parts if re.search(r"header\d*\.xml", n)]
     footers = [n for n in parts if re.search(r"footer\d*\.xml", n)]
     assert headers and footers
-    assert any("DocGen 特性矩阵".encode() in parts[name] for name in headers)
+    assert any("DOCX Compiler 特性矩阵".encode() in parts[name] for name in headers)
     assert any(b"PAGE" in parts[name] for name in footers)
 
 

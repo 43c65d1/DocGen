@@ -8,11 +8,11 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.ir import Paragraph, Table, Text
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.ir import Paragraph, Table, Text
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 BASE = 'config_version = "0.1"\n\n[table]\nstyle = "grid"\n'
 
@@ -154,7 +154,7 @@ MERGED_NESTED = (
 
 
 def test_overlapping_spans_report_error() -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         parse_dfm(OVERLAP)
     assert caught.value.code == "E4001"
     assert "重叠" in caught.value.message

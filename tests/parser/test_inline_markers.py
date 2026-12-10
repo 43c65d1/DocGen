@@ -4,8 +4,8 @@ Pandoc 风格单字符标记：``H~2~O`` 下标、``E=mc^2^`` 上标；
 同时支持属性写法 ``[上标]{.sup}`` / ``[下标]{.sub}``（渲染层按样式名处理）。
 """
 
-from docgen.ir import Code, Paragraph, Styled, Text
-from docgen.parser.dfm import parse_dfm
+from docxc.ir import Code, Paragraph, Styled, Text
+from docxc.parser.dfm import parse_dfm
 
 
 def test_subscript_single_character() -> None:

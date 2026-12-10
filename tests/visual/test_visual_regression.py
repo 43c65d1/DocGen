@@ -1,7 +1,7 @@
 """视觉回归：构建示例 docx → Word 导出 PDF → 首页 PNG 对比基线。
 
 只在安装了 Word + pdftoppm + ImageMagick 的 Windows 上运行；其它平台自动 skip。
-更新基线：设置 DOCGEN_UPDATE_VISUAL=1 后跑本文件。
+更新基线：设置 DOCXC_UPDATE_VISUAL=1 后跑本文件。
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from docgen.cli import main
+from docxc.cli import main
 
 HERE = Path(__file__).resolve().parent
 FIXTURES = HERE / "fixtures"
@@ -117,12 +117,12 @@ def test_first_page_matches_baseline(tmp_path: Path) -> None:
     _export_pdf(docx, pdf, tmp_path)
     current = _first_page_png(pdf, tmp_path)
 
-    if os.environ.get("DOCGEN_UPDATE_VISUAL") == "1":
+    if os.environ.get("DOCXC_UPDATE_VISUAL") == "1":
         BASELINE.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(current, BASELINE)
         return
 
-    assert BASELINE.is_file(), "缺少视觉基线：DOCGEN_UPDATE_VISUAL=1 生成"
+    assert BASELINE.is_file(), "缺少视觉基线：DOCXC_UPDATE_VISUAL=1 生成"
     diff, total = _pixel_diff(current, BASELINE)
     assert diff >= 0, "ImageMagick compare 未返回差异值"
     assert diff / total <= TOLERANCE, f"视觉差异 {diff}/{total} 超过阈值"

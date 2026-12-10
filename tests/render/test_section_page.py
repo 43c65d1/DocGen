@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import load_config
-from docgen.errors import DocGenError
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import load_config
+from docxc.errors import DocxcError
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 
 def _document(tmp_path: Path, sections: str) -> str:
@@ -69,12 +69,12 @@ def test_gutter(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("value", ["diagonal", "true"])
 def test_invalid_orientation_raises(tmp_path: Path, value: str) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document(tmp_path, f"[[sections]]\npage.orientation = {value!r}\n".replace("'", '"'))
     assert caught.value.code == "E5003"
 
 
 def test_invalid_gutter_raises(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document(tmp_path, '[[sections]]\npage.gutter = "wide"\n')
     assert caught.value.code == "E5003"

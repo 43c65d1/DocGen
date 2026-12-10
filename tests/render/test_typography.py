@@ -21,10 +21,10 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 BASE = 'config_version = "0.1"\n\n[math]\nengine = "plain"\n'
 
@@ -70,7 +70,7 @@ def test_settings_children_follow_schema_order(tmp_path: Path) -> None:
     不用整份 XSD 校验 ``settings.xml``：模板自带 ``w:zoom`` 缺 ``w:percent``、
     ``w14:docId`` 等历史问题，会淹掉真正的问题；这里只校验我们关心的顺序。
     """
-    from docgen.render.ooxml import CHILD_ORDER
+    from docxc.render.ooxml import CHILD_ORDER
 
     settings, _ = _parts(tmp_path)
     order = CHILD_ORDER["w:settings"]
@@ -112,7 +112,7 @@ def test_punctuation_compression_can_be_disabled(tmp_path: Path) -> None:
 # 非法值要报错（不静默取默认）
 # --------------------------------------------------------------------------
 def test_invalid_language_tag_raises(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         render_docx_bytes(
             parse_dfm("正文。\n"), _config(tmp_path, '\n[document]\neast_asia_lang = "chinese"\n')
         )
@@ -120,7 +120,7 @@ def test_invalid_language_tag_raises(tmp_path: Path) -> None:
 
 
 def test_invalid_boolean_raises(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         render_docx_bytes(
             parse_dfm("正文。\n"), _config(tmp_path, '\n[document]\nkinsoku = "maybe"\n')
         )

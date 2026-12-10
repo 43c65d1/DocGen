@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from docgen.cli import VERSION, version_string
+from docxc.cli import VERSION, version_string
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -41,14 +41,14 @@ def test_version_looks_like_pep440() -> None:
 
 
 def test_lockfile_version_matches_pyproject() -> None:
-    """``uv.lock`` 里 docgen 自身的版本也要同步。
+    """``uv.lock`` 里 docx-compiler 自身的版本也要同步。
 
     **注意不要用镜像去 `uv lock`**：那会把锁文件里 500+ 处 URL 全部改成镜像地址
     （实测踩到，已回滚）。改版本时手工改这一行即可——``uv sync`` 认它。
     """
     lock = (ROOT / "uv.lock").read_text(encoding="utf-8")
-    match = re.search(r'\[\[package\]\]\nname = "docgen"\nversion = "([^"]+)"', lock)
-    assert match is not None, "uv.lock 里找不到 docgen 条目"
+    match = re.search(r'\[\[package\]\]\nname = "docx-compiler"\nversion = "([^"]+)"', lock)
+    assert match is not None, "uv.lock 里找不到 docx-compiler 条目"
     assert match.group(1) == _pyproject()["project"]["version"]
 
 

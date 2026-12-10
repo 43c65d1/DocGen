@@ -1,11 +1,11 @@
-# DocGen
+# DOCX Compiler
 
 **DFM + TOML → Word**：一个 config 驱动的纯文本排版编译器。
 写两个纯文本文件（正文 + 样式表），产出样式完全由 config 决定的 `.docx`。
 
 - 输入：`.md`（DFM 子集）+ `.toml`（样式表）
 - 输出：`.docx`（直接产出 OOXML，Word 里可继续编辑）
-- 每个块级节点都带源行号；`docgen check --json` 输出结构化错误
+- 每个块级节点都带源行号；`docxc check --json` 输出结构化错误
 - 产出过**官方 ECMA-376 XSD** 校验，专抓「Word 静默忽略」的错误
 
 **已实现**：块级/行内语法、样式继承与 `@ref`、诊断与结构化错误、真超链接、
@@ -13,9 +13,9 @@
 文献引用（`[[cite:...]]` + TOML 文献库，GB/T 7714 顺序编码制）、
 表格（三线表/网格/无框 + 列宽/对齐/合并/重复表头）、图片尺寸与对齐、脚注（Word 原生自动编号）、
 分节/页码/页眉页脚/封面、`[output]` 输出与日志系统、`[inline]` 语义名映射、
-`docgen bug-report` 报错出口。
+`docxc bug-report` 报错出口。
 
-> **当前状态：测试版 `0.1.0b2`**（熟人小范围试用）。测试全绿、覆盖率 ≈89%，
+> **当前状态：测试版 `0.2.0b1`**（熟人小范围试用）。测试全绿、覆盖率 ≈89%，
 > 产出用官方 ECMA-376 XSD 校验。
 > **未实现**的见 [LIMITATIONS.md](LIMITATIONS.md)（例如目录 TOC 生成、预设库）。
 >
@@ -56,49 +56,49 @@ uv sync --extra dev
 
 ```bash
 # 新建项目脚手架（生成 config.toml + content.md）
-docgen init demo
-docgen init report --preset report   # 课程报告
-docgen init paper  --preset paper    # 期刊/会议短文
-docgen init thesis --preset thesis                # 学位论文通用骨架
-docgen init eng    --preset thesis-engineering    # 理工科：分类号/UDC/装订线/页码外侧
-docgen init hum    --preset thesis-humanities     # 文科：单页眉/居中页码
+docxc init demo
+docxc init report --preset report   # 课程报告
+docxc init paper  --preset paper    # 期刊/会议短文
+docxc init thesis --preset thesis                # 学位论文通用骨架
+docxc init eng    --preset thesis-engineering    # 理工科：分类号/UDC/装订线/页码外侧
+docxc init hum    --preset thesis-humanities     # 文科：单页眉/居中页码
 
 # 解析 DFM 并打印 IR（带源行号）
-docgen dump-ir tests/fixtures/minimal.md
+docxc dump-ir tests/fixtures/minimal.md
 
 # 展开 config（继承 + @ref 全部解析成最终值）
-docgen dump-styles -c tests/fixtures/minimal.toml
-docgen dump-styles -c tests/fixtures/minimal.toml --raw   # 合并后的原始表
+docxc dump-styles -c tests/fixtures/minimal.toml
+docxc dump-styles -c tests/fixtures/minimal.toml --raw   # 合并后的原始表
 
 # 校验内容里的样式引用与图片路径
-docgen check input.md -c config.toml
-docgen check input.md -c config.toml --strict   # 追加诊断：E3001 未闭合、E2001 未知语言
-docgen check input.md -c config.toml --json
-docgen check input.md -c config.toml --fix      # 自动修正路径（分隔符 / 大小写；不动正文）
-docgen stats input.md -c config.toml           # 字数 / 图表 / 注记统计（加 --json 输出机器可读）
+docxc check input.md -c config.toml
+docxc check input.md -c config.toml --strict   # 追加诊断：E3001 未闭合、E2001 未知语言
+docxc check input.md -c config.toml --json
+docxc check input.md -c config.toml --fix      # 自动修正路径（分隔符 / 大小写；不动正文）
+docxc stats input.md -c config.toml           # 字数 / 图表 / 注记统计（加 --json 输出机器可读）
 
 # 生成 Word 文档（样式值全部来自 config）
-docgen build input.md -c config.toml -o output.docx
-docgen build input.md -c config.toml -o output.docx --format docx
-docgen build 01.md 02.md 03.md -c config.toml -o thesis.docx  # 多文件按参数顺序拼接
-docgen build input.md -c config.toml -o output.docx --watch   # 保存 / 改图即重建（--watch-interval 调间隔；Ctrl+C 退出）
+docxc build input.md -c config.toml -o output.docx
+docxc build input.md -c config.toml -o output.docx --format docx
+docxc build 01.md 02.md 03.md -c config.toml -o thesis.docx  # 多文件按参数顺序拼接
+docxc build input.md -c config.toml -o output.docx --watch   # 保存 / 改图即重建（--watch-interval 调间隔；Ctrl+C 退出）
 
 # 生成后自动转 PDF（优先 Word，其次 LibreOffice；没有引擎会报 E5005）
-docgen build input.md -c config.toml -o output.docx --pdf
+docxc build input.md -c config.toml -o output.docx --pdf
 
 # 文献引用（[[cite:...]] + TOML 文献库；也可在 config 写 [bibliography] file）
-docgen build input.md -c config.toml -o output.docx --refs references.toml
+docxc build input.md -c config.toml -o output.docx --refs references.toml
 
 # 用 Word 预填域缓存值（目录 / 页码 / 清单；不更新域的查看器也能看到数字）
-docgen build input.md -c config.toml -o output.docx --bake-fields
+docxc build input.md -c config.toml -o output.docx --bake-fields
 
 # 输出控制（全局开关放在子命令前）：只影响终端，不影响 [output] logfile
-docgen -q build input.md -c config.toml -o out.docx          # 终端只出 err
-docgen -v build input.md -c config.toml -o out.docx          # 终端出 log 级
-docgen -v --logfile run.log build input.md -c config.toml    # 同时写日志文件
+docxc -q build input.md -c config.toml -o out.docx          # 终端只出 err
+docxc -v build input.md -c config.toml -o out.docx          # 终端出 log 级
+docxc -v --logfile run.log build input.md -c config.toml    # 同时写日志文件
 
 # 出问题时的出口：打包环境 + config 摘要 + 退出码
-docgen bug-report --output report.txt -c config.toml
+docxc bug-report --output report.txt -c config.toml
 ```
 
 **输出约定**：结果走 stdout、诊断走 stderr（`--json` 时 stdout 只有 JSON）。
@@ -146,7 +146,7 @@ $$
 [[pagebreak]]
 ```
 
-`docgen dump-ir input.md` 输出（节选）：
+`docxc dump-ir input.md` 输出（节选）：
 
 ```text
 Heading(source_line=1, level=1, content=[Text(content='标题')])
@@ -207,10 +207,10 @@ render ──► ir + config（样式值来自 config 展开值）
 ## 目录结构
 
 ```
-src/docgen/
+src/docxc/
   cli.py            # 命令行入口（5 个子命令）、退出码、全局输出开关
   output.py         # 输出系统：级别阈值、stdout/stderr 分流、logfile
-  errors.py         # 错误码常量 + DocGenError
+  errors.py         # 错误码常量 + DocxcError
   normalize.py      # 输入规范化（去 BOM、统一 LF）
   ir.py             # IR：frozen dataclass，块级节点都带 source_line
   canonical.py      # 金标准解析器（交叉验证用，独立实现）
@@ -288,7 +288,7 @@ CI（[.github/workflows/ci.yml](.github/workflows/ci.yml)）在 Python 3.11 / 3.
 - 解析器金标准交叉验证：[docs/crosscheck.md](docs/crosscheck.md)
 - Word 后端与 OOXML 陷阱：[docs/word.md](docs/word.md)
 - 设计说明（历史与架构）：[docs/development-manual.md](docs/development-manual.md)
-- 错误码：手册 §11 与 [src/docgen/errors.py](src/docgen/errors.py)
+- 错误码：手册 §11 与 [src/docxc/errors.py](src/docxc/errors.py)
 - 版本变化：[CHANGELOG.md](CHANGELOG.md)
 - 可测试不变量：输出里的每个内联样式声明都等于 config 的展开值
   （[test_config_source_of_truth.py](tests/test_config_source_of_truth.py) 自动验证）

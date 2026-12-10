@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import load_config
-from docgen.errors import DocGenError
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
-from docgen.units import CN_FONT_SIZES, to_points
+from docxc.config import load_config
+from docxc.errors import DocxcError
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
+from docxc.units import CN_FONT_SIZES, to_points
 
 BASE = 'config_version = "0.1"\n\n[document]\nfont.name = "宋体"\n'
 
@@ -54,7 +54,7 @@ def test_aliases(value: object, points: float) -> None:
 
 @pytest.mark.parametrize("value", ["小十", "abc", "", True, "小四cm"])
 def test_invalid_size_raises_e5001(value: object) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         to_points(value)
     assert caught.value.code == "E5001"
 
@@ -105,6 +105,6 @@ def test_table_text_font_size_in_cn(tmp_path: Path) -> None:
 
 
 def test_unknown_font_size_is_content_error(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _render(tmp_path, extra='\nfont.size = "小十"\n')
     assert caught.value.code == "E5001"

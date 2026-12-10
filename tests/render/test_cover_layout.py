@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import E_SECTION_CONFIG, DocGenError
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
-from docgen.render.ooxml_check import validate_with_schema
+from docxc.config import Config, load_config
+from docxc.errors import E_SECTION_CONFIG, DocxcError
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
+from docxc.render.ooxml_check import validate_with_schema
 
 BASE = 'config_version = "0.1"\n'
 SECTIONS = '\n[[sections]]\npage.size = "A4"\n'
@@ -85,13 +85,13 @@ def test_landscape_cover_swaps_dimensions(tmp_path: Path) -> None:
 
 
 def test_invalid_page_reports_config_error(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as error:
+    with pytest.raises(DocxcError) as error:
         _document(tmp_path, "\\begin{cover page=A9}\n封面\n\\end{cover}\n")
     assert error.value.code == E_SECTION_CONFIG
 
 
 def test_invalid_valign_reports_config_error(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as error:
+    with pytest.raises(DocxcError) as error:
         _document(tmp_path, "\\begin{cover valign=middle}\n封面\n\\end{cover}\n")
     assert error.value.code == "E5001"
 

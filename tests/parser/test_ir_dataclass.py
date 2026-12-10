@@ -4,7 +4,7 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 
-from docgen import ir
+from docxc import ir
 
 
 def _all_inline_nodes() -> list[object]:

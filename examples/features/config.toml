@@ -156,7 +156,7 @@ page.margin.left = 2.5
 page.margin.right = 2.5
 numbering.format = "decimal"
 numbering.start = 1
-header.text = "DocGen 特性矩阵"
+header.text = "DOCX Compiler 特性矩阵"
 footer.text = "第 PAGE 页"
 
 # ── 构建期变量（[[var:name]]）────────────────────────────────

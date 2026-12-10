@@ -16,10 +16,10 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 BASE = 'config_version = "0.1"\n\n[math]\nengine = "plain"\n'
 TABLE_MD = "| 项目 | 金额 |\n| --- | --- |\n| 甲 | 12.34 |\n| 乙 | 5 |\n| 丙 | N/A |\n"
@@ -91,6 +91,6 @@ def test_negative_and_zero_decimals(tmp_path: Path) -> None:
     ],
 )
 def test_invalid_decimal_align_raises(tmp_path: Path, extra: str) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         render_docx_bytes(parse_dfm(TABLE_MD), _config(tmp_path, extra))
     assert caught.value.code == "E5001"

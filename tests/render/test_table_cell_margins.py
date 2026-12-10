@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 BASE = 'config_version = "0.1"\n'
 DOC = "| A | B |\n| --- | --- |\n| 1 | 2 |\n"
@@ -60,6 +60,6 @@ def test_no_config_keeps_word_default(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("value", ["wide", "10furlong"])
 def test_invalid_margin_raises(tmp_path: Path, value: str) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document(tmp_path, f'\n[table]\ncell_margin = "{value}"\n')
     assert caught.value.code == "E5001"

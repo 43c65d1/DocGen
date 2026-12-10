@@ -11,8 +11,8 @@ from pathlib import Path
 
 import pytest
 
-from docgen import bake, cli
-from docgen.errors import E_OFFICE, DocGenError
+from docxc import bake, cli
+from docxc.errors import E_OFFICE, DocxcError
 
 CONFIG = 'config_version = "0.1"\n'
 
@@ -60,7 +60,7 @@ def test_script_escapes_single_quote() -> None:
 # --------------------------------------------------------------------------
 def test_missing_word_raises_office_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(bake, "word_available", lambda: False)
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         bake.refresh_fields(Path("x.docx"))
     assert caught.value.code == E_OFFICE
     assert "Word" in str(caught.value)
@@ -74,7 +74,7 @@ def test_timeout_is_office_error(monkeypatch: pytest.MonkeyPatch, tmp_path: Path
         raise subprocess.TimeoutExpired("pwsh", 1)
 
     monkeypatch.setattr(subprocess, "run", boom)
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         bake.refresh_fields(tmp_path / "x.docx", timeout=1)
     assert caught.value.code == E_OFFICE
     assert "超时" in str(caught.value)
@@ -84,7 +84,7 @@ def test_failure_reports_stderr_tail(monkeypatch: pytest.MonkeyPatch, tmp_path: 
     monkeypatch.setattr(bake, "word_available", lambda: True)
     monkeypatch.setattr(bake, "powershell_path", lambda: "pwsh")
     monkeypatch.setattr(subprocess, "run", lambda *_a, **_k: _Result(1, b"", b"boom"))
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         bake.refresh_fields(tmp_path / "x.docx")
     assert caught.value.code == E_OFFICE
     assert "boom" in str(caught.value)

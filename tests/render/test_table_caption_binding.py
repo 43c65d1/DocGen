@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 BASE = 'config_version = "0.1"\n'
 DOC = """\\begin{caption #tab:1 kind=table}
@@ -75,6 +75,6 @@ def test_caption_after_table_does_not_keep_with_next(tmp_path: Path) -> None:
 
 
 def test_invalid_rows_flag_raises(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document(tmp_path, '\n[table]\nrows_keep_together = "maybe"\n')
     assert caught.value.code == "E5001"

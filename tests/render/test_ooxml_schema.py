@@ -19,11 +19,11 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import load_config
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
-from docgen.render.math import find_xsl
-from docgen.render.ooxml_check import SCHEMA_DIR, validate_parts, validate_with_schema
+from docxc.config import load_config
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
+from docxc.render.math import find_xsl
+from docxc.render.ooxml_check import SCHEMA_DIR, validate_parts, validate_with_schema
 
 #: 无 ``MML2OMML.XSL`` 时公式按设计降级为纯文本，产物里不会有 ``m:`` 命名空间
 #: （见 `render/math.py`）。依赖 OMML 的断言要在这种环境跳过。

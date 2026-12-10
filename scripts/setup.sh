@@ -57,11 +57,11 @@ fi
 try() {
   local label="$1" idx="$2"
   printf '→ %s ... ' "$label"
-  if UV_HTTP_TIMEOUT=20 UV_DEFAULT_INDEX="$idx" "$UV" sync --frozen $extra >/tmp/docgen-setup.log 2>&1; then
+  if UV_HTTP_TIMEOUT=20 UV_DEFAULT_INDEX="$idx" "$UV" sync --frozen $extra >/tmp/docxc-setup.log 2>&1; then
     echo "成功"
     echo
     echo "✅ 依赖已装好（来源：$label）"
-    echo "   验证： $UV run docgen --help"
+    echo "   验证： $UV run docxc --help"
     return 0
   fi
   echo "不可用"
@@ -79,7 +79,7 @@ done
 
 echo
 echo "❌ 内置候选都失败了。" >&2
-echo "   - 完整日志：/tmp/docgen-setup.log" >&2
+echo "   - 完整日志：/tmp/docxc-setup.log" >&2
 echo "   - 指定可用源后重试：" >&2
 echo "       bash scripts/setup.sh $extra --index <索引URL> [--proxy <代理URL>]" >&2
 exit 1

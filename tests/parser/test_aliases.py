@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from docgen.cli import main
-from docgen.ir import NamedBlock, Table
-from docgen.parser.dfm import parse_dfm
+from docxc.cli import main
+from docxc.ir import NamedBlock, Table
+from docxc.parser.dfm import parse_dfm
 
 
 def test_alias_named_block() -> None:

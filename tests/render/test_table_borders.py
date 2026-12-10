@@ -13,11 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.ir import DiagonalHeader, Table
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.ir import DiagonalHeader, Table
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 TABLE_MD = "| A | B |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |\n"
 BASE = 'config_version = "0.1"\n\n[math]\nengine = "plain"\n'
@@ -149,7 +149,7 @@ def test_line_size_accepts_px(tmp_path: Path) -> None:
 
 def test_bad_line_size_raises_config_error(tmp_path: Path) -> None:
     config = _config(tmp_path, '\n[table]\nline_size = "fat"\n')
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         render_docx_bytes(parse_dfm(TABLE_MD), config)
     assert caught.value.code == "E5001"
 
@@ -172,14 +172,14 @@ def test_custom_edges_override_each_side(tmp_path: Path) -> None:
 
 def test_unknown_custom_edge_raises(tmp_path: Path) -> None:
     extra = '\n[table]\nstyle = "custom"\nedges = { middle = "single" }\n'
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         render_docx_bytes(parse_dfm(TABLE_MD), _config(tmp_path, extra))
     assert caught.value.code == "E5001"
 
 
 def test_unknown_table_style_raises(tmp_path: Path) -> None:
     """以前未知 style 会静默退回三线表，现在明确报错。"""
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         render_docx_bytes(parse_dfm(TABLE_MD), _config(tmp_path, '\n[table]\nstyle = "wat"\n'))
     assert caught.value.code == "E5001"
 

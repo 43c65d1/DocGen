@@ -1,4 +1,4 @@
-"""`docgen check --fix``：只修「指向同一个文件」的路径问题。
+"""`docxc check --fix``：只修「指向同一个文件」的路径问题。
 
 覆盖：分隔符 / ``./`` 前缀 / 重复分隔符 / 大小写 / include 路径；
 不修：缺图、代码块里的示例、绝对路径。另外验证 BOM 与 CRLF 不被改写。
@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from docgen.cli import main
+from docxc.cli import main
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 CONFIG = 'config_version = "0.1"\n'

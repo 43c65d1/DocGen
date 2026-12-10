@@ -8,10 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from docgen.cli import main
-from docgen.ir import Footnote, Paragraph, Styled, Text, Var
-from docgen.parser.dfm import parse_dfm
-from docgen.vars import apply_vars
+from docxc.cli import main
+from docxc.ir import Footnote, Paragraph, Styled, Text, Var
+from docxc.parser.dfm import parse_dfm
+from docxc.vars import apply_vars
 
 CONFIG = 'config_version = "0.1"\n\n[vars]\ndate = "2026年6月"\nschool = "示例大学"\n'
 

@@ -5,7 +5,7 @@
 
 from pathlib import Path
 
-from docgen.ir import (
+from docxc.ir import (
     BlockNode,
     BlockQuote,
     Code,
@@ -24,7 +24,7 @@ from docgen.ir import (
     Text,
     ThematicBreak,
 )
-from docgen.parser.dfm import parse_dfm
+from docxc.parser.dfm import parse_dfm
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 

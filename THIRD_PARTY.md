@@ -27,7 +27,7 @@
 ## 不随本项目分发的系统组件
 
 - **MML2OMML.XSL**：由 Microsoft Office / LibreOffice 自带。本项目只从系统路径
-  （或 `DOCGEN_MML2OMML` / `[math] xsl`）读取，不复制、不分发；其使用受随附许可约束。
+  （或 `DOCXC_MML2OMML` / `[math] xsl`）读取，不复制、不分发；其使用受随附许可约束。
 - **Microsoft Word / LibreOffice**：`--pdf`、`--bake-fields` 等可选功能通过 COM /
   命令行调用本机安装的软件，不随本项目分发。
 

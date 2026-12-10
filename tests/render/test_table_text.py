@@ -9,11 +9,11 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.ir import BlockNode, Paragraph, Table, TableCell, Text
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.ir import BlockNode, Paragraph, Table, TableCell, Text
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 BASE = 'config_version = "0.1"\n\n[document]\nfont.name = "宋体"\n'
 TABLE_MD = "| 姓名 | 分数 |\n| --- | --- |\n| 张三 | 90 |\n"
@@ -130,6 +130,6 @@ def test_merged_cell_table_also_gets_text_format(tmp_path: Path) -> None:
     ],
 )
 def test_invalid_table_text_config_raises(tmp_path: Path, extra: str) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _render(tmp_path, extra="\n" + extra)
     assert caught.value.code == "E5001"

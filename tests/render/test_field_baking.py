@@ -17,11 +17,11 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.ir import NamedBlock
-from docgen.numbering import baked_fields, caption_counters
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.ir import NamedBlock
+from docxc.numbering import baked_fields, caption_counters
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 BASE = 'config_version = "0.1"\n\n[math]\nengine = "plain"\n'
 
@@ -146,7 +146,7 @@ def test_update_fields_is_schema_ordered(tmp_path: Path) -> None:
     并且整份 settings 的子元素都要按 ``CT_Settings`` 顺序排列——
     这条同时守住「以后再加 settings 元素」的情况。
     """
-    from docgen.render.ooxml import CHILD_ORDER
+    from docxc.render.ooxml import CHILD_ORDER
 
     _, settings = _parts(tmp_path, "正文\n")
     body = settings.split("?>", 1)[1]

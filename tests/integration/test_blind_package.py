@@ -6,7 +6,7 @@ from pathlib import Path
 
 from docx import Document
 
-from docgen.cli import main
+from docxc.cli import main
 
 EXAMPLES = Path(__file__).resolve().parents[2] / "examples" / "blind-package"
 SOURCE = EXAMPLES / "thesis.md"

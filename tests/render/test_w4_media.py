@@ -11,10 +11,10 @@ import re
 import zipfile
 from pathlib import Path
 
-from docgen.config import Config, load_config
-from docgen.ir import Footnote, ImageBlock, Paragraph, Text
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.ir import Footnote, ImageBlock, Paragraph, Text
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 

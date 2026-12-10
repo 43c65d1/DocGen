@@ -8,10 +8,10 @@
 
 import pytest
 
-from docgen import errors
-from docgen.ir import CodeBlock, NamedBlock, Paragraph, Text
-from docgen.parser.begin_block import extract_begin_blocks
-from docgen.parser.dfm import parse_dfm
+from docxc import errors
+from docxc.ir import CodeBlock, NamedBlock, Paragraph, Text
+from docxc.parser.begin_block import extract_begin_blocks
+from docxc.parser.dfm import parse_dfm
 
 
 # --------------------------------------------------------------------------
@@ -49,13 +49,13 @@ def test_begin_code_block_keeps_dfm_markers_literal() -> None:
 
 
 def test_begin_names_must_match() -> None:
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         parse_dfm("\\begin{code:python}\nx\n\\end{code:py}\n")
     assert caught.value.code == errors.E_BEGIN_MISMATCH
 
 
 def test_unclosed_begin_block_is_reported() -> None:
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         parse_dfm("\\begin{code:python}\nx\n")
     assert caught.value.code == errors.E_UNCLOSED_MARKER
 
@@ -119,7 +119,7 @@ def test_nested_named_blocks() -> None:
 
 def test_mid_paragraph_begin_is_syntax_error() -> None:
     """``\\begin`` 必须独占一行：夹在段落中间要报 E4001，而不是静默错位。"""
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         parse_dfm("\\begin{outer}\n前一行\n\\begin{inner}\n\\end{inner}\n\\end{outer}\n")
     assert caught.value.code == errors.E_SYNTAX
     assert "独占一行" in caught.value.message
@@ -140,6 +140,6 @@ def test_line_numbers_after_begin_block_are_preserved() -> None:
 
 
 def test_named_block_names_must_match() -> None:
-    with pytest.raises(errors.DocGenError) as caught:
+    with pytest.raises(errors.DocxcError) as caught:
         parse_dfm("\\begin{caption}\nx\n\\end{abstract}\n")
     assert caught.value.code == errors.E_BEGIN_MISMATCH

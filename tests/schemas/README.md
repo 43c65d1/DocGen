@@ -39,7 +39,7 @@
 ## 怎么用
 
 ```python
-from docgen.render.ooxml_check import validate_with_schema
+from docxc.render.ooxml_check import validate_with_schema
 
 problems = validate_with_schema(document_xml_bytes)  # 空列表 = 合法
 ```

@@ -376,7 +376,7 @@ Word 里也这样）。嵌套的有序列表同样独立计数。
 > ⚠️ **扁平键不会被读取**：`font_weight` / `font_style` / `font_size` /
 > `font_family` / `text_decoration` 这些是早期 HTML 后端的写法。
 > HTML 后端已移除，写它们**不会报错，但也不会生效**——没有后端去读。
-> 排查方式：`docgen dump-styles -c config.toml` 看实际展开值。
+> 排查方式：`docxc dump-styles -c config.toml` 看实际展开值。
 > （`tests/config/test_config_source_of_truth.py` 守着「config 声明了就要到产出」。）
 
 ## `[output]`：输出与日志
@@ -402,7 +402,7 @@ logfile_level = "log"   # 文件阈值，**独立于终端**（通常更详细�
 - **分流**：命令的**结果**走 stdout（`build` 的「已生成 …」、`check` 的 `OK:`、
   `check --json` 的 JSON），**诊断**走 stderr。`--json` 时 stdout 只有 JSON。
 - **logfile**：默认关闭、**覆盖写**、单文件、无滚动。头部含
-  docgen / python / 平台 / config / input，尾部含退出码；
+  docxc / python / 平台 / config / input，尾部含退出码；
   环境变量里的 `*_TOKEN`、`*_PASSWORD` 等敏感键会被过滤。
 - CLI 的 `-q` / `-v` / `--logfile` **只影响终端**，不改文件内的级别。
 
@@ -421,7 +421,7 @@ font_check = "warn"     # off / warn / error：生成后用 pdffonts 检查未�
 | 引擎 | 依赖 | 说明 |
 |---|---|---|
 | `word` | Windows + Microsoft Word | 保真最高（分页/字体/域按 Word 算）；不需要 pywin32 |
-| `libreoffice` | `soffice`（PATH 或 `DOCGEN_SOFFICE`） | 跨平台；会忽略右页边距，不适合当分页依据 |
+| `libreoffice` | `soffice`（PATH 或 `DOCXC_SOFFICE`） | 跨平台；会忽略右页边距，不适合当分页依据 |
 | `auto`（默认） | — | 优先 Word，其次 LibreOffice；都没有报 `E5005` |
 
 - PDF 输出路径 = docx 同目录同名（`out.docx` → `out.pdf`）。
@@ -495,7 +495,7 @@ tab_leader = "dot"  # static 的点线引导：dot / hyphen / underscore / none
 - 非法 `mode` / `tab_leader` 报 `E5001`。
 
 目录条目样式（Word 内置 `TOC 1..9`）由 Word 管理：Word 更新目录时会重置这些样式，
-DocGen 不预置字体/段距；需要改样式请在 Word 更新目录后手动调整。
+DOCX Compiler 不预置字体/段距；需要改样式请在 Word 更新目录后手动调整。
 
 ## `[subfigure]`：子图
 
@@ -514,7 +514,7 @@ width = "45%"      # 子图图片宽度；空 = n 张平分正文宽的 90%
 engine = "auto"       # auto / xsl / plain
 on_fail = "plain"          # error（报 E5002）/ plain（降级为 LaTeX 文本）
 fallback = "plain"         # plain / image（matplotlib 渲染 PNG，公式不可编辑）
-xsl = ""              # MML2OMML.XSL 路径；也可用 DOCGEN_MML2OMML
+xsl = ""              # MML2OMML.XSL 路径；也可用 DOCXC_MML2OMML
 numbering = "none"    # none / auto / chapter（公式自动编号）
 number_display_math = false  # true = 独立 $$…$$ 也编号（需 numbering=auto/chapter）
 ```
@@ -588,7 +588,7 @@ version = "1.0"
 命令行可临时覆盖（可重复），不动 config：
 
 ```bash
-docgen build thesis.md --var date=2026年12月 --var version=1.1
+docxc build thesis.md --var date=2026年12月 --var version=1.1
 ```
 
 - 取值为字符串；值里允许出现 `=`；
@@ -630,7 +630,7 @@ names = ["张三", "李四"]  # 构建期全文替换（覆盖漏标 `[[anon:]]`
   构建成功不代表已匿名干净，交稿前仍应检查致谢/成果列表/页眉。
 - `\begin{if-public}`：仅正常版（如致谢）；`\begin{if-blind}`：仅盲审版；
 - 条件块在**校验/编号之前**处理：被删掉的标题不占编号、目录/题注计数不受影响；
-- `docgen build --blind` / `check --blind` 优先于 `[blind] enabled`。
+- `docxc build --blind` / `check --blind` 优先于 `[blind] enabled`。
 
 ## `[aliases]`：块名别名
 
@@ -751,14 +751,14 @@ color = false        # 删除从父继承来的 color，结果只剩 font_weight
 
 ```bash
 # 展开后的最终值（继承 + @ref 都已解析）
-docgen dump-styles -c config.toml
+docxc dump-styles -c config.toml
 
 # 合并后的原始表（保留 based_on 与 @ref，便于排查）
-docgen dump-styles -c config.toml --raw
+docxc dump-styles -c config.toml --raw
 
 # 校验内容里的样式引用与图片路径
-docgen check input.md -c config.toml          # 文本错误 + 退出码
-docgen check input.md -c config.toml --json   # {"ok": false, "errors": [...]}
+docxc check input.md -c config.toml          # 文本错误 + 退出码
+docxc check input.md -c config.toml --json   # {"ok": false, "errors": [...]}
 ```
 
 `check --json` 输出：

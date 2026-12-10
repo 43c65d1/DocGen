@@ -7,11 +7,11 @@ import re
 import zipfile
 from pathlib import Path
 
-from docgen.config import Config, load_config
-from docgen.ir import Endnote, Paragraph
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
-from docgen.render.ooxml_check import validate_with_schema
+from docxc.config import Config, load_config
+from docxc.ir import Endnote, Paragraph
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
+from docxc.render.ooxml_check import validate_with_schema
 
 BASE = 'config_version = "0.1"\n'
 DOC = "正文一句[[en:尾注一]]，再来一句[[en:尾注二]]。\n"

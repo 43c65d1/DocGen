@@ -9,10 +9,10 @@ from pathlib import Path
 
 import pytest
 
-from docgen.config import Config, load_config
-from docgen.errors import DocGenError
-from docgen.parser.dfm import parse_dfm
-from docgen.render.docx import render_docx_bytes
+from docxc.config import Config, load_config
+from docxc.errors import DocxcError
+from docxc.parser.dfm import parse_dfm
+from docxc.render.docx import render_docx_bytes
 
 BASE = 'config_version = "0.1"\n\n[table]\nstyle = "grid"\n'
 TABLE = "| 项目 | 说明 |\n| --- | --- |\n| A | 第一行 |\n| B | 第二行 |\n"
@@ -60,7 +60,7 @@ def test_column_widths_in_cm(tmp_path: Path) -> None:
 
 
 def test_column_widths_mixed_units_rejected(tmp_path: Path) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document(tmp_path, '\ncol_widths = [3, "5cm"]\n')
     assert caught.value.code == "E5001"
 
@@ -86,6 +86,6 @@ def test_default_no_row_height_or_valign(tmp_path: Path) -> None:
     ],
 )
 def test_invalid_layout_config(tmp_path: Path, extra: str) -> None:
-    with pytest.raises(DocGenError) as caught:
+    with pytest.raises(DocxcError) as caught:
         _document(tmp_path, extra)
     assert caught.value.code == "E5001"

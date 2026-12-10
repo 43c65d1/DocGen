@@ -6,6 +6,16 @@
 
 ## [Unreleased]
 
+### 发布（MIT 许可证与第三方许可清单）
+
+- 新增 `LICENSE`（MIT，版权人 `G43c65d1`）；
+- `pyproject.toml`：`license = "MIT"` + `license-files`、`authors`、`classifiers`、
+  `readme`、`[project.urls]`；build-system 升到 `setuptools>=77`（PEP 639）；
+- 新增 `THIRD_PARTY.md`：运行时 / 开发依赖许可，以及 MML2OMML.XSL 等系统组件
+  不随包分发的说明；
+- `scripts/package.sh` 打包纳入 `LICENSE` / `THIRD_PARTY.md`；
+- `tests/meta/test_release.py` 增加许可与打包清单断言。
+
 ### 修复（样式支持段落左缩进 `left_chars`）
 
 - `[styles.*]` 新增 `left_chars`（1/100 字符，`200` = 2 字符），产出

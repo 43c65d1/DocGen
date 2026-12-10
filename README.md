@@ -251,6 +251,7 @@ docs/
 examples/
   minimal/ inherit/ features/
 QUICKSTART.md LIMITATIONS.md FEEDBACK.md HANDOFF.md CHANGELOG.md
+LICENSE THIRD_PARTY.md
 ```
 
 ## 开发
@@ -307,3 +308,10 @@ CI（[.github/workflows/ci.yml](.github/workflows/ci.yml)）在 Python 3.11 / 3.
 | [LIMITATIONS.md](LIMITATIONS.md) | **已知限制**（含「看着像 bug 其实不是」） |
 | [FEEDBACK.md](FEEDBACK.md) | 反馈模板 |
 | [HANDOFF.md](HANDOFF.md) | **开发交接**：架构、模块地图、测试策略、OOXML 硬约束与踩坑 |
+| [LICENSE](LICENSE) / [THIRD_PARTY.md](THIRD_PARTY.md) | 本项目 MIT 许可 / 第三方依赖许可清单 |
+
+## 许可证
+
+本项目以 **MIT** 许可发布，详见 [LICENSE](LICENSE)。
+运行时与开发依赖的许可见 [THIRD_PARTY.md](THIRD_PARTY.md)；
+Microsoft Word / LibreOffice 与 MML2OMML.XSL 由系统提供，不随本项目分发。

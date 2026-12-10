@@ -118,6 +118,24 @@ def test_package_script_ships_every_release_document(name: str) -> None:
     assert name in text, f"package.sh 没有把 {name} 打进包"
 
 
+def test_license_file_is_mit() -> None:
+    text = (ROOT / "LICENSE").read_text(encoding="utf-8")
+    assert text.startswith("MIT License")
+    assert "Permission is hereby granted" in text
+
+
+def test_pyproject_declares_mit_license() -> None:
+    project = _pyproject()["project"]
+    assert project["license"] == "MIT"
+    assert "LICENSE" in project["license-files"]
+
+
+@pytest.mark.parametrize("name", ["LICENSE", "THIRD_PARTY.md"])
+def test_package_script_ships_license_files(name: str) -> None:
+    text = (ROOT / "scripts" / "package.sh").read_text(encoding="utf-8")
+    assert name in text, f"package.sh 没有把 {name} 打进包"
+
+
 def test_package_script_excludes_build_artifacts() -> None:
     """示例产物/缓存不该进包（跑一次就重新生成，白占体积）。"""
     text = (ROOT / "scripts" / "package.sh").read_text(encoding="utf-8")

@@ -77,7 +77,7 @@ def test_handoff_document_exists() -> None:
     assert path.stat().st_size > 800, "HANDOFF.md 内容过少"
 
 
-@pytest.mark.parametrize("name", ["docs/cheatsheet.md", "docs/manual.md"])
+@pytest.mark.parametrize("name", ["docs/cheatsheet.md", "docs/manual.md", "docs/protocol.md"])
 def test_reference_documents_exist(name: str) -> None:
     """速查表与语义手册是用户查字段的主要入口，不能缺。"""
     path = ROOT / name

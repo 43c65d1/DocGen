@@ -281,6 +281,7 @@ CI（[.github/workflows/ci.yml](.github/workflows/ci.yml)）在 Python 3.11 / 3.
 ## 契约
 
 - DFM 子集与冲突规则：[docs/dfm.md](docs/dfm.md)
+- 协议与兼容性（稳定性分级、版本/弃用、CLI 与错误码契约）：[docs/protocol.md](docs/protocol.md)
 - config schema（include / based_on / @ref / for=false / `[output]` / `[inline]`）：
   [docs/config.md](docs/config.md)
 - IR 节点与不变量：[docs/ir.md](docs/ir.md)
